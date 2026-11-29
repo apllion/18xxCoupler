@@ -7,6 +7,7 @@ import { useRoleStore } from '../../store/roleStore.js'
 import { useGameData } from '../../hooks/useGameData.js'
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
 import { playerSharePercent, playerCertCount, isPresident } from '../../engine/player.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 import { corpPrice } from '../../engine/stockMarket.js'
 
 const VIEWS = ['scoreboard', 'market', 'corpsummary']
@@ -124,7 +125,8 @@ function ScoreboardView({ game }) {
       let shareValue = 0
       for (const s of p.shares) {
         const price = corpPrice(game.stockMarket, s.corpSym) || 0
-        shareValue += price * (s.percent / 10)
+        const baseShare = regularSharePercent(game, s.corpSym)
+        shareValue += price * (s.percent / baseShare)
       }
       return { ...p, netWorth: nw, shareValue, certs: playerCertCount(game, p) }
     })

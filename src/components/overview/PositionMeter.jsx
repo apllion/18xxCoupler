@@ -4,6 +4,7 @@
 
 import { corpPrice } from '../../engine/stockMarket.js'
 import { playerSharePercent } from '../../engine/player.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 import { formatCurrency } from '../../utils/currency.js'
 
 export function PositionMeter({ game }) {
@@ -17,7 +18,8 @@ export function PositionMeter({ game }) {
       if (!c.ipoed) continue
       const pct = playerSharePercent(p, c.sym)
       const price = corpPrice(game.stockMarket, c.sym) || 0
-      shareValue += (price * pct) / 10
+      const baseShare = regularSharePercent(game, c.sym)
+      shareValue += price * (pct / baseShare)
     }
 
     let privateValue = 0

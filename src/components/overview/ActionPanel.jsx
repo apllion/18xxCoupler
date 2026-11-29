@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { playerSharePercent, corpPrice, parPrices, nextAvailableTrains } from './useOverviewData.js'
-import { getCorpShares } from '../../engine/corporation.js'
+import { getCorpShares, regularSharePercent } from '../../engine/corporation.js'
 import { useUIStore } from '../../store/uiStore.js'
 import { useGameStore } from '../../store/gameStore.js'
 import { useSyncContext } from '../../hooks/SyncContext.jsx'
@@ -88,7 +88,8 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   // Revenue / dividend
   if (panel === 'revenue' && corp) {
     const rev = parseInt(revenueInput, 10) || 0
-    const perShare = Math.floor(rev / 10)
+    const regSh = regularSharePercent(game, corp.sym)
+    const perShare = Math.floor(rev / (100 / regSh))
     const dblJump = price > 0 && perShare >= price
     // Last revenue for this corp from action log
     const lastRev = (() => {

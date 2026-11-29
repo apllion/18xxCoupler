@@ -7,6 +7,7 @@ import { useGameStore } from '../../store/gameStore.js'
 import { formatCurrency } from '../../utils/currency.js'
 import { corpPrice, projectPrices } from '../../engine/stockMarket.js'
 import { playerSharePercent } from '../../engine/player.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 
 const COMMON_PRICES = [40, 50, 60, 67, 70, 76, 80, 82, 90, 100, 110, 112, 120, 124, 130, 137, 140, 150, 160, 170, 180, 200, 220, 250, 275, 300, 350, 400, 450, 500, 550]
 
@@ -21,7 +22,7 @@ export default function EndgameCalcTab() {
     const players = game.players.map(p => {
       const shares = {}
       for (const c of fCorps) {
-        const long = Math.round(playerSharePercent(p, c.sym) / 10)
+        const long = Math.round(playerSharePercent(p, c.sym) / regularSharePercent(game, c.sym))
         const shortCount = p.shares.filter(s => s.corpSym === c.sym && s.isShort).length
         shares[c.sym] = shortCount > 0 ? -shortCount : long // negative = short
       }
@@ -36,7 +37,7 @@ export default function EndgameCalcTab() {
         }
       }
       const prices = projectPrices(game.stockMarket, c.sym, projectRounds)
-      return { sym: c.sym, color: c.color, revenue: lastRev, loans: c.loans || 0, prices: prices.length > 0 ? prices : [corpPrice(game.stockMarket, c.sym) || 0] }
+      return { sym: c.sym, color: c.color, revenue: lastRev, loans: c.loans || 0, regShare: regularSharePercent(game, c.sym), prices: prices.length > 0 ? prices : [corpPrice(game.stockMarket, c.sym) || 0] }
     })
     const hasLoans = !!game.title.loans
     const hasShorts = !!game.title.shorts
@@ -158,8 +159,9 @@ export default function EndgameCalcTab() {
         for (let r = 0; r < rounds; r++) priceSum += c.prices[r] ?? finalPrice
 
         if (shares > 0) {
-          // Long: dividends (revenue/10 per share per round) + share value - loan debt
-          total += Math.floor((c.revenue || 0) / 10) * shares * rounds
+          // Long: dividends (revenue/numShares per share per round) + share value - loan debt
+          const numSh = 100 / (c.regShare || 10)
+          total += Math.floor((c.revenue || 0) / numSh) * shares * rounds
           total += priceSum * shares
           const loansDebt = (c.loans || 0) * loanValue
           if (loansDebt > 0) total -= Math.round(loansDebt * shares * 10 / 100)
@@ -342,7 +344,7 @@ export default function EndgameCalcTab() {
                   const shares = p.shares[c.sym] || 0
                   if (shares === 0) return null
                   const finalPrice = c.prices[c.prices.length - 1] ?? 0
-                  const divPerShare = Math.floor((c.revenue || 0) / 10)
+                  const divPerShare = Math.floor((c.revenue || 0) / (100 / (c.regShare || 10)))
                   let priceSum = 0
                   for (let r = 0; r < rounds; r++) priceSum += c.prices[r] ?? finalPrice
 

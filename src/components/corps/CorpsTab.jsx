@@ -5,6 +5,7 @@ import { useDispatch } from '../../hooks/useDispatch.js'
 import { formatCurrency } from '../../utils/currency.js'
 import { corpPrice, priceAt, parPrices } from '../../engine/stockMarket.js'
 import { playerSharePercent } from '../../engine/player.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 import { currentPhase, trainLimit, operatingRounds } from '../../engine/phase.js'
 import { nextAvailableTrains, remainingCount } from '../../engine/depot.js'
 import { dividendComparison } from '../../engine/rules/dividendAdvisor.js'
@@ -205,7 +206,8 @@ function CorpDetail({ game, corp, dispatch, fmt, onNext, plusPlus }) {
   const tips = useMemo(() => plusPlus ? corpAdvisorTips(game, corp.sym) : [], [game, corp.sym, plusPlus])
 
   const revNum = parseInt(revenue, 10) || 0
-  const perShare = revNum > 0 ? Math.floor(revNum / 10) : 0
+  const regSh = regularSharePercent(game, corp.sym)
+  const perShare = revNum > 0 ? Math.floor(revNum / (100 / regSh)) : 0
   const advisor = revNum > 0 ? dividendComparison(game, corp.sym, revNum) : null
   const isDoubleJump = price && perShare >= price
 

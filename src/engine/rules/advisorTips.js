@@ -4,6 +4,7 @@
 
 import { corpPrice, isSoldOut } from '../stockMarket.js'
 import { playerSharePercent } from '../player.js'
+import { regularSharePercent } from '../corporation.js'
 import { trainLimit } from '../phase.js'
 import { nextAvailableTrains } from '../depot.js'
 import { allNetWorths } from './netWorth.js'
@@ -179,7 +180,8 @@ export function corpAdvisorTips(game, corpSym) {
 
   // 4. Double jump
   if (lastRev > 0 && price > 0) {
-    const perShare = Math.floor(lastRev / 10)
+    const regSh = regularSharePercent(game, corp.sym)
+    const perShare = Math.floor(lastRev / (100 / regSh))
     if (perShare >= price) {
       tips.push({ id: 'double-jump', severity: 'opportunity', text: `Revenue ${lastRev} enables double price jump (${perShare}/share >= ${price} price)` })
     }

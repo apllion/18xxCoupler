@@ -3,6 +3,7 @@
 
 import { corpPrice } from '../../engine/stockMarket.js'
 import { playerSharePercent, isPresident } from '../../engine/player.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 import { formatCurrency } from '../../utils/currency.js'
 
 export function CorpCard({ game, corpSym }) {
@@ -76,7 +77,7 @@ export function CorpCard({ game, corpSym }) {
           <span className={lastRev.type === 'WITHHOLD_DIVIDEND' ? 'text-red-400' : 'text-green-400'}>
             {fmt(lastRev.amount)} {lastRev.type === 'WITHHOLD_DIVIDEND' ? '(W)' : lastRev.type === 'HALF_DIVIDEND' ? '(H)' : '(P)'}
           </span>
-          <span className="text-broker-text-muted ml-1">= {fmt(Math.floor(lastRev.amount / 10))}/sh</span>
+          <span className="text-broker-text-muted ml-1">= {fmt(Math.floor(lastRev.amount / (100 / regularSharePercent(game, corpSym))))}/sh</span>
         </div>
       )}
       {/* Shareholders */}

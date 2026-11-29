@@ -7,6 +7,7 @@ import { useGameStore } from '../../store/gameStore.js'
 import { formatCurrency } from '../../utils/currency.js'
 import { corpPrice, isSoldOut } from '../../engine/stockMarket.js'
 import { playerSharePercent } from '../../engine/player.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 import { currentPhase } from '../../engine/phase.js'
 import { remainingCount } from '../../engine/depot.js'
 import { allNetWorths } from '../../engine/rules/netWorth.js'
@@ -861,7 +862,8 @@ function WithholdBreakeven({ game, fmt }) {
     if (lastRev === 0) return null
 
     const price = corpPrice(game.stockMarket, c.sym) || 0
-    const perShare = Math.floor(lastRev / 10)
+    const regSh = regularSharePercent(game, c.sym)
+    const perShare = Math.floor(lastRev / (100 / regSh))
 
     // Find next train cost
     const nextTrain = game.depot.upcoming.find(t => !t.availableOn && t.price > c.cash)

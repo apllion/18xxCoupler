@@ -504,12 +504,13 @@ export function applyAction(state, action) {
         // Pay shareholders
         if (price > 0 && target.totalShares) {
           const perShare = Math.floor(price / target.totalShares)
+          const baseShare = regularSharePercent(state, action.targetSym)
           for (const player of state.players) {
             const pct = player.shares
               .filter((s) => s.corpSym === action.targetSym && !s.isShort)
               .reduce((sum, s) => sum + s.percent, 0)
             if (pct > 0) {
-              const payout = Math.floor(perShare * pct / 10)
+              const payout = Math.floor(perShare * pct / baseShare)
               player.cash += payout
             }
           }
@@ -683,13 +684,15 @@ export function applyAction(state, action) {
         nc.trains = []
         // Compensate shareholders at current price
         const price = corpPrice(state.stockMarket, action.corpSym) || 0
+        const natBaseShare = regularSharePercent(state, action.corpSym)
         for (const player of state.players) {
           const pct = player.shares
             .filter((s) => s.corpSym === action.corpSym && !s.isShort)
             .reduce((sum, s) => sum + s.percent, 0)
           if (pct > 0) {
-            player.cash += Math.floor(price * pct / 10)
-            state.bank.cash -= Math.floor(price * pct / 10)
+            const compensation = Math.floor(price * pct / natBaseShare)
+            player.cash += compensation
+            state.bank.cash -= compensation
           }
         }
         // Remove nationalized corp
@@ -1344,7 +1347,8 @@ function describeAction(state, action) {
     case 'CORP_SELL_SHARES':
       return `${action.sellerCorpSym} sells ${action.percent ?? 10}% ${action.targetCorpSym}`
     case 'PAY_DIVIDEND': {
-      const ps = Math.floor(action.totalRevenue / 10)
+      const descRegShare = regularSharePercent(state, action.corpSym)
+      const ps = Math.floor(action.totalRevenue / (100 / descRegShare))
       const price = corpPrice(state.stockMarket, action.corpSym)
       const jumps = price && ps >= price ? ' (double jump)' : ''
       return `${action.corpSym} pays ${fmt(action.totalRevenue)} (${fmt(ps)}/share)${jumps}`

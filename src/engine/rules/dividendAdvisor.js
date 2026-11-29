@@ -1,6 +1,7 @@
 // Dividend Advisor — compare payout/withhold/half-pay outcomes.
 
 import { priceAt } from '../stockMarket.js'
+import { regularSharePercent } from '../corporation.js'
 
 // Given a revenue number, compute all three outcomes side by side
 export function dividendComparison(state, corpSym, totalRevenue) {
@@ -14,7 +15,9 @@ export function dividendComparison(state, corpSym, totalRevenue) {
   const currentPrice = priceAt(market, pos.row, pos.col)
   if (!currentPrice) return null
 
-  const perShare = Math.floor(totalRevenue / 10)
+  const regShare = regularSharePercent(state, corpSym)
+  const numShares = 100 / regShare
+  const perShare = Math.floor(totalRevenue / numShares)
 
   // Calculate player payouts
   const playerPayouts = []
@@ -26,8 +29,8 @@ export function dividendComparison(state, corpSym, totalRevenue) {
       playerPayouts.push({
         name: player.name,
         percent: pct,
-        fullPay: perShare * (pct / 10),
-        halfPay: Math.floor(totalRevenue / 2 / 10) * (pct / 10),
+        fullPay: perShare * (pct / regShare),
+        halfPay: Math.floor(totalRevenue / 2 / numShares) * (pct / regShare),
       })
     }
   }
@@ -39,7 +42,7 @@ export function dividendComparison(state, corpSym, totalRevenue) {
 
   // IPO dividend (full cap only)
   const ipoDividend = state.title.capitalization === 'full' && corp.ipoShares > 0
-    ? perShare * (corp.ipoShares / 10)
+    ? perShare * (corp.ipoShares / regShare)
     : 0
 
   // Treasury outcomes

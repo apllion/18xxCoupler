@@ -1,7 +1,11 @@
 // Dividend — calculate payouts (advisory).
 
+import { regularSharePercent } from '../corporation.js'
+
 export function calculateDividend(state, corpSym, totalRevenue) {
-  const perShare = Math.floor(totalRevenue / 10)
+  const regShare = regularSharePercent(state, corpSym)
+  const numShares = 100 / regShare
+  const perShare = Math.floor(totalRevenue / numShares)
 
   const payouts = []
   for (const player of state.players) {
@@ -13,7 +17,7 @@ export function calculateDividend(state, corpSym, totalRevenue) {
         playerId: player.id,
         name: player.name,
         percent: pct,
-        amount: perShare * (pct / 10),
+        amount: perShare * (pct / regShare),
       })
     }
   }

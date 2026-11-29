@@ -2,6 +2,7 @@
 
 import { corpPrice } from '../stockMarket.js'
 import { playerPrivates } from '../player.js'
+import { regularSharePercent } from '../corporation.js'
 
 export function playerNetWorth(state, playerId) {
   const player = state.players.find((p) => p.id === playerId)
@@ -11,7 +12,8 @@ export function playerNetWorth(state, playerId) {
   for (const holding of player.shares) {
     const price = corpPrice(state.stockMarket, holding.corpSym)
     if (price) {
-      shareValue += (price * holding.percent) / 10
+      const baseShare = regularSharePercent(state, holding.corpSym)
+      shareValue += price * (holding.percent / baseShare)
     }
   }
 

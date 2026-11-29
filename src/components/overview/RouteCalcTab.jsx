@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useGameStore } from '../../store/gameStore.js'
 import { useUIStore } from '../../store/uiStore.js'
 import { formatCurrency } from '../../utils/currency.js'
+import { regularSharePercent } from '../../engine/corporation.js'
 
 export default function RouteCalcTab() {
   const game = useGameStore((s) => s.game)
@@ -147,7 +148,7 @@ function RouteCalc({ game, fmt }) {
       {/* Total */}
       <div className="bg-broker-surface border border-broker-border rounded-lg p-3 flex items-center gap-3 flex-wrap">
         <span className={`text-2xl font-bold text-broker-text`}>{fmt(total)}</span>
-        <span className={labelCls}>{fmt(Math.floor(total / 10))}/share</span>
+        <span className={labelCls}>{fmt(Math.floor(total / (100 / (game ? regularSharePercent(game, corp.sym) : 10))))}/share</span>
         {trains.filter(t => t.stops.length > 0).map(t => (
           <span key={t.id} className="text-xs">{t.name || '?'}: {fmt(trainRev(t))}</span>
         ))}

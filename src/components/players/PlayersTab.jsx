@@ -87,7 +87,8 @@ export default function PlayersTab() {
   for (const [corpSym, pct] of Object.entries(corpTotals)) {
     const corp = game.corporations.find((c) => c.sym === corpSym)
     const price = corpPrice(game.stockMarket, corpSym)
-    const value = price ? (price * pct) / 10 : 0
+    const baseShare = regularSharePercent(game, corpSym)
+    const value = price ? price * (pct / baseShare) : 0
     const isPresident = selected.shares.some((s) => s.corpSym === corpSym && s.isPresident)
     holdings.push({ corpSym, pct, price, value, isPresident, corp })
   }
@@ -120,7 +121,7 @@ export default function PlayersTab() {
       const targetPrice = corpPrice(game.stockMarket, targetSym)
       corpHeldShares.push({
         ownerSym: h.corpSym, ownerColor: corp?.color,
-        targetSym, pct, value: targetPrice ? (targetPrice * pct) / 10 : 0,
+        targetSym, pct, value: targetPrice ? targetPrice * (pct / regularSharePercent(game, targetSym)) : 0,
       })
     }
   }
