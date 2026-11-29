@@ -1,6 +1,7 @@
 // NetWorth — calculate player valuations (advisory).
 
 import { corpPrice } from '../stockMarket.js'
+import { playerPrivates } from '../player.js'
 
 export function playerNetWorth(state, playerId) {
   const player = state.players.find((p) => p.id === playerId)
@@ -15,11 +16,8 @@ export function playerNetWorth(state, playerId) {
   }
 
   let privateValue = 0
-  for (const sym of player.privates) {
-    const company = state.companies.find((c) => c.sym === sym)
-    if (company && !company.closed) {
-      privateValue += company.value
-    }
+  for (const company of playerPrivates(state, playerId)) {
+    privateValue += company.value
   }
 
   // Subtract player debt (1822, 18MS, 1880, 18Rhl)
@@ -42,10 +40,5 @@ export function allNetWorths(state) {
 }
 
 function privateValueFor(state, playerId) {
-  const player = state.players.find((p) => p.id === playerId)
-  if (!player) return 0
-  return player.privates.reduce((sum, sym) => {
-    const c = state.companies.find((co) => co.sym === sym)
-    return sum + (c && !c.closed ? c.value : 0)
-  }, 0)
+  return playerPrivates(state, playerId).reduce((sum, c) => sum + c.value, 0)
 }

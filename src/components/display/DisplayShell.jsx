@@ -126,7 +126,7 @@ function ScoreboardView({ game }) {
         const price = corpPrice(game.stockMarket, s.corpSym) || 0
         shareValue += price * (s.percent / 10)
       }
-      return { ...p, netWorth: nw, shareValue, certs: playerCertCount(p) }
+      return { ...p, netWorth: nw, shareValue, certs: playerCertCount(game, p) }
     })
     .sort((a, b) => b.netWorth - a.netWorth)
 

@@ -57,11 +57,11 @@ export function checkReminders(state, fromRound, toRound, enabled) {
         if (typeof val === 'number') certLimit = val
         else if (typeof val === 'object') certLimit = val[corpCount] ?? val[Math.max(...Object.keys(val).map(Number).filter(n => n <= corpCount))] ?? certLimit
       }
-      const over = state.players.filter(p => playerCertCount(p) > certLimit)
+      const over = state.players.filter(p => playerCertCount(state, p) > certLimit)
       if (over.length > 0) {
         reminders.push({
           id: 'certLimit',
-          message: `Over cert limit: ${over.map(p => `${p.name} (${playerCertCount(p)}/${certLimit})`).join(', ')}`,
+          message: `Over cert limit: ${over.map(p => `${p.name} (${playerCertCount(state, p)}/${certLimit})`).join(', ')}`,
           severity: 'warning',
         })
       }

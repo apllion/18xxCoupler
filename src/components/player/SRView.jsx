@@ -60,7 +60,9 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
   const parCorp = parCorpSym ? game.corporations.find(c => c.sym === parCorpSym) : null
 
   // Concessions (companies starting with 'C')
-  const concessions = (me.privates || []).filter(sym => sym.startsWith('C'))
+  const concessions = (game.companies || [])
+    .filter(c => c.ownerId === me.id && c.ownerType === 'player' && !c.closed && c.sym.startsWith('C'))
+    .map(c => c.sym)
 
   // Issue/Redeem eligibility
   const hasIssueRedeem = game.title.issueRedeemRule || game.title.capitalization === 'incremental'

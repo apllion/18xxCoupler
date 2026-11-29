@@ -21,9 +21,8 @@ export function PositionMeter({ game }) {
     }
 
     let privateValue = 0
-    for (const sym of p.privates) {
-      const co = (game.companies || []).find(c => c.sym === sym)
-      if (co && !co.closed) privateValue += co.value || 0
+    for (const co of (game.companies || [])) {
+      if (co.ownerId === p.id && co.ownerType === 'player' && !co.closed) privateValue += co.value || 0
     }
 
     const total = p.cash + shareValue + privateValue

@@ -6,9 +6,18 @@ export function createPlayer(id, name, startingCash) {
     name,
     cash: startingCash,
     shares: [],    // [{ corpSym, percent, isPresident }]
-    privates: [],  // [companySym]
     cards: [],     // [{ id, name, color, used }] — PTG strategy cards, player-held
   }
+}
+
+// Derive privates from company ownership — single source of truth.
+export function playerPrivates(state, playerId) {
+  return (state.companies || []).filter(c => c.ownerId === playerId && c.ownerType === 'player' && !c.closed)
+}
+
+// Just the syms, for backward-compat in UI code
+export function playerPrivateSyms(state, playerId) {
+  return playerPrivates(state, playerId).map(c => c.sym)
 }
 
 export function playerSharePercent(player, corpSym) {
@@ -17,9 +26,9 @@ export function playerSharePercent(player, corpSym) {
     .reduce((sum, s) => sum + s.percent, 0)
 }
 
-export function playerCertCount(player) {
+export function playerCertCount(state, player) {
   // Each share holding = 1 cert, plus each private = 1 cert
-  return player.shares.length + player.privates.length
+  return player.shares.length + playerPrivates(state, player.id).length
 }
 
 export function isPresident(player, corpSym) {

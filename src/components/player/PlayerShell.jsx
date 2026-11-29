@@ -160,7 +160,7 @@ function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, 
     const price = h.corp.price || 0
     return s + price * (h.pct / shareSize)
   }, 0)
-  const certs = playerCertCount(me)
+  const certs = playerCertCount(game, me)
 
   if (compact) {
     return (
@@ -214,12 +214,12 @@ function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, 
           ))}
         </div>
       )}
-      {(me.privates || []).length > 0 && (
+      {(game.companies || []).some(c => c.ownerId === me.id && c.ownerType === 'player' && !c.closed) && (
         <div>
           <div className="text-xs text-broker-text-muted mb-1">Privates</div>
           <div className="flex gap-1 flex-wrap">
-            {me.privates.map(sym => (
-              <span key={sym} className="text-xs bg-broker-green/30 text-broker-accent px-2 py-0.5 rounded">{sym}</span>
+            {(game.companies || []).filter(c => c.ownerId === me.id && c.ownerType === 'player' && !c.closed).map(c => (
+              <span key={c.sym} className="text-xs bg-broker-green/30 text-broker-accent px-2 py-0.5 rounded">{c.sym}</span>
             ))}
           </div>
         </div>

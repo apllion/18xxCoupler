@@ -44,7 +44,7 @@ export default function PlayerSelector() {
         const isActive = activePlayerId === p.id
         const isTurn = guidedPlayerId === p.id
         const isPassed = srPassed.includes(p.id)
-        const certs = playerCertCount(p)
+        const certs = playerCertCount(game, p)
         const overLimit = typeof game.certLimit === 'number' && certs > game.certLimit
         // In guided mode, only the active turn player is clickable
         const locked = isGuided && guidedPlayerId && p.id !== guidedPlayerId

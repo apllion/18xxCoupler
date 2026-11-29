@@ -12,7 +12,7 @@ export function certLimitWarnings(state) {
 
   const warnings = []
   for (const player of state.players) {
-    const count = playerCertCount(player)
+    const count = playerCertCount(state, player)
     if (count > limit) {
       warnings.push({
         playerId: player.id,

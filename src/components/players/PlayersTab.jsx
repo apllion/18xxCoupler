@@ -98,10 +98,9 @@ export default function PlayersTab() {
   }
   holdings.sort((a, b) => b.value - a.value)
 
-  const privates = (selected.privates || []).map((sym) => {
-    const company = game.companies?.find((c) => c.sym === sym)
-    return company ? { sym, name: company.name, value: company.value, revenue: company.revenue, closed: company.closed } : null
-  }).filter(Boolean)
+  const privates = (game.companies || [])
+    .filter(c => c.ownerId === selected.id && c.ownerType === 'player' && !c.closed)
+    .map(c => ({ sym: c.sym, name: c.name, value: c.value, revenue: c.revenue, closed: c.closed }))
 
   const presidencies = holdings.filter((h) => h.isPresident)
   const totalShareValue = holdings.reduce((s, h) => s + h.value, 0)

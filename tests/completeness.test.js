@@ -208,7 +208,8 @@ for (const [titleId, title] of Object.entries(titles)) {
 
         // Buy private
         applyAction(game, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: priv.sym, price: priv.value })
-        expect(game.players[0].privates).toContain(priv.sym)
+        expect(priv.ownerId).toBe('p0')
+        expect(priv.ownerType).toBe('player')
 
         // Par and float a corp to sell private to
         const corp = parFirstCorp(game)
@@ -218,7 +219,8 @@ for (const [titleId, title] of Object.entries(titles)) {
         if (priv.canSellToCorp === false) return
 
         applyAction(game, { type: 'SELL_PRIVATE', companySym: priv.sym, fromPlayerId: 'p0', toCorpSym: corp.sym, price: priv.value })
-        expect(game.players[0].privates).not.toContain(priv.sym)
+        expect(priv.ownerId).toBe(corp.sym)
+        expect(priv.ownerType).toBe('corporation')
       })
     }
 

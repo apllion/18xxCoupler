@@ -95,9 +95,4 @@ export function closeAllCompanies(state) {
       closePrivate(company)
     }
   }
-  // Remove closed privates from player holdings
-  const closedSyms = new Set(state.companies.filter((c) => c.closed).map((c) => c.sym))
-  for (const player of state.players) {
-    player.privates = player.privates.filter((sym) => !closedSyms.has(sym))
-  }
 }

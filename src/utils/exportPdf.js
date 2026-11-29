@@ -49,8 +49,8 @@ export function exportGamePdf(game) {
   doc.setFont('helvetica', 'normal')
   for (const p of game.players) {
     const isPriority = p.id === game.priorityDeal
-    const certs = playerCertCount(p)
-    const privs = p.privates.join(', ') || '—'
+    const certs = playerCertCount(game, p)
+    const privs = (game.companies || []).filter(c => c.ownerId === p.id && c.ownerType === 'player' && !c.closed).map(c => c.sym).join(', ') || '—'
 
     // Share holdings — show individual certificates
     const holdings = []

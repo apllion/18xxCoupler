@@ -327,13 +327,12 @@ function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, 
               )}
 
               {/* Sell private to corp */}
-              {me.privates.length > 0 && (
+              {(game.companies || []).some(c => c.ownerId === myPlayerId && c.ownerType === 'player' && !c.closed) && (
                 <div>
                   <div className="text-xs text-broker-text-muted mb-1 border-l-2 border-broker-accent pl-2">Sell Private</div>
                   <div className="flex gap-2 flex-wrap">
-                    {me.privates.map(sym => {
-                      const company = (game.companies || []).find(c => c.sym === sym)
-                      if (!company || company.closed) return null
+                    {(game.companies || []).filter(c => c.ownerId === myPlayerId && c.ownerType === 'player' && !c.closed).map(company => {
+                      const sym = company.sym
                       return (
                         <button key={sym} onClick={() => {
                           if (hasPhysicalKeyboard) {

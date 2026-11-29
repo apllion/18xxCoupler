@@ -21,7 +21,7 @@ describe('BUY_PRIVATE', () => {
     expect(game.bank.cash).toBe(12000 - 800 * 3 + 25)
     expect(c.ownerId).toBe(p.id)
     expect(c.ownerType).toBe('player')
-    expect(p.privates).toContain('SV')
+    expect(c.ownerId).toBe(p.id)
     expect(game.actionLog).toHaveLength(1)
   })
 

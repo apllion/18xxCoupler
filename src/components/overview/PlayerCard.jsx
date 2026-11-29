@@ -11,7 +11,7 @@ export function PlayerCard({ game, playerId }) {
 
   const fmt = (n) => formatCurrency(n, game.title.currencyFormat)
   const isPriority = player.id === game.priorityDeal
-  const certs = playerCertCount(player)
+  const certs = playerCertCount(game, player)
 
   // Share holdings grouped by corp with value
   const holdings = game.corporations

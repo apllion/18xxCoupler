@@ -130,11 +130,6 @@ export function applyAction(state, action) {
     case 'RETURN_PRIVATE': {
       const company = state.companies.find((c) => c.sym === action.companySym)
       if (!company || !company.ownerId) break
-      // Remove from current owner
-      if (company.ownerType === 'player') {
-        const owner = state.players.find((p) => p.id === company.ownerId)
-        if (owner) owner.privates = owner.privates.filter((s) => s !== action.companySym)
-      }
       company.ownerId = null
       company.ownerType = null
       break
@@ -142,10 +137,6 @@ export function applyAction(state, action) {
     case 'CLOSE_PRIVATE': {
       const company = state.companies.find((c) => c.sym === action.companySym)
       if (!company) break
-      if (company.ownerId && company.ownerType === 'player') {
-        const owner = state.players.find((p) => p.id === company.ownerId)
-        if (owner) owner.privates = owner.privates.filter((s) => s !== action.companySym)
-      }
       company.ownerId = null
       company.ownerType = null
       company.closed = true
@@ -154,15 +145,8 @@ export function applyAction(state, action) {
     case 'ASSIGN_PRIVATE': {
       const company = state.companies.find((c) => c.sym === action.companySym)
       if (!company) break
-      // Remove from current owner if any
-      if (company.ownerId && company.ownerType === 'player') {
-        const prev = state.players.find((p) => p.id === company.ownerId)
-        if (prev) prev.privates = prev.privates.filter((s) => s !== action.companySym)
-      }
-      // Assign to new owner
       if (action.toType === 'player') {
-        const toPlayer = state.players.find((p) => p.id === action.toId)
-        if (toPlayer) { toPlayer.privates.push(action.companySym); assignPrivate(company, action.toId, 'player') }
+        assignPrivate(company, action.toId, 'player')
       } else if (action.toType === 'corporation') {
         assignPrivate(company, action.toId, 'corporation')
       }
@@ -669,8 +653,9 @@ export function applyAction(state, action) {
       const company = state.companies?.find((c) => c.sym === action.companySym)
       const corp = state.corporations.find((c) => c.sym === action.corpSym)
       if (player && company && corp) {
-        // Remove concession from player
-        player.privates = player.privates.filter((s) => s !== action.companySym)
+        // Close concession (removes ownership via company state)
+        company.ownerId = null
+        company.ownerType = null
         company.closed = true
         // Give president cert
         const presPercent = getCorpShares(state, action.corpSym)[0] ?? 20
@@ -733,7 +718,13 @@ export function applyAction(state, action) {
           if (corp) corp.marketShares += s.percent
         }
         bp.shares = []
-        bp.privates = []
+        // Close all privates owned by bankrupt player
+        for (const company of (state.companies || [])) {
+          if (company.ownerId === action.playerId && company.ownerType === 'player') {
+            company.ownerId = null
+            company.ownerType = null
+          }
+        }
         if (state.turnQueue) {
           state.turnQueue = state.turnQueue.filter((s) => s !== action.playerId)
         }
@@ -1146,7 +1137,6 @@ function handleBuyPrivate(state, { playerId, companySym, price }) {
   player.cash -= price
   state.bank.cash += price
   assignPrivate(company, playerId, 'player')
-  player.privates.push(companySym)
 }
 
 function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }) {
@@ -1158,7 +1148,6 @@ function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }
 
   fromPlayer.cash += price
   toCorp.cash -= price
-  fromPlayer.privates = fromPlayer.privates.filter((s) => s !== companySym)
   assignPrivate(company, toCorpSym, 'corporation')
 }
 

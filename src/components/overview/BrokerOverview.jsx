@@ -214,7 +214,7 @@ export default function BrokerOverview() {
                     {p.debt > 0 && <div className="text-red-400 text-[10px] font-bold">debt {fmt(p.debt)}</div>}
                   </td>
                   <td className="px-2 text-right text-broker-cash/60 text-xs">{fmt(playerNetWorth(game, p.id))}</td>
-                  <td className={`px-2 text-center ${playerCertCount(p) > game.certLimit ? 'text-red-400 font-bold' : 'text-broker-text-muted'}`}>{playerCertCount(p)}/{game.certLimit}</td>
+                  <td className={`px-2 text-center ${playerCertCount(game, p) > game.certLimit ? 'text-red-400 font-bold' : 'text-broker-text-muted'}`}>{playerCertCount(game, p)}/{game.certLimit}</td>
                   {game.title.taxThresholds && (() => {
                     let totalTax = 0
                     for (const c of corps) {
