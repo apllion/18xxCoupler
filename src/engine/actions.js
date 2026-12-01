@@ -5,6 +5,7 @@ import { buyShareFromIPO, buyShareFromMarket, sellShares, corpBuyShareFromIPO, c
 import { placeCorpOnMarket, moveDividend, moveSell, moveRight, moveLeft, moveDown, moveSoldOutCorps, corpPrice } from './stockMarket.js'
 import { buyAvailableTrain, rustTrains } from './depot.js'
 import { addTrain, getCorpShares, regularSharePercent } from './corporation.js'
+import { takeCert, takeCertsForPercent, poolPercent, syncNumericFields, createCert } from './certificate.js'
 import { advanceToPhase, phaseForTrain } from './phase.js'
 import { collectRevenue, collectAllRevenue, closeAllCompanies, assignPrivate } from './privateCompany.js'
 import { deliverToSegment, deliverToExport, advanceBeerMarket, removeNoDemand, placeNoDemand } from './beerMarket.js'
@@ -209,39 +210,30 @@ export function applyAction(state, action) {
       const mcCorp = state.corporations.find(c => c.sym === action.corpSym)
       if (!mcCorp) break
 
-      // If moving a president cert, strip isPresident from any other holder first
-      if (action.isPresident) {
-        for (const p of state.players) {
-          for (const s of p.shares) { if (s.corpSym === action.corpSym && s.isPresident) s.isPresident = false }
-        }
-        for (const c of state.corporations) {
-          for (const s of (c.sharesHeld || [])) { if (s.corpSym === action.corpSym && s.isPresident) s.isPresident = false }
-        }
-      }
-
+      // Move the cert first, then strip isPresident from all OTHER holders
       if (action.fromSource === 'ipo') {
         // From IPO to player
-        if (mcTo && mcCorp.ipoShares >= action.percent) {
-          mcCorp.ipoShares -= action.percent
-          mcTo.shares.push({ corpSym: action.corpSym, percent: action.percent, isPresident: !!action.isPresident })
+        if (mcTo) {
+          const cert = takeCert(mcCorp.ipo, action.corpSym, { percent: action.percent })
+          if (cert) { if (action.isPresident) cert.isPresident = true; mcTo.shares.push(cert); syncNumericFields(mcCorp) }
         }
       } else if (action.fromSource === 'pool') {
         // From market pool to player
-        if (mcTo && mcCorp.marketShares >= action.percent) {
-          mcCorp.marketShares -= action.percent
-          mcTo.shares.push({ corpSym: action.corpSym, percent: action.percent, isPresident: !!action.isPresident })
+        if (mcTo) {
+          const cert = takeCert(mcCorp.market, action.corpSym, { percent: action.percent })
+          if (cert) { if (action.isPresident) cert.isPresident = true; mcTo.shares.push(cert); syncNumericFields(mcCorp) }
         }
       } else if (action.toSource === 'ipo') {
         // From player to IPO
         if (mcFrom) {
           const idx = mcFrom.shares.findIndex(s => s.corpSym === action.corpSym && s.percent === action.percent && s.isPresident === !!action.isPresident)
-          if (idx !== -1) { mcFrom.shares.splice(idx, 1); mcCorp.ipoShares += action.percent }
+          if (idx !== -1) { mcCorp.ipo.push(mcFrom.shares.splice(idx, 1)[0]); syncNumericFields(mcCorp) }
         }
       } else if (action.toSource === 'pool') {
         // From player to market pool
         if (mcFrom) {
           const idx = mcFrom.shares.findIndex(s => s.corpSym === action.corpSym && s.percent === action.percent && s.isPresident === !!action.isPresident)
-          if (idx !== -1) { mcFrom.shares.splice(idx, 1); mcCorp.marketShares += action.percent }
+          if (idx !== -1) { mcCorp.market.push(mcFrom.shares.splice(idx, 1)[0]); syncNumericFields(mcCorp) }
         }
       } else if (mcFrom && mcTo) {
         // Player to player
@@ -249,6 +241,19 @@ export function applyAction(state, action) {
         if (idx !== -1) {
           const cert = mcFrom.shares.splice(idx, 1)[0]
           mcTo.shares.push(cert)
+        }
+      }
+      // After move: if moving a president cert, strip isPresident from all OTHER holders
+      if (action.isPresident) {
+        for (const p of state.players) {
+          for (const s of p.shares) {
+            if (s.corpSym === action.corpSym && s.isPresident && s !== (mcTo ? mcTo.shares[mcTo.shares.length - 1] : null)) s.isPresident = false
+          }
+        }
+        for (const c of state.corporations) {
+          for (const s of (c.sharesHeld || [])) { if (s.corpSym === action.corpSym && s.isPresident) s.isPresident = false }
+          for (const s of (c.ipo || [])) { if (s.corpSym === action.corpSym && s.isPresident) s.isPresident = false }
+          for (const s of (c.market || [])) { if (s.corpSym === action.corpSym && s.isPresident) s.isPresident = false }
         }
       }
       break
@@ -277,9 +282,16 @@ export function applyAction(state, action) {
           while (remaining >= shareSize) { sp.shares.push({ corpSym: action.corpSym, percent: shareSize, isPresident: false }); remaining -= shareSize }
         }
       }
-      // Adjust IPO to compensate
+      // Adjust IPO to compensate — rebuild cert arrays from scratch
       const totalPlayerShares = state.players.reduce((sum, p) => sum + p.shares.filter(s => s.corpSym === action.corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
-      sc.ipoShares = 100 - totalPlayerShares - sc.marketShares
+      const targetIpoPct = 100 - totalPlayerShares - poolPercent(sc.market)
+      // Rebuild IPO certs to match target
+      const shareSize = state.title.shares?.[1] ?? 10
+      sc.ipo = sc.ipo.filter(c => c.corpSym !== action.corpSym)
+      let rem = targetIpoPct
+      let idx = 100
+      while (rem >= shareSize) { sc.ipo.push(createCert(action.corpSym, idx++, shareSize, false)); rem -= shareSize }
+      syncNumericFields(sc)
       break
     }
     case 'SET_CORP_FIELD': {
@@ -583,8 +595,12 @@ export function applyAction(state, action) {
         } else {
           perShareRevenue = currentPrice
         }
-        ic.ipoShares -= shareSize * shares
-        ic.marketShares += shareSize * shares
+        // Move certs from IPO to market
+        for (let i = 0; i < shares; i++) {
+          const cert = takeCert(ic.ipo, action.corpSym, { percent: shareSize })
+          if (cert) ic.market.push(cert)
+        }
+        syncNumericFields(ic)
         ic.cash += perShareRevenue * shares
         state.bank.cash -= perShareRevenue * shares
         // Price movement
@@ -622,8 +638,12 @@ export function applyAction(state, action) {
         }
         const totalCost = perShareCost * shares
         if (rc.cash >= totalCost) {
-          rc.marketShares -= shareSize * shares
-          rc.ipoShares += shareSize * shares
+          // Move certs from market to IPO
+          for (let i = 0; i < shares; i++) {
+            const cert = takeCert(rc.market, action.corpSym, { percent: shareSize })
+            if (cert) rc.ipo.push(cert)
+          }
+          syncNumericFields(rc)
           rc.cash -= totalCost
           state.bank.cash += totalCost
           if (issueRule === '1846') {
@@ -658,10 +678,12 @@ export function applyAction(state, action) {
         company.ownerId = null
         company.ownerType = null
         company.closed = true
-        // Give president cert
+        // Take president cert from IPO
         const presPercent = getCorpShares(state, action.corpSym)[0] ?? 20
-        player.shares.push({ corpSym: action.corpSym, percent: presPercent, isPresident: true })
-        corp.ipoShares -= presPercent
+        const cert = takeCert(corp.ipo, action.corpSym, { isPresident: true })
+          || takeCert(corp.ipo, action.corpSym, { percent: presPercent })
+        if (cert) { cert.isPresident = true; player.shares.push(cert) }
+        syncNumericFields(corp)
         corp.ipoed = true
         // Set par if provided
         if (action.parPrice != null) {
@@ -718,7 +740,10 @@ export function applyAction(state, action) {
         // Return all shares to market pool
         for (const s of bp.shares) {
           const corp = state.corporations.find(c => c.sym === s.corpSym)
-          if (corp) corp.marketShares += s.percent
+          if (corp) {
+            corp.market.push(s)
+            syncNumericFields(corp)
+          }
         }
         bp.shares = []
         // Close all privates owned by bankrupt player
@@ -865,18 +890,22 @@ function handlePar(state, { playerId, corpSym, parPrice, row, col }) {
 
   const corpShares = getCorpShares(state, corpSym)
   const presPercent = corpShares[0] ?? 20
-  const baseShare = getCorpShares(state, corpSym)[1] ?? getCorpShares(state, corpSym)[0] ?? 10
+  const baseShare = corpShares[1] ?? corpShares[0] ?? 10
   const cost = parPrice * (presPercent / baseShare)
-  player.cash -= cost
-  corp.ipoShares -= presPercent
 
-  player.shares.push({ corpSym, percent: presPercent, isPresident: true })
+  // Take president cert from IPO
+  const cert = takeCert(corp.ipo, corpSym, { isPresident: true })
+    || takeCert(corp.ipo, corpSym, { percent: presPercent })
+  if (!cert) return
+
+  player.cash -= cost
+  cert.isPresident = true
+  player.shares.push(cert)
+  syncNumericFields(corp)
 
   if (state.title.capitalization === 'incremental') {
-    // Incremental: player pays corp treasury (not bank)
     corp.cash += cost
   } else {
-    // Full: player pays bank
     state.bank.cash += cost
   }
 
@@ -918,9 +947,14 @@ function handleCorpPar(state, { buyerCorpSym, targetCorpSym, parPrice, row, col 
   const baseShare = corpShares[1] ?? corpShares[0] ?? 10
   const cost = parPrice * (presPercent / baseShare)
 
+  const cert = takeCert(target.ipo, targetCorpSym, { isPresident: true })
+    || takeCert(target.ipo, targetCorpSym, { percent: presPercent })
+  if (!cert) return
+
   buyer.cash -= cost
-  target.ipoShares -= presPercent
-  buyer.sharesHeld.push({ corpSym: targetCorpSym, percent: presPercent, isPresident: true })
+  cert.isPresident = true
+  buyer.sharesHeld.push(cert)
+  syncNumericFields(target)
 
   if (state.title.capitalization === 'incremental') {
     target.cash += cost

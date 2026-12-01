@@ -1,5 +1,7 @@
 // Corporation — treasury, trains, shares, float state.
 
+import { buildCorpCerts } from './certificate.js'
+
 export function createCorporation(def, title) {
   const floatPercent = def.floatPercent ?? title.floatPercent ?? 60
   const shares = def.shares ?? title.shares ?? [20, 10, 10, 10, 10, 10, 10, 10, 10]
@@ -23,8 +25,13 @@ export function createCorporation(def, title) {
     trains: [],          // [{ name, id }]
     tokensPlaced: 0,
 
-    // Share tracking: how many percent remain in each pool
-    ipoShares: shares.reduce((s, p) => s + p, 0),  // starts at 100
+    // Certificate pools — source of truth for share ownership
+    ipo: buildCorpCerts(def.sym, shares),  // all certs start in IPO
+    market: [],
+    treasury: [],
+
+    // Legacy numeric fields — synced from cert arrays during migration
+    ipoShares: shares.reduce((s, p) => s + p, 0),
     marketShares: 0,
     treasuryShares: 0,
 

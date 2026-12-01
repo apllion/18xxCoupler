@@ -372,8 +372,8 @@ describe('MOVE_CERT: president uniqueness', () => {
     // p0 is president
     expect(game.players[0].shares.some(s => s.corpSym === 'PRR' && s.isPresident)).toBe(true)
 
-    // Move president cert from IPO to p1
-    applyAction(game, { type: 'MOVE_CERT', fromSource: 'ipo', toPlayerId: 'p1', corpSym: 'PRR', percent: 20, isPresident: true })
+    // Move president cert from p0 to p1 (president cert is in p0's hand after par, not IPO)
+    applyAction(game, { type: 'MOVE_CERT', fromPlayerId: 'p0', toPlayerId: 'p1', corpSym: 'PRR', percent: 20, isPresident: true })
 
     // p0 should no longer be president
     expect(game.players[0].shares.some(s => s.corpSym === 'PRR' && s.isPresident)).toBe(false)
