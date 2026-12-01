@@ -1,6 +1,7 @@
 // Merger — shared utilities for corp mergers/acquisitions across titles.
 
 import { corpPrice } from './stockMarket.js'
+import { createCert, buildCorpCerts, poolPercent, syncNumericFields, takeCert } from './certificate.js'
 
 // Transfer cash, trains, privates, and held shares from one corp to another.
 export function transferAssets(state, fromCorpSym, toCorpSym) {
@@ -21,7 +22,6 @@ export function transferAssets(state, fromCorpSym, toCorpSym) {
   from.sharesHeld = []
 
   // Privates (if the title tracks them on corps)
-  // Move privates assigned to fromCorp → toCorp
   if (state.companies) {
     for (const company of state.companies) {
       if (company.ownerId === fromCorpSym && company.ownerType === 'corporation') {
@@ -33,27 +33,22 @@ export function transferAssets(state, fromCorpSym, toCorpSym) {
 
 // Remove a corp from the game entirely.
 export function removeCorpFromGame(state, corpSym) {
-  // Remove from corporations list
   state.corporations = state.corporations.filter((c) => c.sym !== corpSym)
 
-  // Remove from stock market positions
   if (state.stockMarket?.corpPositions?.[corpSym]) {
     delete state.stockMarket.corpPositions[corpSym]
   }
 
-  // Remove shares held by players in this corp
   for (const player of state.players) {
     player.shares = player.shares.filter((s) => s.corpSym !== corpSym)
   }
 
-  // Remove shares held by other corps in this corp
   for (const corp of state.corporations) {
     if (corp.sharesHeld) {
       corp.sharesHeld = corp.sharesHeld.filter((s) => s.corpSym !== corpSym)
     }
   }
 
-  // Remove from turn queue if present
   if (state.turnQueue) {
     state.turnQueue = state.turnQueue.filter((s) => s !== corpSym)
   }
@@ -64,7 +59,6 @@ export function enforceTrainLimit(state, corpSym, limit) {
   const corp = state.corporations.find((c) => c.sym === corpSym)
   if (!corp || corp.trains.length <= limit) return []
 
-  // Sort by price ascending, remove cheapest first
   const sorted = [...corp.trains].sort((a, b) => (a.price || 0) - (b.price || 0))
   const removed = []
   while (sorted.length > limit) {
@@ -86,7 +80,6 @@ export function mergedPrice1862(state, survivorSym, nonsurvivorSym) {
   let survivorPrice = corpPrice(state.stockMarket, survivorSym) || 0
   let nonsurvivorPrice = corpPrice(state.stockMarket, nonsurvivorSym) || 0
 
-  // Half price if no trains
   const survivor = state.corporations.find((c) => c.sym === survivorSym)
   const nonsurvivor = state.corporations.find((c) => c.sym === nonsurvivorSym)
   if (survivor?.trains.length === 0) survivorPrice = Math.floor(survivorPrice / 2)
@@ -135,7 +128,7 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
   top.name = `${top.name} / ${bottom.name}`
   top.mergedWith = bottomCorpSym
   top.isMerged = true
-  top.stripeColor = bottom.color // second color for striped display
+  top.stripeColor = bottom.color
   top.stripeTextColor = bottom.textColor
 
   // Rename sym and update all references
@@ -167,18 +160,18 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
     state.turnQueue = state.turnQueue.map((s) => s === oldSym ? newSym : s)
   }
 
-  // Combine tokens: top keeps all tokens from both
+  // Combine tokens
   top.tokens = [...top.tokens, ...bottom.tokens]
   top.tokensPlaced = (top.tokensPlaced || 0) + (bottom.tokensPlaced || 0)
 
   // Convert shares: each 20% share of either corp → one 10% share of merged corp.
-  // (1/5 of old corp = 1/10 of merged corp)
+  // Count how many player/corp-held certs exist, build fresh merged certs
+  let certIdx = 0
   for (const player of state.players) {
     const newShares = []
     for (const share of player.shares) {
       if (share.corpSym === newSym || share.corpSym === bottomCorpSym) {
-        // Each 20% cert → one 10% cert (halved, not doubled)
-        newShares.push({ corpSym: newSym, percent: 10, isPresident: false })
+        newShares.push(createCert(newSym, certIdx++, 10, false))
       } else {
         newShares.push(share)
       }
@@ -186,17 +179,14 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
     player.shares = newShares
   }
 
-  // Corp-held shares: convert to 10% of merged corp.
-  // Exception: if a merging corp holds shares of its merge partner, return those to IPO.
+  // Corp-held shares: convert to 10% of merged corp
   for (const corp of state.corporations) {
     if (!corp.sharesHeld) continue
     const newHeld = []
     for (const share of corp.sharesHeld) {
       if (share.corpSym === newSym || share.corpSym === bottomCorpSym) {
-        // Merging corp holding its partner's shares → return to IPO
-        if (corp.sym === newSym || corp.sym === bottomCorpSym) continue
-        // Other corps: convert to 10% of merged corp
-        newHeld.push({ corpSym: newSym, percent: 10, isPresident: false })
+        if (corp.sym === newSym || corp.sym === bottomCorpSym) continue // return to IPO
+        newHeld.push(createCert(newSym, certIdx++, 10, false))
       } else {
         newHeld.push(share)
       }
@@ -222,10 +212,15 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
     if (presCert) presCert.isPresident = true
   }
 
-  // Recalculate share pools: merged corp is now 10-share (100% total)
-  // Market/IPO: each old 20% cert → one 10% cert, so halve the raw percentages
-  top.marketShares = (top.marketShares + bottom.marketShares) / 2
-  // Count all held shares (already converted to 10%)
+  // Build market certs for merged corp
+  const oldMarketPct = (top.marketShares + bottom.marketShares) / 2
+  const marketCerts = Math.floor(oldMarketPct / 10)
+  top.market = []
+  for (let i = 0; i < marketCerts; i++) {
+    top.market.push(createCert(newSym, certIdx++, 10, false))
+  }
+
+  // Count held shares
   let heldPct = 0
   for (const player of state.players) {
     heldPct += player.shares.filter(s => s.corpSym === newSym).reduce((sum, s) => sum + s.percent, 0)
@@ -233,9 +228,16 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
   for (const corp of state.corporations) {
     heldPct += (corp.sharesHeld || []).filter(s => s.corpSym === newSym).reduce((sum, s) => sum + s.percent, 0)
   }
-  top.ipoShares = 100 - heldPct - top.marketShares
-  top.treasuryShares = 0
+
+  // Build IPO certs
+  const ipoPct = 100 - heldPct - poolPercent(top.market)
+  top.ipo = []
+  for (let i = 0; i < Math.floor(ipoPct / 10); i++) {
+    top.ipo.push(createCert(newSym, certIdx++, 10, false))
+  }
+  top.treasury = []
   top.totalShares = 10
+  syncNumericFields(top)
 
   // Bottom CEO share no longer generates income (PTG-specific)
   top.bottomCeoNoIncome = true
@@ -250,8 +252,7 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
   removeCorpFromGame(state, bottomCorpSym)
 
   // Enforce train limit
-  const tLimit = 2 // PTG train limit is always 2
-  enforceTrainLimit(state, newSym, tLimit)
+  enforceTrainLimit(state, newSym, 2)
 
   return top
 }
@@ -265,25 +266,19 @@ export function rlaMerge(state, minorSymA, minorSymB, majorCorpSym, chosenIdenti
 
   const newPrice = averagePrice(state, minorSymA, minorSymB)
 
-  // Set major identity if chosen
   if (chosenIdentity) {
     major.name = chosenIdentity
   }
 
-  // Transfer assets from both minors to major
   transferAssets(state, minorSymA, majorCorpSym)
   transferAssets(state, minorSymB, majorCorpSym)
 
-  // Carry over minor abilities
   major.abilities = [
     ...(minorA.desc ? [{ from: minorA.sym, desc: minorA.desc }] : []),
     ...(minorB.desc ? [{ from: minorB.sym, desc: minorB.desc }] : []),
   ]
 
-  // Convert shares: minor certificates → major certificates
-  // Each minor president cert (40%) → major president cert or 2x single certs
-  // Each minor single cert (20%) → major single cert (20%)
-  // Determine new president: player with most combined shares
+  // Determine new president
   let maxPct = 0
   let presId = null
   for (const player of state.players) {
@@ -297,6 +292,7 @@ export function rlaMerge(state, minorSymA, minorSymB, majorCorpSym, chosenIdenti
   }
 
   // Replace minor shares with major shares
+  let certIdx = 0
   for (const player of state.players) {
     const minorShares = player.shares.filter(
       (s) => s.corpSym === minorSymA || s.corpSym === minorSymB
@@ -304,13 +300,8 @@ export function rlaMerge(state, minorSymA, minorSymB, majorCorpSym, chosenIdenti
     player.shares = player.shares.filter(
       (s) => s.corpSym !== minorSymA && s.corpSym !== minorSymB
     )
-    // Give equivalent major shares
     for (const s of minorShares) {
-      player.shares.push({
-        corpSym: majorCorpSym,
-        percent: s.percent,
-        isPresident: false,
-      })
+      player.shares.push(createCert(majorCorpSym, certIdx++, s.percent, false))
     }
   }
 
@@ -321,14 +312,20 @@ export function rlaMerge(state, minorSymA, minorSymB, majorCorpSym, chosenIdenti
     if (cert) cert.isPresident = true
   }
 
-  // Combine IPO/market shares
-  major.ipoShares = minorA.ipoShares + minorB.ipoShares
-  major.marketShares = minorA.marketShares + minorB.marketShares
+  // Combine IPO/market certs from both minors
+  major.ipo = [
+    ...(minorA.ipo || []).map(c => createCert(majorCorpSym, certIdx++, c.percent, false)),
+    ...(minorB.ipo || []).map(c => createCert(majorCorpSym, certIdx++, c.percent, false)),
+  ]
+  major.market = [
+    ...(minorA.market || []).map(c => createCert(majorCorpSym, certIdx++, c.percent, false)),
+    ...(minorB.market || []).map(c => createCert(majorCorpSym, certIdx++, c.percent, false)),
+  ]
+  major.treasury = []
+  syncNumericFields(major)
 
-  // Tokens: replace minor hub tokens with major hub tokens
   major.tokensPlaced = (minorA.tokensPlaced || 0) + (minorB.tokensPlaced || 0)
 
-  // Float and place on market
   major.ipoed = true
   major.floated = true
   const pos = findNearestMarketPosition(state.stockMarket, newPrice)
@@ -336,11 +333,9 @@ export function rlaMerge(state, minorSymA, minorSymB, majorCorpSym, chosenIdenti
     moveCorpToPosition(state.stockMarket, majorCorpSym, pos.row, pos.col)
   }
 
-  // Enforce train limit for majors
   const majorTrainLimit = state.title.merger?.trainLimit?.major ?? 4
   enforceTrainLimit(state, majorCorpSym, majorTrainLimit)
 
-  // Remove both minors
   removeCorpFromGame(state, minorSymA)
   removeCorpFromGame(state, minorSymB)
 
@@ -355,38 +350,38 @@ export function merge1862(state, survivorSym, nonsurvivorSym) {
 
   const newPrice = mergedPrice1862(state, survivorSym, nonsurvivorSym)
 
-  // Transfer assets
   transferAssets(state, nonsurvivorSym, survivorSym)
 
   survivor.isMerged = true
   survivor.mergedWith = nonsurvivorSym
 
-  // Share handling: return half of each holder's shares to market
+  // Share handling: swap nonsurvivor shares → survivor, return half to market
   for (const player of state.players) {
     const nonSurvivorShares = player.shares.filter((s) => s.corpSym === nonsurvivorSym)
-    // Remove nonsurvivor shares from player
     player.shares = player.shares.filter((s) => s.corpSym !== nonsurvivorSym)
 
-    // Swap nonsurvivor shares → survivor shares (same percent)
     for (const sh of nonSurvivorShares) {
-      player.shares.push({ corpSym: survivorSym, percent: sh.percent, isPresident: false })
+      sh.corpSym = survivorSym
+      sh.isPresident = false
+      player.shares.push(sh)
     }
 
     // Return half to market
     const currentPct = player.shares
       .filter((s) => s.corpSym === survivorSym)
       .reduce((sum, s) => sum + s.percent, 0)
-    const toReturn = Math.floor(currentPct / 2 / 10) * 10 // round down to nearest 10%
+    const toReturn = Math.floor(currentPct / 2 / 10) * 10
     let returned = 0
     player.shares = player.shares.filter((s) => {
       if (s.corpSym === survivorSym && !s.isPresident && returned < toReturn) {
+        survivor.market.push(s)
         returned += s.percent
         return false
       }
       return true
     })
-    survivor.marketShares += returned
   }
+  syncNumericFields(survivor)
 
   // Determine new president: majority holder ≥ 30%
   let maxPct = 0
@@ -400,7 +395,6 @@ export function merge1862(state, survivorSym, nonsurvivorSym) {
       presId = player.id
     }
   }
-  // Clear old president flags, set new
   for (const player of state.players) {
     for (const s of player.shares) {
       if (s.corpSym === survivorSym) s.isPresident = false
@@ -412,16 +406,18 @@ export function merge1862(state, survivorSym, nonsurvivorSym) {
     if (cert) cert.isPresident = true
   }
 
-  // Combine IPO shares
-  survivor.ipoShares += nonsurvivor.ipoShares
+  // Combine IPO certs
+  for (const c of (nonsurvivor.ipo || [])) {
+    c.corpSym = survivorSym
+    survivor.ipo.push(c)
+  }
+  syncNumericFields(survivor)
 
-  // Place on market at new price
   const pos = findNearestMarketPosition(state.stockMarket, newPrice)
   if (pos) {
     moveCorpToPosition(state.stockMarket, survivorSym, pos.row, pos.col)
   }
 
-  // Remove nonsurvivor
   removeCorpFromGame(state, nonsurvivorSym)
 
   return survivor
@@ -433,35 +429,31 @@ export function acquireMinor1822(state, majorSym, minorSym, paymentShares, cashD
   const minor = state.corporations.find((c) => c.sym === minorSym)
   if (!major || !minor) return null
 
-  // Find minor's owner (player who holds the minor's share)
   const minorOwner = state.players.find((p) =>
     p.shares.some((s) => s.corpSym === minorSym)
   )
 
-  // Transfer assets from minor to major
   transferAssets(state, minorSym, majorSym)
 
-  // Payment to minor's owner
+  // Payment to minor's owner: give shares from major's IPO
   if (minorOwner) {
-    // Give shares from major's IPO to minor owner
     for (let i = 0; i < paymentShares; i++) {
-      if (major.ipoShares >= 10) {
-        major.ipoShares -= 10
-        minorOwner.shares.push({ corpSym: majorSym, percent: 10, isPresident: false })
+      const cert = takeCert(major.ipo, majorSym)
+      if (cert) {
+        minorOwner.shares.push(cert)
       }
     }
+    syncNumericFields(major)
 
-    // Cash difference (positive = major pays owner, negative = owner pays major)
     if (cashDifference > 0) {
       major.cash -= cashDifference
       minorOwner.cash += cashDifference
     } else if (cashDifference < 0) {
-      minorOwner.cash += cashDifference // negative, so subtracts
-      major.cash -= cashDifference      // negative, so adds
+      minorOwner.cash += cashDifference
+      major.cash -= cashDifference
     }
   }
 
-  // Remove minor from game
   removeCorpFromGame(state, minorSym)
 
   return major
@@ -477,20 +469,19 @@ export function convertMinor1867(state, minorSym, majorSym) {
     p.shares.some((s) => s.corpSym === minorSym)
   )
 
-  // Transfer assets
   transferAssets(state, minorSym, majorSym)
 
-  // Minor owner gets one 10% share of the major
+  // Minor owner gets one share of the major from IPO
   if (minorOwner) {
-    if (major.ipoShares >= 10) {
-      major.ipoShares -= 10
-      minorOwner.shares.push({ corpSym: majorSym, percent: 10, isPresident: false })
+    const cert = takeCert(major.ipo, majorSym)
+    if (cert) {
+      minorOwner.shares.push(cert)
     }
+    syncNumericFields(major)
   }
 
   // Set major's par price based on minor's current share price
   const minorPrice = corpPrice(state.stockMarket, minorSym) || 0
-  // Find highest par price ≤ minor's price
   const parPrices = []
   for (let row = 0; row < state.stockMarket.grid.length; row++) {
     for (let col = 0; col < state.stockMarket.grid[row].length; col++) {
@@ -528,7 +519,6 @@ export function convertMinor1867(state, minorSym, majorSym) {
     if (cert) cert.isPresident = true
   }
 
-  // Remove minor
   removeCorpFromGame(state, minorSym)
 
   return major
@@ -539,13 +529,11 @@ export function mergeMinors1867(state, minorSyms, majorSym) {
   const major = state.corporations.find((c) => c.sym === majorSym)
   if (!major || minorSyms.length === 0) return null
 
-  // Calculate par price: avg of min and max minor prices, capped 100-200
   const prices = minorSyms.map((sym) => corpPrice(state.stockMarket, sym) || 0)
   const min = Math.min(...prices)
   const max = Math.max(...prices)
   let newPrice = Math.max(100, Math.min(200, Math.floor((min + max) / 2)))
 
-  // Find valid par price at or below
   const parPrices = []
   for (let row = 0; row < state.stockMarket.grid.length; row++) {
     for (let col = 0; col < state.stockMarket.grid[row].length; col++) {
@@ -558,7 +546,7 @@ export function mergeMinors1867(state, minorSyms, majorSym) {
   parPrices.sort((a, b) => b.price - a.price)
   const parPos = parPrices.find((p) => p.price <= newPrice)
 
-  // Process each minor: transfer assets, give owner 10% of major
+  // Process each minor
   for (const minorSym of minorSyms) {
     const minorOwner = state.players.find((p) =>
       p.shares.some((s) => s.corpSym === minorSym)
@@ -566,15 +554,17 @@ export function mergeMinors1867(state, minorSyms, majorSym) {
 
     transferAssets(state, minorSym, majorSym)
 
-    if (minorOwner && major.ipoShares >= 10) {
-      major.ipoShares -= 10
-      minorOwner.shares.push({ corpSym: majorSym, percent: 10, isPresident: false })
+    if (minorOwner) {
+      const cert = takeCert(major.ipo, majorSym)
+      if (cert) {
+        minorOwner.shares.push(cert)
+      }
+      syncNumericFields(major)
     }
 
     removeCorpFromGame(state, minorSym)
   }
 
-  // Set major par/position
   if (parPos && !major.ipoed) {
     major.parPrice = parPos.price
     major.ipoed = true
