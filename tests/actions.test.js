@@ -3,6 +3,7 @@ import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
 import { ptgMerge } from '../src/engine/merger.js'
+import { ipoPercent, marketPercent } from '../src/engine/certificate.js'
 
 function make1830(playerCount = 3) {
   const title = getTitle('g1830')
@@ -45,7 +46,7 @@ describe('PAR_SHARE', () => {
 
     expect(corp.parPrice).toBe(100)
     expect(corp.ipoed).toBe(true)
-    expect(corp.ipoShares).toBe(80) // 100 - 20% president
+    expect(ipoPercent(corp)).toBe(80) // 100 - 20% president
     expect(player.cash).toBe(800 - 200) // 20% of 100 = 200
     expect(player.shares).toHaveLength(1)
     expect(player.shares[0].corpSym).toBe('PRR')
@@ -64,7 +65,7 @@ describe('BUY_SHARE', () => {
 
     expect(player1.shares).toHaveLength(1)
     expect(player1.shares[0].percent).toBe(10)
-    expect(corp.ipoShares).toBe(70) // 80 - 10
+    expect(ipoPercent(corp)).toBe(70) // 80 - 10
   })
 })
 
@@ -406,11 +407,11 @@ describe('PTG merger', () => {
     expect(p1pct).toBe(20)
 
     // Total should be 100%
-    const total = p0pct + p1pct + merged.ipoShares + merged.marketShares
+    const total = p0pct + p1pct + ipoPercent(merged) + marketPercent(merged)
     expect(total).toBe(100)
     // IPO: RED had 3 IPO certs (60%), GRN had 3 IPO certs (60%) → 6 certs × 10% = 60%
     // But held = 20+20=40%, market=0, so IPO = 100-40-0 = 60%
-    expect(merged.ipoShares).toBe(60)
+    expect(ipoPercent(merged)).toBe(60)
     expect(merged.totalShares).toBe(10)
   })
 
@@ -499,15 +500,15 @@ describe('PTG merger', () => {
     // Issue a RED share to market
     applyAction(game, { type: 'ISSUE_SHARES', corpSym: 'RED' })
 
-    const redMarket = game.corporations.find(c => c.sym === 'RED').marketShares
+    const redMarket = marketPercent(game.corporations.find(c => c.sym === 'RED'))
 
     ptgMerge(game, 'RED', 'GRN')
 
     const merged = game.corporations.find(c => c.sym === 'RED-GRN')
     // Market shares halved: each old 20% cert → 10% in merged corp
-    expect(merged.marketShares).toBe(redMarket / 2)
+    expect(marketPercent(merged)).toBe(redMarket / 2)
     // Total should still be 100%
     const held = game.players.reduce((sum, p) => sum + p.shares.filter(s => s.corpSym === 'RED-GRN').reduce((s2, sh) => s2 + sh.percent, 0), 0)
-    expect(held + merged.ipoShares + merged.marketShares).toBe(100)
+    expect(held + ipoPercent(merged) + marketPercent(merged)).toBe(100)
   })
 })

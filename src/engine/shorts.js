@@ -3,7 +3,7 @@
 // Closing a short: buy a share from market to cancel the negative.
 
 import { corpPrice } from './stockMarket.js'
-import { createCert, takeCert, syncNumericFields } from './certificate.js'
+import { createCert, takeCert } from './certificate.js'
 
 // Execute a short sell: player receives cash, gets negative share, market gets positive share.
 export function shortSell(state, playerId, corpSym) {
@@ -34,7 +34,7 @@ export function shortSell(state, playerId, corpSym) {
 
   // Positive phantom share goes to market
   corp.market.push(createCert(corpSym, `short-${currentShorts}`, 10, false))
-  syncNumericFields(corp)
+
 
   return true
 }
@@ -58,7 +58,7 @@ export function closeShort(state, playerId, corpSym) {
 
   // Remove positive phantom share from market
   takeCert(corp.market, corpSym, { percent: 10 })
-  syncNumericFields(corp)
+
 
   return true
 }

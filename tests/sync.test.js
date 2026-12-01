@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
+import { ipoPercent } from '../src/engine/certificate.js'
 
 // These tests simulate the multi-player sync scenario:
 // - Device A creates a game and plays actions
@@ -72,7 +73,7 @@ describe('sync: full game simulation', () => {
     const prrB = gameB.corporations.find((c) => c.sym === 'PRR')
     expect(prrB.parPrice).toBe(prrA.parPrice)
     expect(prrB.ipoed).toBe(prrA.ipoed)
-    expect(prrB.ipoShares).toBe(prrA.ipoShares)
+    expect(ipoPercent(prrB)).toBe(ipoPercent(prrA))
   })
 
   it('incremental actions applied to both games keep state in sync', () => {

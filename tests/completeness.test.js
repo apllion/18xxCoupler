@@ -11,6 +11,7 @@ import { getTitle, titles } from '../src/titles/index.js'
 import { parPrices, corpPrice } from '../src/engine/stockMarket.js'
 import { currentPhase, trainLimit } from '../src/engine/phase.js'
 import { playerNetWorth } from '../src/engine/rules/netWorth.js'
+import { ipoPercent, marketPercent } from '../src/engine/certificate.js'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -35,7 +36,7 @@ function parFirstCorp(game) {
 function floatCorp(game, corp) {
   const title = game.title
   let buyer = 0
-  while (!corp.floated && corp.ipoShares > 0) {
+  while (!corp.floated && ipoPercent(corp) > 0) {
     const pid = `p${buyer % game.players.length}`
     if (game.players.find(p => p.id === pid).cash < corp.parPrice) break
     applyAction(game, { type: 'BUY_SHARE', playerId: pid, corpSym: corp.sym, source: 'ipo' })
@@ -66,11 +67,11 @@ for (const [titleId, title] of Object.entries(titles)) {
       const corp = parFirstCorp(game)
       expect(corp.ipoed).toBe(true)
 
-      if (corp.ipoShares > 0 && pc > 1) {
+      if (ipoPercent(corp) > 0 && pc > 1) {
         applyAction(game, { type: 'BUY_SHARE', playerId: 'p1', corpSym: corp.sym, source: 'ipo' })
         const shareSize = title.shares?.[1] ?? 10
         applyAction(game, { type: 'SELL_SHARES', playerId: 'p1', corpSym: corp.sym, percent: shareSize })
-        expect(corp.marketShares).toBeGreaterThan(0)
+        expect(marketPercent(corp)).toBeGreaterThan(0)
       }
     })
 
@@ -148,7 +149,7 @@ for (const [titleId, title] of Object.entries(titles)) {
         const corp = parFirstCorp(game)
         if (!corp) return
         floatCorp(game, corp)
-        if (!corp.floated || corp.ipoShares <= 0) return
+        if (!corp.floated || ipoPercent(corp) <= 0) return
 
         const cashBefore = corp.cash
         applyAction(game, { type: 'ISSUE_SHARES', corpSym: corp.sym })
@@ -262,7 +263,7 @@ for (const [titleId, title] of Object.entries(titles)) {
           applyAction(game, { type: 'BUY_SHARE', playerId: 'p1', corpSym: corp.sym, source: 'ipo' })
           applyAction(game, { type: 'SELL_SHARES', playerId: 'p1', corpSym: corp.sym, percent: title.shares?.[1] ?? 10 })
         }
-        if (corp.marketShares <= 0) return
+        if (marketPercent(corp) <= 0) return
 
         applyAction(game, { type: 'CORP_BUY_SHARE', buyerCorpSym: corp.sym, targetCorpSym: corp.sym, source: 'market' })
       })

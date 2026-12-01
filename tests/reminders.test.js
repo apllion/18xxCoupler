@@ -3,6 +3,7 @@ import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
 import { checkReminders } from '../src/engine/reminders.js'
+import { ipoPercent } from '../src/engine/certificate.js'
 
 function make18ms(playerCount = 2) {
   const title = getTitle('g18ms')
@@ -35,7 +36,7 @@ describe('reminders: soldOut', () => {
     parCorp(game, 'p0', 'IC', 80)
     // Buy all shares to make sold out
     for (let i = 0; i < 8; i++) {
-      if (game.corporations.find(c => c.sym === 'IC').ipoShares > 0)
+      if (ipoPercent(game.corporations.find(c => c.sym === 'IC')) > 0)
         applyAction(game, { type: 'BUY_SHARE', playerId: 'p' + (i % 2), corpSym: 'IC', source: 'ipo' })
     }
 
@@ -50,7 +51,7 @@ describe('reminders: soldOut', () => {
     const game = make18ms()
     parCorp(game, 'p0', 'IC', 80)
     for (let i = 0; i < 8; i++) {
-      if (game.corporations.find(c => c.sym === 'IC').ipoShares > 0)
+      if (ipoPercent(game.corporations.find(c => c.sym === 'IC')) > 0)
         applyAction(game, { type: 'BUY_SHARE', playerId: 'p' + (i % 2), corpSym: 'IC', source: 'ipo' })
     }
     applyAction(game, { type: 'SET_ROUND', roundType: 'SR' })
@@ -64,7 +65,7 @@ describe('reminders: soldOut', () => {
     const game = make18ms()
     parCorp(game, 'p0', 'IC', 80)
     for (let i = 0; i < 8; i++) {
-      if (game.corporations.find(c => c.sym === 'IC').ipoShares > 0)
+      if (ipoPercent(game.corporations.find(c => c.sym === 'IC')) > 0)
         applyAction(game, { type: 'BUY_SHARE', playerId: 'p' + (i % 2), corpSym: 'IC', source: 'ipo' })
     }
 

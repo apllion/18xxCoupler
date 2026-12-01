@@ -1,6 +1,6 @@
 // Corp Conversion — resize corps (2→5→10 shares) for 1817-style games.
 
-import { createCert, poolPercent, syncNumericFields } from './certificate.js'
+import { createCert, poolPercent } from './certificate.js'
 
 // Convert a 2-share corp to 5-share.
 // President's 10% becomes 40%. Other 10% shares become 20%.
@@ -36,7 +36,7 @@ export function convertTo5Share(state, corpSym) {
     corp.ipo.push(cert)
     corp.treasury.push({ ...cert })
   }
-  syncNumericFields(corp)
+
 
   return true
 }
@@ -103,7 +103,7 @@ export function convertTo10Share(state, corpSym) {
     corp.ipo.push(cert)
     corp.treasury.push({ ...cert })
   }
-  syncNumericFields(corp)
+
 
   return true
 }

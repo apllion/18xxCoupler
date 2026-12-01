@@ -1,7 +1,7 @@
 // SharePool — buy/sell shares between players, IPO, and market pool.
 // Advisory only — never blocks actions.
 import { regularSharePercent, getCorpShares } from './corporation.js'
-import { takeCert, takeCertsForPercent, syncNumericFields } from './certificate.js'
+import { takeCert, takeCertsForPercent, poolPercent } from './certificate.js'
 
 export function buyShareFromIPO(state, playerId, corpSym, percent = 10) {
   const player = state.players.find((p) => p.id === playerId)
@@ -31,7 +31,7 @@ export function buyShareFromIPO(state, playerId, corpSym, percent = 10) {
 
   const cost = price * (cert.percent / baseShare)
   player.cash -= cost
-  syncNumericFields(corp)
+
 
   if (state.title.capitalization === 'incremental') {
     corp.cash += cost
@@ -42,7 +42,7 @@ export function buyShareFromIPO(state, playerId, corpSym, percent = 10) {
   player.shares.push(cert)
 
   // Check float
-  const soldPercent = 100 - corp.ipoShares
+  const soldPercent = 100 - poolPercent(corp.ipo)
   if (!corp.floated && soldPercent >= corp.floatPercent) {
     corp.floated = true
     if (state.title.capitalization !== 'incremental') {
@@ -72,7 +72,7 @@ export function buyShareFromMarket(state, playerId, corpSym, percent = 10) {
 
   const cost = price * (cert.percent / baseShare)
   player.cash -= cost
-  syncNumericFields(corp)
+
   state.bank.cash += cost
 
   player.shares.push(cert)
@@ -99,7 +99,7 @@ export function sellShares(state, playerId, corpSym, percent = 10) {
   for (const cert of taken) {
     corp.market.push(cert)
   }
-  syncNumericFields(corp)
+
 }
 
 // --- Corp-to-corp share operations ---
@@ -122,7 +122,7 @@ export function corpBuyShareFromIPO(state, buyerCorpSym, targetCorpSym, percent 
 
   const cost = price * (cert.percent / baseShare)
   buyer.cash -= cost
-  syncNumericFields(target)
+
 
   if (state.title.capitalization === 'incremental') {
     target.cash += cost
@@ -133,7 +133,7 @@ export function corpBuyShareFromIPO(state, buyerCorpSym, targetCorpSym, percent 
   buyer.sharesHeld.push(cert)
 
   // Check float
-  const soldPercent = 100 - target.ipoShares
+  const soldPercent = 100 - poolPercent(target.ipo)
   if (!target.floated && soldPercent >= target.floatPercent) {
     target.floated = true
     if (state.title.capitalization !== 'incremental') {
@@ -162,7 +162,7 @@ export function corpBuyShareFromMarket(state, buyerCorpSym, targetCorpSym, perce
 
   const cost = price * (cert.percent / baseShare)
   buyer.cash -= cost
-  syncNumericFields(target)
+
   state.bank.cash += cost
 
   buyer.sharesHeld.push(cert)
@@ -188,7 +188,7 @@ export function corpSellShares(state, sellerCorpSym, targetCorpSym, percent = 10
   for (const cert of taken) {
     target.market.push(cert)
   }
-  syncNumericFields(target)
+
 }
 
 function priceForCorp(state, corpSym) {

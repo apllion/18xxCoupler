@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
+import { ipoPercent } from '../src/engine/certificate.js'
 
 // Replay = create fresh game + apply actions from log.
 // This is the core mechanism for: undo, load game, sync on join, replay UI.
@@ -30,8 +31,8 @@ function compareState(a, b) {
   expect(a.players.map((p) => ({ name: p.name, cash: p.cash, shares: p.shares, privates: p.privates })))
     .toEqual(b.players.map((p) => ({ name: p.name, cash: p.cash, shares: p.shares, privates: p.privates })))
   expect(a.bank.cash).toBe(b.bank.cash)
-  expect(a.corporations.map((c) => ({ sym: c.sym, cash: c.cash, parPrice: c.parPrice, ipoed: c.ipoed, floated: c.floated, ipoShares: c.ipoShares, trains: c.trains.map((t) => t.name) })))
-    .toEqual(b.corporations.map((c) => ({ sym: c.sym, cash: c.cash, parPrice: c.parPrice, ipoed: c.ipoed, floated: c.floated, ipoShares: c.ipoShares, trains: c.trains.map((t) => t.name) })))
+  expect(a.corporations.map((c) => ({ sym: c.sym, cash: c.cash, parPrice: c.parPrice, ipoed: c.ipoed, floated: c.floated, ipoShares: ipoPercent(c), trains: c.trains.map((t) => t.name) })))
+    .toEqual(b.corporations.map((c) => ({ sym: c.sym, cash: c.cash, parPrice: c.parPrice, ipoed: c.ipoed, floated: c.floated, ipoShares: ipoPercent(c), trains: c.trains.map((t) => t.name) })))
   expect(a.companies.map((c) => ({ sym: c.sym, ownerId: c.ownerId, closed: c.closed })))
     .toEqual(b.companies.map((c) => ({ sym: c.sym, ownerId: c.ownerId, closed: c.closed })))
   expect(a.roundTracker.roundType).toBe(b.roundTracker.roundType)

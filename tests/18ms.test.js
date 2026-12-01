@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
+import { ipoPercent, marketPercent } from '../src/engine/certificate.js'
 function make18ms(playerCount = 2) {
   const title = getTitle('g18ms')
   return createGame(title, Array.from({ length: playerCount }, (_, i) => `Player${i + 1}`))
@@ -72,7 +73,7 @@ describe('18MS shares and parring', () => {
     const corp = game.corporations.find(c => c.sym === 'IC')
     expect(corp.parPrice).toBe(80)
     expect(corp.ipoed).toBe(true)
-    expect(corp.ipoShares).toBe(80) // 100 - 20% president
+    expect(ipoPercent(corp)).toBe(80) // 100 - 20% president
     expect(game.players[0].shares).toHaveLength(1)
     expect(game.players[0].shares[0].isPresident).toBe(true)
     expect(game.players[0].shares[0].percent).toBe(20)
@@ -114,7 +115,7 @@ describe('18MS shares and parring', () => {
     applyAction(game, { type: 'SELL_SHARES', playerId: 'p0', corpSym: 'IC', percent: 10 })
 
     const corp = game.corporations.find(c => c.sym === 'IC')
-    expect(corp.marketShares).toBe(10)
+    expect(marketPercent(corp)).toBe(10)
     // Price should drop (down_share: one step per 10%)
     expect(game.stockMarket.corpPositions['IC'].row).toBeGreaterThan(posBefore.row)
   })

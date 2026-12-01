@@ -30,11 +30,6 @@ export function createCorporation(def, title) {
     market: [],
     treasury: [],
 
-    // Legacy numeric fields — synced from cert arrays during migration
-    ipoShares: shares.reduce((s, p) => s + p, 0),
-    marketShares: 0,
-    treasuryShares: 0,
-
     // Shares this corp holds in other corps (corp-to-corp ownership)
     sharesHeld: [],  // [{ corpSym, percent }]
 
@@ -54,7 +49,7 @@ export function createCorporation(def, title) {
 }
 
 export function ipoSharesRemaining(corp) {
-  return corp.ipoShares
+  return corp.ipo ? corp.ipo.reduce((s, c) => s + c.percent, 0) : 0
 }
 
 export function trainCount(corp) {

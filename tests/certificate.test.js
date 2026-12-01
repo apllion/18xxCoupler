@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   createCert, buildCorpCerts, poolPercent, poolCertCount,
   takeCert, takeCertsForPercent,
-  ipoPercent, marketPercent, ipoHasCerts, marketHasCerts, syncNumericFields,
+  ipoPercent, marketPercent, ipoHasCerts, marketHasCerts,
 } from '../src/engine/certificate.js'
 
 describe('createCert', () => {
@@ -171,13 +171,11 @@ describe('takeCertsForPercent', () => {
   })
 })
 
-describe('bridge helpers', () => {
-  it('reads from cert arrays when present', () => {
+describe('cert-based helpers', () => {
+  it('reads from cert arrays', () => {
     const corp = {
       ipo: buildCorpCerts('PRR', [20, 10, 10]),
       market: [createCert('PRR', 5, 10)],
-      ipoShares: 999, // should be ignored
-      marketShares: 999,
     }
     expect(ipoPercent(corp)).toBe(40)
     expect(marketPercent(corp)).toBe(10)
@@ -185,36 +183,11 @@ describe('bridge helpers', () => {
     expect(marketHasCerts(corp)).toBe(true)
   })
 
-  it('falls back to numeric fields when arrays absent', () => {
-    const corp = { ipoShares: 80, marketShares: 20 }
-    expect(ipoPercent(corp)).toBe(80)
-    expect(marketPercent(corp)).toBe(20)
-    expect(ipoHasCerts(corp)).toBe(true)
-    expect(marketHasCerts(corp)).toBe(true)
-  })
-
   it('handles empty arrays', () => {
-    const corp = { ipo: [], market: [], ipoShares: 0, marketShares: 0 }
+    const corp = { ipo: [], market: [] }
     expect(ipoPercent(corp)).toBe(0)
     expect(marketPercent(corp)).toBe(0)
     expect(ipoHasCerts(corp)).toBe(false)
     expect(marketHasCerts(corp)).toBe(false)
-  })
-})
-
-describe('syncNumericFields', () => {
-  it('syncs ipoShares and marketShares from arrays', () => {
-    const corp = {
-      ipo: buildCorpCerts('PRR', [20, 10, 10]),
-      market: [createCert('PRR', 5, 10)],
-      treasury: [],
-      ipoShares: 0,
-      marketShares: 0,
-      treasuryShares: 0,
-    }
-    syncNumericFields(corp)
-    expect(corp.ipoShares).toBe(40)
-    expect(corp.marketShares).toBe(10)
-    expect(corp.treasuryShares).toBe(0)
   })
 })

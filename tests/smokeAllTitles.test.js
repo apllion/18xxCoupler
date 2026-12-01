@@ -9,6 +9,7 @@ import { getTitle, titles } from '../src/titles/index.js'
 import { parPrices, corpPrice } from '../src/engine/stockMarket.js'
 import { currentPhase, trainLimit } from '../src/engine/phase.js'
 import { playerNetWorth } from '../src/engine/rules/netWorth.js'
+import { ipoPercent, marketPercent } from '../src/engine/certificate.js'
 
 function makeGame(titleId, playerCount) {
   const title = getTitle(titleId)
@@ -220,10 +221,10 @@ describe('game creation smoke', () => {
           col: slot.col,
         })
 
-        if (corp.ipoShares <= 0) return
+        if (ipoPercent(corp) <= 0) return
 
         const buyerId = title.minPlayers > 1 ? 'p1' : 'p0'
-        const sharesBefore = corp.ipoShares
+        const sharesBefore = ipoPercent(corp)
 
         applyAction(game, {
           type: 'BUY_SHARE',
@@ -232,7 +233,7 @@ describe('game creation smoke', () => {
           source: 'ipo',
         })
 
-        expect(corp.ipoShares).toBeLessThan(sharesBefore)
+        expect(ipoPercent(corp)).toBeLessThan(sharesBefore)
       })
 
       it('cash is conserved after par + buy', () => {
@@ -252,7 +253,7 @@ describe('game creation smoke', () => {
           col: pars[0].col,
         })
 
-        if (corp.ipoShares > 0 && title.minPlayers > 1) {
+        if (ipoPercent(corp) > 0 && title.minPlayers > 1) {
           applyAction(game, {
             type: 'BUY_SHARE',
             playerId: 'p1',
@@ -281,7 +282,7 @@ describe('game creation smoke', () => {
         })
 
         // Buy enough to have a non-president share to sell
-        if (corp.ipoShares > 0 && title.minPlayers > 1) {
+        if (ipoPercent(corp) > 0 && title.minPlayers > 1) {
           applyAction(game, {
             type: 'BUY_SHARE',
             playerId: 'p1',
@@ -299,7 +300,7 @@ describe('game creation smoke', () => {
               corpSym: corp.sym,
               percent: shareSize,
             })
-            expect(corp.marketShares).toBeGreaterThan(0)
+            expect(marketPercent(corp)).toBeGreaterThan(0)
           }
         }
       })
@@ -320,7 +321,7 @@ describe('game creation smoke', () => {
         })
 
         // Float the corp if needed
-        while (corp.ipoShares > 0 && !corp.floated) {
+        while (ipoPercent(corp) > 0 && !corp.floated) {
           const buyer = title.minPlayers > 1 ? 'p1' : 'p0'
           applyAction(game, {
             type: 'BUY_SHARE',

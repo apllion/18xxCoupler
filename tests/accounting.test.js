@@ -19,6 +19,7 @@ import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
 import { corpPrice } from '../src/engine/stockMarket.js'
+import { ipoPercent, marketPercent } from '../src/engine/certificate.js'
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -45,7 +46,7 @@ function totalSharePercent(game, corpSym) {
     s + p.shares.filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
   const corpHeld = game.corporations.reduce((s, c) =>
     s + (c.sharesHeld || []).filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
-  return (corp.ipoShares || 0) + (corp.marketShares || 0) + playerHeld + corpHeld
+  return ipoPercent(corp) + marketPercent(corp) + playerHeld + corpHeld
 }
 
 // Expected total shares for a corp (from title share structure)
@@ -470,13 +471,13 @@ describe('Issue / Redeem accounting', () => {
     const corp = game.corporations.find(c => c.sym === 'PRR')
     const corpBefore = corp.cash
     const bankBefore = game.bank.cash
-    const ipoBefore = corp.ipoShares
-    const marketBefore = corp.marketShares
+    const ipoBefore = ipoPercent(corp)
+    const marketBefore = marketPercent(corp)
 
     applyAction(game, { type: 'ISSUE_SHARES', corpSym: 'PRR' })
 
-    expect(corp.ipoShares).toBe(ipoBefore - 10)
-    expect(corp.marketShares).toBe(marketBefore + 10)
+    expect(ipoPercent(corp)).toBe(ipoBefore - 10)
+    expect(marketPercent(corp)).toBe(marketBefore + 10)
     expect(corp.cash).toBeGreaterThan(corpBefore)
     expect(game.bank.cash).toBeLessThan(bankBefore)
     expect(totalCash(game)).toBe(corpBefore + corp.cash - corpBefore + game.bank.cash + game.players.reduce((s, p) => s + p.cash, 0))
@@ -490,13 +491,13 @@ describe('Issue / Redeem accounting', () => {
     const corp = game.corporations.find(c => c.sym === 'PRR')
     corp.cash = 500
     const before = totalCash(game)
-    const ipoBefore = corp.ipoShares
-    const marketBefore = corp.marketShares
+    const ipoBefore = ipoPercent(corp)
+    const marketBefore = marketPercent(corp)
 
     applyAction(game, { type: 'REDEEM_SHARES', corpSym: 'PRR' })
 
-    expect(corp.ipoShares).toBe(ipoBefore + 10)
-    expect(corp.marketShares).toBe(marketBefore - 10)
+    expect(ipoPercent(corp)).toBe(ipoBefore + 10)
+    expect(marketPercent(corp)).toBe(marketBefore - 10)
     expect(totalCash(game)).toBe(before)
     expect(totalSharePercent(game, 'PRR')).toBe(expectedShareTotal(game, 'PRR'))
   })
@@ -553,12 +554,12 @@ describe('Player bankruptcy', () => {
     parCorp(game, 'p0', 'PRR', 100, 'g1830')
     applyAction(game, { type: 'BUY_SHARE', playerId: 'p1', corpSym: 'PRR', source: 'ipo' })
     // p1 has 10% of PRR
-    const marketBefore = game.corporations.find(c => c.sym === 'PRR').marketShares
+    const marketBefore = marketPercent(game.corporations.find(c => c.sym === 'PRR'))
 
     applyAction(game, { type: 'PLAYER_BANKRUPT', playerId: 'p1' })
 
     expect(game.players[1].shares).toHaveLength(0)
-    expect(game.corporations.find(c => c.sym === 'PRR').marketShares).toBe(marketBefore + 10)
+    expect(marketPercent(game.corporations.find(c => c.sym === 'PRR'))).toBe(marketBefore + 10)
     expect(totalSharePercent(game, 'PRR')).toBe(expectedShareTotal(game, 'PRR'))
   })
 
@@ -570,7 +571,7 @@ describe('Player bankruptcy', () => {
 
     expect(game.players[0].shares).toHaveLength(0)
     // 20% president cert returned to market
-    expect(game.corporations.find(c => c.sym === 'PRR').marketShares).toBe(20)
+    expect(marketPercent(game.corporations.find(c => c.sym === 'PRR'))).toBe(20)
     expect(totalSharePercent(game, 'PRR')).toBe(expectedShareTotal(game, 'PRR'))
   })
 })
@@ -631,7 +632,7 @@ describe('All titles: par + buy preserves cash and share invariants', () => {
 
       applyAction(game, { type: 'PAR_SHARE', playerId: 'p0', corpSym: corp.sym, parPrice: par.price, row: par.row, col: par.col })
       const c = game.corporations.find(x => x.sym === corp.sym)
-      if (c.ipoShares <= 0) return // fully sold at par (single-cert corps)
+      if (ipoPercent(c) <= 0) return // fully sold at par (single-cert corps)
 
       applyAction(game, { type: 'BUY_SHARE', playerId: 'p1', corpSym: corp.sym, source: 'ipo' })
       expect(totalCash(game)).toBe(initial)
@@ -652,7 +653,7 @@ describe('All titles: par + buy + sell preserves cash and share invariants', () 
 
       applyAction(game, { type: 'PAR_SHARE', playerId: 'p0', corpSym: corp.sym, parPrice: par.price, row: par.row, col: par.col })
       const c = game.corporations.find(x => x.sym === corp.sym)
-      if (c.ipoShares <= 0) return
+      if (ipoPercent(c) <= 0) return
 
       applyAction(game, { type: 'BUY_SHARE', playerId: 'p1', corpSym: corp.sym, source: 'ipo' })
       const shareSize = game.players[1].shares[0]?.percent || 10
@@ -761,7 +762,7 @@ describe('Issue/Redeem: cash and share invariants', () => {
 
       applyAction(game, { type: 'PAR_SHARE', playerId: 'p0', corpSym: corp.sym, parPrice: par.price, row: par.row, col: par.col })
       const c = game.corporations.find(x => x.sym === corp.sym)
-      if (c.ipoShares <= 0) return
+      if (ipoPercent(c) <= 0) return
 
       const before = totalCash(game)
       applyAction(game, { type: 'ISSUE_SHARES', corpSym: corp.sym })
@@ -786,7 +787,7 @@ describe('Issue/Redeem: cash and share invariants', () => {
     applyAction(game, { type: 'ISSUE_SHARES', corpSym: 'PRR', count: 3 })
     expect(totalSharePercent(game, 'PRR')).toBe(expectedShareTotal(game, 'PRR'))
     const corp = game.corporations.find(c => c.sym === 'PRR')
-    expect(corp.marketShares).toBe(30)
+    expect(marketPercent(corp)).toBe(30)
   })
 })
 
@@ -946,7 +947,7 @@ describe('Dividend movement: title-specific rules', () => {
     if (!corp || !par) return
     applyAction(game, { type: 'PAR_SHARE', playerId: 'p0', corpSym: corp.sym, parPrice: par.price, row: par.row, col: par.col })
     const c = game.corporations.find(x => x.sym === corp.sym)
-    if (c.ipoShares <= 0) return
+    if (ipoPercent(c) <= 0) return
     applyAction(game, { type: 'BUY_SHARE', playerId: 'p1', corpSym: corp.sym, source: 'ipo' })
     const col0 = game.stockMarket.corpPositions[corp.sym].col
     const row0 = game.stockMarket.corpPositions[corp.sym].row

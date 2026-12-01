@@ -63,32 +63,24 @@ export function takeCertsForPercent(source, corpSym, targetPercent) {
   return taken
 }
 
-// ─── Bridge helpers (read from new cert arrays or old numeric fields) ─
+// ─── Pool readers ───────────────────────────────────────────────────
 
 export function ipoPercent(corp) {
-  return corp.ipo ? poolPercent(corp.ipo) : (corp.ipoShares ?? 0)
+  return poolPercent(corp.ipo)
 }
 
 export function marketPercent(corp) {
-  return corp.market ? poolPercent(corp.market) : (corp.marketShares ?? 0)
+  return poolPercent(corp.market)
 }
 
 export function treasuryPercent(corp) {
-  return corp.treasury ? poolPercent(corp.treasury) : (corp.treasuryShares ?? 0)
+  return poolPercent(corp.treasury)
 }
 
 export function ipoHasCerts(corp) {
-  return corp.ipo ? corp.ipo.length > 0 : (corp.ipoShares ?? 0) > 0
+  return corp.ipo.length > 0
 }
 
 export function marketHasCerts(corp) {
-  return corp.market ? corp.market.length > 0 : (corp.marketShares ?? 0) > 0
-}
-
-// ─── Sync helper (keep numeric fields in sync during migration) ─────
-
-export function syncNumericFields(corp) {
-  if (corp.ipo) corp.ipoShares = poolPercent(corp.ipo)
-  if (corp.market) corp.marketShares = poolPercent(corp.market)
-  if (corp.treasury) corp.treasuryShares = poolPercent(corp.treasury)
+  return corp.market.length > 0
 }

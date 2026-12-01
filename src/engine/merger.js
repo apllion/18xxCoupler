@@ -1,7 +1,7 @@
 // Merger — shared utilities for corp mergers/acquisitions across titles.
 
 import { corpPrice } from './stockMarket.js'
-import { createCert, buildCorpCerts, poolPercent, syncNumericFields, takeCert } from './certificate.js'
+import { createCert, buildCorpCerts, poolPercent, takeCert } from './certificate.js'
 
 // Transfer cash, trains, privates, and held shares from one corp to another.
 export function transferAssets(state, fromCorpSym, toCorpSym) {
@@ -237,7 +237,7 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
   }
   top.treasury = []
   top.totalShares = 10
-  syncNumericFields(top)
+
 
   // Bottom CEO share no longer generates income (PTG-specific)
   top.bottomCeoNoIncome = true
@@ -322,7 +322,7 @@ export function rlaMerge(state, minorSymA, minorSymB, majorCorpSym, chosenIdenti
     ...(minorB.market || []).map(c => createCert(majorCorpSym, certIdx++, c.percent, false)),
   ]
   major.treasury = []
-  syncNumericFields(major)
+
 
   major.tokensPlaced = (minorA.tokensPlaced || 0) + (minorB.tokensPlaced || 0)
 
@@ -381,7 +381,7 @@ export function merge1862(state, survivorSym, nonsurvivorSym) {
       return true
     })
   }
-  syncNumericFields(survivor)
+
 
   // Determine new president: majority holder ≥ 30%
   let maxPct = 0
@@ -411,7 +411,7 @@ export function merge1862(state, survivorSym, nonsurvivorSym) {
     c.corpSym = survivorSym
     survivor.ipo.push(c)
   }
-  syncNumericFields(survivor)
+
 
   const pos = findNearestMarketPosition(state.stockMarket, newPrice)
   if (pos) {
@@ -443,7 +443,7 @@ export function acquireMinor1822(state, majorSym, minorSym, paymentShares, cashD
         minorOwner.shares.push(cert)
       }
     }
-    syncNumericFields(major)
+  
 
     if (cashDifference > 0) {
       major.cash -= cashDifference
@@ -477,7 +477,7 @@ export function convertMinor1867(state, minorSym, majorSym) {
     if (cert) {
       minorOwner.shares.push(cert)
     }
-    syncNumericFields(major)
+  
   }
 
   // Set major's par price based on minor's current share price
@@ -559,7 +559,7 @@ export function mergeMinors1867(state, minorSyms, majorSym) {
       if (cert) {
         minorOwner.shares.push(cert)
       }
-      syncNumericFields(major)
+    
     }
 
     removeCorpFromGame(state, minorSym)

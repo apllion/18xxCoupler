@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle } from '../src/titles/index.js'
+import { ipoPercent, marketPercent } from '../src/engine/certificate.js'
 function makeChes(playerCount = 3) {
   const title = getTitle('g18chesapeake')
   return createGame(title, Array.from({ length: playerCount }, (_, i) => `Player${i + 1}`))
@@ -86,7 +87,7 @@ describe('18Chesapeake shares', () => {
     const corp = game.corporations.find(c => c.sym === 'PRR')
     expect(corp.parPrice).toBe(80)
     expect(corp.ipoed).toBe(true)
-    expect(corp.ipoShares).toBe(80)
+    expect(ipoPercent(corp)).toBe(80)
     expect(game.players[0].cash).toBe(800 - 160) // 20% at $80 = $160
     expect(game.players[0].shares[0].isPresident).toBe(true)
   })
@@ -121,7 +122,7 @@ describe('18Chesapeake shares', () => {
     applyAction(game, { type: 'SELL_SHARES', playerId: 'p0', corpSym: 'PRR', percent: 10 })
 
     const corp = game.corporations.find(c => c.sym === 'PRR')
-    expect(corp.marketShares).toBe(10)
+    expect(marketPercent(corp)).toBe(10)
     expect(game.stockMarket.corpPositions['PRR'].row).toBeGreaterThan(rowBefore)
   })
 

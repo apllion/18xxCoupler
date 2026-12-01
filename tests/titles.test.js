@@ -3,6 +3,7 @@ import { createGame } from '../src/engine/setup.js'
 import { applyAction } from '../src/engine/actions.js'
 import { getTitle, titles } from '../src/titles/index.js'
 import { parPrices } from '../src/engine/stockMarket.js'
+import { ipoPercent } from '../src/engine/certificate.js'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -93,7 +94,7 @@ for (const titleId of titleIds) {
 
       parCorp(game, 'p0', corp.sym, firstPar.price)
 
-      const ipoSharesBefore = corp.ipoShares
+      const ipoSharesBefore = ipoPercent(corp)
 
       // Some titles may have 0 IPO shares remaining after president cert
       if (ipoSharesBefore <= 0) {
@@ -110,7 +111,7 @@ for (const titleId of titleIds) {
         source: 'ipo',
       })
 
-      expect(corp.ipoShares).toBeLessThan(ipoSharesBefore)
+      expect(ipoPercent(corp)).toBeLessThan(ipoSharesBefore)
     })
   })
 }
