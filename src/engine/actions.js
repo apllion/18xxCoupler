@@ -576,9 +576,9 @@ export function applyAction(state, action) {
     case 'ISSUE_SHARES': {
       const ic = state.corporations.find(co => co.sym === action.corpSym)
       const issueCount = action.count || 1
-      if (ic && ic.ipoShares > 0) {
+      if (ic && poolPercent(ic.ipo) > 0) {
         const shareSize = getCorpShares(state, action.corpSym)[1] ?? 10
-        const shares = Math.min(issueCount, Math.floor(ic.ipoShares / shareSize))
+        const shares = Math.min(issueCount, Math.floor(poolPercent(ic.ipo) / shareSize))
         // Issue pricing: title-configurable
         // '1846': price at one step left (no price movement)
         // 'standard': price at current (price moves down per share)
@@ -621,9 +621,9 @@ export function applyAction(state, action) {
     case 'REDEEM_SHARES': {
       const rc = state.corporations.find(co => co.sym === action.corpSym)
       const redeemCount = action.count || 1
-      if (rc && rc.marketShares > 0) {
+      if (rc && poolPercent(rc.market) > 0) {
         const shareSize = getCorpShares(state, action.corpSym)[1] ?? 10
-        const shares = Math.min(redeemCount, Math.floor(rc.marketShares / shareSize))
+        const shares = Math.min(redeemCount, Math.floor(poolPercent(rc.market) / shareSize))
         const issueRule = state.title.issueRedeemRule || 'standard'
         const currentPrice = corpPrice(state.stockMarket, action.corpSym) || rc.parPrice || 0
         let perShareCost
@@ -1040,13 +1040,15 @@ function handlePayDividend(state, { corpSym, totalRevenue }) {
 
   // Unsold share dividends: title-configurable
   const unsoldRule = state.title.unsoldShareDividends || 'market'
-  if ((unsoldRule === 'ipo' || unsoldRule === 'both') && corp.ipoShares > 0) {
-    const ipoPayout = perShare * (corp.ipoShares / regShare)
+  const ipoPct = poolPercent(corp.ipo)
+  const mktPct = poolPercent(corp.market)
+  if ((unsoldRule === 'ipo' || unsoldRule === 'both') && ipoPct > 0) {
+    const ipoPayout = perShare * (ipoPct / regShare)
     corp.cash += ipoPayout
     state.bank.cash -= ipoPayout
   }
-  if ((unsoldRule === 'market' || unsoldRule === 'both') && corp.marketShares > 0) {
-    const mktPayout = perShare * (corp.marketShares / regShare)
+  if ((unsoldRule === 'market' || unsoldRule === 'both') && mktPct > 0) {
+    const mktPayout = perShare * (mktPct / regShare)
     corp.cash += mktPayout
     state.bank.cash -= mktPayout
   }

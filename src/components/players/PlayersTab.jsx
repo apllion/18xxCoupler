@@ -9,6 +9,7 @@ import { playerSharePercent, isPresident } from '../../engine/player.js'
 import { currentPhase, trainLimit } from '../../engine/phase.js'
 import { nextAvailableTrains, remainingCount } from '../../engine/depot.js'
 import { getCorpShares, regularSharePercent } from '../../engine/corporation.js'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 // PlusPlus only — advisor tips (stripped from Broker build)
 const PP = !!import.meta.env.VITE_PLUSPLUS || import.meta.env.DEV
 const playerAdvisorTips = PP ? (await import('../../engine/rules/advisorTips.js')).playerAdvisorTips : null
@@ -381,8 +382,8 @@ function PlayerActions({ game, player, dispatch, fmt, goToCorp }) {
               const shares = getCorpShares(game, c.sym)
               const regPct = shares[1] ?? shares[0] ?? 10
               const presPct = shares[0] ?? 20
-              const hasIPO = c.ipoShares > 0
-              const hasMarket = c.marketShares > 0
+              const hasIPO = ipoHasCerts(c)
+              const hasMarket = marketHasCerts(c)
               const canAfford = player.cash >= price
               const held = playerSharePercent(player, c.sym)
               const canSell = held > 0
@@ -722,13 +723,13 @@ function CorpOps({ game, corp, dispatch, fmt, isSub }) {
       {/* Issue/Redeem (incremental cap) */}
       {game.title.capitalization === 'incremental' && (
         <div className="flex gap-2 mt-1">
-          {corp.ipoShares > 0 && (
+          {ipoHasCerts(corp) && (
             <button onClick={() => dispatch({ type: 'ISSUE_SHARES', corpSym: corp.sym, percent: regShare })}
               className="flex-1 text-sm bg-broker-surface-hover text-broker-text-muted hover:text-broker-text rounded px-3 py-2">
               Issue {regShare}%
             </button>
           )}
-          {corp.marketShares > 0 && (
+          {marketHasCerts(corp) && (
             <button onClick={() => dispatch({ type: 'REDEEM_SHARES', corpSym: corp.sym, percent: regShare })}
               className="flex-1 text-sm bg-broker-surface-hover text-broker-text-muted hover:text-broker-text rounded px-3 py-2">
               Redeem {regShare}%
@@ -760,11 +761,11 @@ function CorpOps({ game, corp, dispatch, fmt, isSub }) {
           <div className="flex gap-1 flex-wrap">
             {game.corporations.filter(c => c.ipoed && c.sym !== corp.sym).map(c => {
               const tPrice = corpPrice(game.stockMarket, c.sym) || 0
-              const canBuy = corp.cash >= tPrice && (c.ipoShares > 0 || c.marketShares > 0)
+              const canBuy = corp.cash >= tPrice && (ipoHasCerts(c) || marketHasCerts(c))
               return (
                 <button key={c.sym} onClick={() => canBuy && dispatch({
                   type: 'CORP_BUY_SHARE', buyerCorpSym: corp.sym, targetCorpSym: c.sym,
-                  source: c.ipoShares > 0 ? 'ipo' : 'market', percent: regularSharePercent(game, c.sym)
+                  source: ipoHasCerts(c) ? 'ipo' : 'market', percent: regularSharePercent(game, c.sym)
                 })} disabled={!canBuy}
                   className="text-sm bg-broker-surface-hover text-broker-text-muted hover:text-broker-text disabled:opacity-30 rounded px-3 py-2">
                   <span style={{ color: c.color }} className="font-bold">{c.sym}</span> {fmt(tPrice)}

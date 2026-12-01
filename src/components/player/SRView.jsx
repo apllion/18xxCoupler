@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { corpPrice, parPrices } from '../../engine/stockMarket.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
   const [parCorpSym, setParCorpSym] = useState(null)
@@ -153,13 +154,13 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
                 stripeColor={buyTarget.stripeColor} stripeTextColor={buyTarget.stripeTextColor} />
             </div>
             <div className="flex gap-2">
-              {buyTarget.ipoShares > 0 && (
+              {ipoHasCerts(buyTarget) && (
                 <button onClick={() => { dispatch({ type: 'BUY_SHARE', playerId: myPlayerId, corpSym: buyCorpSym, source: 'ipo', percent: shareSize }); setBuyCorpSym(null) }}
                   className="text-sm bg-broker-green hover:bg-broker-green-light text-white px-4 py-3 rounded-lg font-medium flex-1 min-h-[44px]">
                   IPO {fmt(buyTarget.parPrice || corpPrice(game.stockMarket, buyCorpSym))}
                 </button>
               )}
-              {buyTarget.marketShares > 0 && (
+              {marketHasCerts(buyTarget) && (
                 <button onClick={() => { dispatch({ type: 'BUY_SHARE', playerId: myPlayerId, corpSym: buyCorpSym, source: 'market', percent: shareSize }); setBuyCorpSym(null) }}
                   className="text-sm bg-blue-700 hover:bg-blue-600 text-white px-4 py-3 rounded-lg font-medium flex-1 min-h-[44px]">
                   Market {fmt(corpPrice(game.stockMarket, buyCorpSym))}
@@ -171,11 +172,11 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
           </div>
         ) : (
           <div className="flex gap-2 flex-wrap">
-            {corps.filter(c => c.ipoShares > 0 || c.marketShares > 0).map(c => (
+            {corps.filter(c => ipoHasCerts(c) || marketHasCerts(c)).map(c => (
               <button key={c.sym} onClick={() => {
-                if (c.ipoShares > 0 && c.marketShares === 0) {
+                if (ipoHasCerts(c) && !marketHasCerts(c)) {
                   dispatch({ type: 'BUY_SHARE', playerId: myPlayerId, corpSym: c.sym, source: 'ipo', percent: shareSize })
-                } else if (c.marketShares > 0 && c.ipoShares === 0) {
+                } else if (marketHasCerts(c) && !ipoHasCerts(c)) {
                   dispatch({ type: 'BUY_SHARE', playerId: myPlayerId, corpSym: c.sym, source: 'market', percent: shareSize })
                 } else {
                   setBuyCorpSym(c.sym)
@@ -245,8 +246,8 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
         const rightPrice = pos ? (game.stockMarket.grid[pos.row]?.[pos.col + 1]?.price || curPrice) : curPrice
         const ip = rule === '1846' ? leftPrice : curPrice
         const rp = rule === '1846' ? rightPrice : curPrice
-        const maxIssue = Math.floor((c.ipoShares || 0) / shareSize)
-        const maxRedeem = rp > 0 ? Math.min(Math.floor((c.marketShares || 0) / shareSize), Math.floor((c.cash || 0) / rp)) : 0
+        const maxIssue = Math.floor(ipoPercent(c) / shareSize)
+        const maxRedeem = rp > 0 ? Math.min(Math.floor(marketPercent(c) / shareSize), Math.floor((c.cash || 0) / rp)) : 0
         if (maxIssue === 0 && maxRedeem === 0) return null
         return (
           <div key={c.sym} className="bg-broker-surface rounded-lg p-3">

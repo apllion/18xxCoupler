@@ -1,6 +1,7 @@
 import { useGameStore } from '../../store/gameStore.js'
 import { formatCurrency } from '../../utils/currency.js'
 import { corpPrice } from '../../engine/stockMarket.js'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export default function ShareHoldings() {
   const game = useGameStore((s) => s.game)
@@ -69,10 +70,10 @@ export default function ShareHoldings() {
                   )
                 })}
                 <td className="text-center py-1 px-1 text-broker-text-muted">
-                  {corp.ipoShares > 0 ? `${corp.ipoShares}%` : ''}
+                  {ipoHasCerts(corp) ? `${ipoPercent(corp)}%` : ''}
                 </td>
                 <td className="text-center py-1 px-1 text-broker-text-muted">
-                  {corp.marketShares > 0 ? `${corp.marketShares}%` : ''}
+                  {marketHasCerts(corp) ? `${marketPercent(corp)}%` : ''}
                 </td>
                 {holdingCorps.map(hc => {
                   const held = (hc.sharesHeld || [])

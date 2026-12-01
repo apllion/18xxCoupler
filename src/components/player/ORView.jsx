@@ -10,6 +10,7 @@ import { corpPrice } from '../../engine/stockMarket.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
 import { useNumPad, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 // Hook: recent revenue values for a corp from action log
 function useRecentValues(actionLog, corpSym) {
@@ -158,7 +159,7 @@ function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, 
             </div>
             <div className="bg-broker-bg rounded-lg p-2 text-center">
               <div className="text-broker-text-muted">IPO / Pool</div>
-              <div className="font-bold text-white">{corp.ipoShares}% / {corp.marketShares}%</div>
+              <div className="font-bold text-white">{ipoPercent(corp)}% / {marketPercent(corp)}%</div>
             </div>
           </div>
 
@@ -351,7 +352,7 @@ function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, 
               )}
 
               {/* Issue / Redeem */}
-              {(game.title.capitalization === 'incremental' || game.title.issueRedeemRule) && (corp.ipoShares > 0 || corp.marketShares > 0) && (() => {
+              {(game.title.capitalization === 'incremental' || game.title.issueRedeemRule) && (ipoHasCerts(corp) || marketHasCerts(corp)) && (() => {
                 const rule = game.title.issueRedeemRule || 'standard'
                 const curPrice = corp.price || 0
                 const pos = game.stockMarket.corpPositions[corp.sym]
@@ -359,8 +360,8 @@ function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, 
                 const rightPrice = pos ? (game.stockMarket.grid[pos.row]?.[pos.col + 1]?.price || curPrice) : curPrice
                 const ip = rule === '1846' ? leftPrice : curPrice
                 const rp = rule === '1846' ? rightPrice : curPrice
-                const maxIssue = Math.floor(corp.ipoShares / shareSize)
-                const maxRedeem = rp > 0 ? Math.min(Math.floor(corp.marketShares / shareSize), Math.floor(corp.cash / rp)) : 0
+                const maxIssue = Math.floor(ipoPercent(corp) / shareSize)
+                const maxRedeem = rp > 0 ? Math.min(Math.floor(marketPercent(corp) / shareSize), Math.floor(corp.cash / rp)) : 0
                 if (maxIssue === 0 && maxRedeem === 0) return null
                 return (
                   <div>
@@ -445,14 +446,14 @@ function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, 
                             const tp = corpPrice(game.stockMarket, target.sym) || 0
                             return (
                               <span key={target.sym} className="inline-flex gap-1">
-                                {target.ipoShares > 0 && (
+                                {ipoHasCerts(target) && (
                                   <button onClick={() => dispatch({ type: 'CORP_BUY_SHARE', buyerCorpSym: corp.sym, targetCorpSym: target.sym, source: 'ipo', percent: shareSize })}
                                     disabled={corp.cash < tp}
                                     className="text-xs bg-broker-green disabled:opacity-30 text-white px-2 py-1 rounded min-h-[36px]">
                                     <CorpBadge sym={target.sym} color={target.color} textColor={target.textColor} /> IPO
                                   </button>
                                 )}
-                                {target.marketShares > 0 && (
+                                {marketHasCerts(target) && (
                                   <button onClick={() => dispatch({ type: 'CORP_BUY_SHARE', buyerCorpSym: corp.sym, targetCorpSym: target.sym, source: 'market', percent: shareSize })}
                                     disabled={corp.cash < tp}
                                     className="text-xs bg-blue-800 disabled:opacity-30 text-white px-2 py-1 rounded min-h-[36px]">

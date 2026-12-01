@@ -3,6 +3,7 @@
 import { jsPDF } from 'jspdf'
 import { corpPrice } from '../engine/stockMarket.js'
 import { playerCertCount, isPresident } from '../engine/player.js'
+import { ipoPercent, marketPercent, marketHasCerts } from '../engine/certificate.js'
 import { currentPhase, trainLimit } from '../engine/phase.js'
 import { roundLabel } from '../engine/roundTracker.js'
 import { formatCurrency } from './currency.js'
@@ -116,8 +117,8 @@ export function exportGamePdf(game) {
     doc.text(price ? `${fmt(price)}${pos ? ' [' + pos.row + ',' + pos.col + ']' : ''}` : '—', corpX[1], y)
     doc.text(c.parPrice ? fmt(c.parPrice) : '—', corpX[2], y)
     doc.text(fmt(c.cash), corpX[3], y)
-    doc.text(c.ipoShares < 100 ? `${c.ipoShares}%` : '—', corpX[4], y)
-    doc.text(c.marketShares > 0 ? `${c.marketShares}%` : '—', corpX[5], y)
+    doc.text(ipoPercent(c) < 100 ? `${ipoPercent(c)}%` : '—', corpX[4], y)
+    doc.text(marketHasCerts(c) ? `${marketPercent(c)}%` : '—', corpX[5], y)
     doc.text(c.trains.length > 0 ? c.trains.map(t => t.name).join(', ') : 'none', corpX[6], y)
     doc.text(`${c.tokensPlaced}/${c.tokens.length}`, corpX[7], y)
     doc.text(pres?.name || '—', corpX[8], y)

@@ -3,6 +3,7 @@
 
 import { playerCertCount } from './player.js'
 import { interestDue, totalLoansInGame, playerInterestDue } from './loans.js'
+import { ipoPercent, marketPercent } from './certificate.js'
 
 export function checkReminders(state, fromRound, toRound, enabled) {
   const reminders = []
@@ -35,7 +36,7 @@ export function checkReminders(state, fromRound, toRound, enabled) {
       const lastSR = log.findLastIndex(e => e.action.type === 'SET_ROUND' && (e.action.roundType === 'SR' || e.action.roundType === 'stock'))
       const alreadyAdjusted = log.slice(lastSR + 1).some(e => e.action.type === 'SOLD_OUT_ADJUST')
       if (!alreadyAdjusted) {
-        const soldOut = state.corporations.filter(c => c.ipoed && c.ipoShares === 0 && c.marketShares === 0)
+        const soldOut = state.corporations.filter(c => c.ipoed && ipoPercent(c) === 0 && marketPercent(c) === 0)
         if (soldOut.length > 0) {
           reminders.push({
             id: 'soldOut',

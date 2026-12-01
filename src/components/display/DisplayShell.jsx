@@ -9,6 +9,7 @@ import { playerNetWorth } from '../../engine/rules/netWorth.js'
 import { playerSharePercent, playerCertCount, isPresident } from '../../engine/player.js'
 import { regularSharePercent } from '../../engine/corporation.js'
 import { corpPrice } from '../../engine/stockMarket.js'
+import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 const VIEWS = ['scoreboard', 'market', 'corpsummary']
 const VIEW_LABELS = { scoreboard: 'Scoreboard', market: 'Stock Market', corpsummary: 'Corporations' }
@@ -307,7 +308,7 @@ function CorpSummaryView({ game }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {corps.map((c) => {
-          const soldOut = c.ipoed && c.ipoShares === 0 && c.marketShares === 0
+          const soldOut = c.ipoed && !ipoHasCerts(c) && !marketHasCerts(c)
           // Last revenue
           let lastRev = null
           for (let i = game.actionLog.length - 1; i >= 0; i--) {

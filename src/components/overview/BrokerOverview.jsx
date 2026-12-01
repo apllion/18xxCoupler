@@ -10,6 +10,7 @@ import { ContextBar } from './ContextBar.jsx'
 import { InlineEdit } from './InlineEdit.jsx'
 import { IconUndo, IconRedo } from '../shared/Icons.jsx'
 import { CorpBadge } from '../shared/CorpBadge.jsx'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export default function BrokerOverview() {
   const d = useOverviewData()
@@ -177,7 +178,7 @@ export default function BrokerOverview() {
                   <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} stripeColor={c.stripeColor} stripeTextColor={c.stripeTextColor} size="xs" />{(() => {
                     if (!c.ipoed) return null
                     const shareSize = game.title.shares?.[1] ?? 10
-                    const avail = c.ipoShares + c.marketShares
+                    const avail = ipoPercent(c) + marketPercent(c)
                     if (avail === 0) return <span className="text-[8px] ml-0.5" title="Sold out">&#x25B2;</span>
                     if (avail <= shareSize) return <span className="text-[8px] ml-0.5 opacity-70" title="One share from sold out">&#x25AA;</span>
                     return null
@@ -263,13 +264,13 @@ export default function BrokerOverview() {
               <InlineEdit value={c.cash} enabled={su}                onSave={v => doAction({ type: 'SET_CASH', entityId: c.sym, entityType: 'corporation', value: v })}>
                 <span className={c.cash < 0 ? 'text-red-400' : 'text-broker-cash font-bold'}>{fmt(c.cash)}</span>
               </InlineEdit>} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="IPO" corps={corps} cc={curCol} r={c => c.ipoShares < 100 ?
-              <InlineEdit value={c.ipoShares} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'ipoShares', value: v })}>
-                {c.ipoShares}%
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="IPO" corps={corps} cc={curCol} r={c => ipoPercent(c) < 100 ?
+              <InlineEdit value={ipoPercent(c)} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'ipoShares', value: v })}>
+                {ipoPercent(c)}%
               </InlineEdit> : ''} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Pool" corps={corps} cc={curCol} r={c => c.marketShares > 0 ?
-              <InlineEdit value={c.marketShares} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'marketShares', value: v })}>
-                <span className="text-amber-400">{c.marketShares}%</span>
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Pool" corps={corps} cc={curCol} r={c => marketHasCerts(c) ?
+              <InlineEdit value={marketPercent(c)} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'marketShares', value: v })}>
+                <span className="text-amber-400">{marketPercent(c)}%</span>
               </InlineEdit> : ''} />
             <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Trains" corps={corps} cc={curCol} onClick={(sym, ci) => { setCurCol(ci); setPanel('train') }} r={c => {
               if (!c.floated) return ''

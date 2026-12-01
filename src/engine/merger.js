@@ -213,7 +213,7 @@ export function ptgMerge(state, topCorpSym, bottomCorpSym) {
   }
 
   // Build market certs for merged corp
-  const oldMarketPct = (top.marketShares + bottom.marketShares) / 2
+  const oldMarketPct = (poolPercent(top.market) + poolPercent(bottom.market || [])) / 2
   const marketCerts = Math.floor(oldMarketPct / 10)
   top.market = []
   for (let i = 0; i < marketCerts; i++) {

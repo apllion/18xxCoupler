@@ -5,6 +5,7 @@
 import { corpPrice, isSoldOut } from '../stockMarket.js'
 import { playerSharePercent } from '../player.js'
 import { regularSharePercent } from '../corporation.js'
+import { ipoPercent, marketPercent } from '../certificate.js'
 import { trainLimit } from '../phase.js'
 import { nextAvailableTrains } from '../depot.js'
 import { allNetWorths } from './netWorth.js'
@@ -54,7 +55,7 @@ export function playerAdvisorTips(game, playerId) {
       .map(p => ({ name: p.name, pct: playerSharePercent(p, c.sym), id: p.id }))
       .filter(p => p.pct > 0)
       .sort((a, b) => b.pct - a.pct)
-    if (challengers.length > 0 && myPct - 10 <= challengers[0].pct && c.marketShares + 10 <= 50) {
+    if (challengers.length > 0 && myPct - 10 <= challengers[0].pct && marketPercent(c) + 10 <= 50) {
       tips.push({ id: `dump-risk-${c.sym}`, severity: 'critical', corpSym: c.sym,
         text: `Dump risk: ${challengers[0].name} holds ${challengers[0].pct}% of ${c.sym}, you hold ${myPct}%` })
     }
@@ -78,7 +79,7 @@ export function playerAdvisorTips(game, playerId) {
   for (const c of corps) {
     const held = playerSharePercent(player, c.sym)
     if (held <= 0) continue
-    if (!isSoldOut(c) && c.ipoShares + c.marketShares === 10) {
+    if (!isSoldOut(c) && ipoPercent(c) + marketPercent(c) === 10) {
       tips.push({ id: `soldout-opp-${c.sym}`, severity: 'opportunity', corpSym: c.sym,
         text: `${c.sym} is 1 share from sold-out — buying locks price bump` })
     }
@@ -174,7 +175,7 @@ export function corpAdvisorTips(game, corpSym) {
   // 3. Sold-out status
   if (isSoldOut(corp)) {
     tips.push({ id: 'sold-out', severity: 'opportunity', text: 'Sold out — price bumps at OR end' })
-  } else if (corp.ipoShares + corp.marketShares === 10) {
+  } else if (ipoPercent(corp) + marketPercent(corp) === 10) {
     tips.push({ id: 'near-soldout', severity: 'opportunity', text: '1 share from sold-out' })
   }
 

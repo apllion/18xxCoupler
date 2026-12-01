@@ -5,6 +5,7 @@ import { corpPrice } from '../../engine/stockMarket.js'
 import { playerSharePercent, isPresident } from '../../engine/player.js'
 import { regularSharePercent } from '../../engine/corporation.js'
 import { formatCurrency } from '../../utils/currency.js'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export function CorpCard({ game, corpSym }) {
   const corp = game.corporations.find(c => c.sym === corpSym)
@@ -53,7 +54,7 @@ export function CorpCard({ game, corpSym }) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
         <div>Treasury: <span className={`font-medium ${corp.cash < 0 ? 'text-red-400' : 'text-white'}`}>{fmt(corp.cash)}</span></div>
         <div>President: <span className="text-white font-medium">{president?.name || '—'}</span></div>
-        <div>IPO: {corp.ipoShares < 100 ? `${corp.ipoShares}%` : '—'} / Pool: {corp.marketShares > 0 ? <span className="text-amber-400">{corp.marketShares}%</span> : '—'}</div>
+        <div>IPO: {ipoPercent(corp) < 100 ? `${ipoPercent(corp)}%` : '—'} / Pool: {marketHasCerts(corp) ? <span className="text-amber-400">{marketPercent(corp)}%</span> : '—'}</div>
         <div>Tokens: {corp.tokensPlaced}/{corp.tokens.length}{corp.loans > 0 && <span className="text-red-400 ml-2">Loans: {corp.loans}</span>}</div>
       </div>
       {/* Trains */}

@@ -5,6 +5,7 @@ import { useDispatch } from '../../hooks/useDispatch.js'
 import { parPrices, corpPrice } from '../../engine/stockMarket.js'
 import { getCorpShares } from '../../engine/corporation.js'
 import { formatCurrency } from '../../utils/currency.js'
+import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export default function ActionPanel() {
   const game = useGameStore((s) => s.game)
@@ -121,8 +122,8 @@ function BuySection({ game, player, dispatch, fmt }) {
         {buyableCorps.map((corp) => {
           const price = corpPrice(game.stockMarket, corp.sym)
           if (!price) return null
-          const hasIPO = corp.ipoShares > 0
-          const hasMarket = corp.marketShares > 0
+          const hasIPO = ipoHasCerts(corp)
+          const hasMarket = marketHasCerts(corp)
           const canAfford = player.cash >= price
 
           return (

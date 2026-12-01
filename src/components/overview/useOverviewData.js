@@ -11,6 +11,7 @@ import { currentPhase, trainLimit } from '../../engine/phase.js'
 import { playerSharePercent, playerCertCount, isPresident } from '../../engine/player.js'
 import { remainingCount, nextAvailableTrains } from '../../engine/depot.js'
 import { roundLabel } from '../../engine/roundTracker.js'
+import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export { playerSharePercent, playerCertCount, isPresident, corpPrice, parPrices, nextAvailableTrains }
 
@@ -185,8 +186,8 @@ export function useOverviewData() {
     if (!selPlayer || !selCorp) return
     // Actions
     const ss = game.title.shares?.[1] ?? 10
-    if (key === 'b' && !panel) { if (!selCorp.ipoed && !selCorp.floated) { setPanel('par'); return } if (selCorp.ipoShares > 0 && selCorp.marketShares > 0) { setPanel('buy'); return } if (selCorp.ipoShares > 0) doAction({ type: 'BUY_SHARE', playerId: selPlayer.id, corpSym: selCorp.sym, source: 'ipo', percent: ss }); else if (selCorp.marketShares > 0) doAction({ type: 'BUY_SHARE', playerId: selPlayer.id, corpSym: selCorp.sym, source: 'market', percent: ss }) }
-    if (key === 'm' && !panel && selCorp.marketShares > 0) doAction({ type: 'BUY_SHARE', playerId: selPlayer.id, corpSym: selCorp.sym, source: 'market', percent: ss })
+    if (key === 'b' && !panel) { if (!selCorp.ipoed && !selCorp.floated) { setPanel('par'); return } if (ipoHasCerts(selCorp) && marketHasCerts(selCorp)) { setPanel('buy'); return } if (ipoHasCerts(selCorp)) doAction({ type: 'BUY_SHARE', playerId: selPlayer.id, corpSym: selCorp.sym, source: 'ipo', percent: ss }); else if (marketHasCerts(selCorp)) doAction({ type: 'BUY_SHARE', playerId: selPlayer.id, corpSym: selCorp.sym, source: 'market', percent: ss }) }
+    if (key === 'm' && !panel && marketHasCerts(selCorp)) doAction({ type: 'BUY_SHARE', playerId: selPlayer.id, corpSym: selCorp.sym, source: 'market', percent: ss })
     if (key === 's' && !panel && playerSharePercent(selPlayer, selCorp.sym) > 0) doAction({ type: 'SELL_SHARES', playerId: selPlayer.id, corpSym: selCorp.sym, percent: ss })
     if (key === 'r' && !panel) { setPanel('revenue'); setTimeout(() => revRef.current?.focus(), 50) }
     if (key === 't' && !panel) setPanel('train')

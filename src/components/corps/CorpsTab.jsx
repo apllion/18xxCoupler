@@ -9,6 +9,7 @@ import { regularSharePercent } from '../../engine/corporation.js'
 import { currentPhase, trainLimit, operatingRounds } from '../../engine/phase.js'
 import { nextAvailableTrains, remainingCount } from '../../engine/depot.js'
 import { dividendComparison } from '../../engine/rules/dividendAdvisor.js'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 import { trainRushAnalysis } from '../../engine/rules/trainRush.js'
 import { currentInterestRate, interestDue, maxLoansForCorp } from '../../engine/loans.js'
 // PlusPlus only — advisor tips (stripped from Broker build)
@@ -167,7 +168,7 @@ export default function CorpsTab() {
                 <span className="text-broker-text-muted flex-1 truncate">{c.name}</span>
                 {c.type && <span className="text-xs text-broker-text-muted">{c.type}</span>}
                 {c.ipoed && <span className="text-xs text-broker-text-muted">par {fmt(c.parPrice)}</span>}
-                <span className="text-xs text-broker-text-muted">IPO {c.ipoShares}%</span>
+                <span className="text-xs text-broker-text-muted">IPO {ipoPercent(c)}%</span>
               </div>
             ))}
           </div>
@@ -282,8 +283,8 @@ function CorpDetail({ game, corp, dispatch, fmt, onNext, plusPlus }) {
               </button>
             )
           })}
-          {corp.ipoShares > 0 && <span>IPO {corp.ipoShares}%</span>}
-          {corp.marketShares > 0 && <span>Pool {corp.marketShares}%</span>}
+          {ipoHasCerts(corp) && <span>IPO {ipoPercent(corp)}%</span>}
+          {marketHasCerts(corp) && <span>Pool {marketPercent(corp)}%</span>}
         </div>
       </div>
 
@@ -604,8 +605,8 @@ function CorpSharePanel({ game, corp, dispatch, fmt }) {
     .filter((c) => c.ipoed || (title.corpCanBuyPresident && !c.ipoed && c.sym !== corp.sym))
     .map((c) => {
       const price = c.ipoed ? corpPrice(game.stockMarket, c.sym) : null
-      const hasIPO = c.ipoShares > 0
-      const hasMarket = c.marketShares > 0
+      const hasIPO = ipoHasCerts(c)
+      const hasMarket = marketHasCerts(c)
       const isSelf = c.sym === corp.sym
       const canStart = !c.ipoed && title.corpCanBuyPresident
       if (!price && !canStart) return null
@@ -1458,8 +1459,8 @@ function IssueRedeemPanel({ game, corp, dispatch, fmt }) {
   const issuePrice = rule === '1846' ? leftPrice : currentPrice
   const redeemPrice = rule === '1846' ? rightPrice : currentPrice
 
-  const maxIssue = Math.floor(corp.ipoShares / shareSize)
-  const maxRedeem = Math.min(Math.floor(corp.marketShares / shareSize), Math.floor(corp.cash / redeemPrice))
+  const maxIssue = Math.floor(ipoPercent(corp) / shareSize)
+  const maxRedeem = Math.min(Math.floor(marketPercent(corp) / shareSize), Math.floor(corp.cash / redeemPrice))
 
   if (maxIssue === 0 && maxRedeem === 0) return null
 
@@ -1467,8 +1468,8 @@ function IssueRedeemPanel({ game, corp, dispatch, fmt }) {
     <div className="bg-broker-surface rounded-lg p-3">
       <div className="text-xs text-broker-text-muted mb-2 font-medium uppercase">Issue / Redeem Shares</div>
       <div className="flex gap-4 text-sm mb-2">
-        <div>IPO: <span className="font-medium text-broker-text">{corp.ipoShares}%</span></div>
-        <div>Market: <span className="font-medium text-broker-text">{corp.marketShares}%</span></div>
+        <div>IPO: <span className="font-medium text-broker-text">{ipoPercent(corp)}%</span></div>
+        <div>Market: <span className="font-medium text-broker-text">{marketPercent(corp)}%</span></div>
         <div>Price: <span className="font-medium text-broker-text">{fmt(currentPrice)}</span></div>
       </div>
       {rule === '1846' && (

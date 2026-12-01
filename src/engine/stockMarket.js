@@ -1,5 +1,6 @@
 // StockMarket — parse cells, track corp positions, move prices.
 import { dividendStrategies, sellStrategies } from './families/index.js'
+import { ipoPercent, marketPercent } from './certificate.js'
 
 // Parse a market cell string. Conventions from 18xx.games:
 //   "100p" = par price, "40y" = yellow, "30o" = orange, "25b" = brown, "0c" = close
@@ -240,7 +241,7 @@ export function projectPrices(market, corpSym, steps) {
 }
 
 export function isSoldOut(corp) {
-  return corp.ipoShares <= 0 && corp.marketShares <= 0
+  return ipoPercent(corp) <= 0 && marketPercent(corp) <= 0
 }
 
 // Move sold-out corps up at end of OR set

@@ -1,6 +1,8 @@
 // actionBarBuilder — determines which actions to show based on context.
 // Returns a list of action descriptors for the bottom bar.
 
+import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
+
 // Action definitions with context rules
 const ACTIONS = [
   // Share actions — SR context
@@ -47,10 +49,10 @@ const ACTIONS = [
     gate: (g, rt, player, corp) => corp?.floated && corp?.tokensPlaced < corp?.tokens?.length
   },
   { id: 'issue', label: 'Issue', key: 'i', round: 'or',
-    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp?.ipoShares > 0
+    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp && ipoHasCerts(corp)
   },
   { id: 'redeem', label: 'Redeem', key: 'q', round: 'or',
-    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp?.marketShares > 0
+    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp && marketHasCerts(corp)
   },
   { id: 'loan', label: 'Loan', key: 'l', round: 'or', gate: (g) => !!g.title.loans && g.title.loans.type !== '1880_player' },
   { id: 'interest', label: 'Interest', round: 'or', gate: (g) => !!g.title.loans && g.title.loans.type !== '1880_player' && g.title.loans.type !== '18rg_debt' },

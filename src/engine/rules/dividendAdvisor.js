@@ -2,6 +2,7 @@
 
 import { priceAt } from '../stockMarket.js'
 import { regularSharePercent } from '../corporation.js'
+import { ipoPercent } from '../certificate.js'
 
 // Given a revenue number, compute all three outcomes side by side
 export function dividendComparison(state, corpSym, totalRevenue) {
@@ -41,8 +42,8 @@ export function dividendComparison(state, corpSym, totalRevenue) {
   const halfPayPrice = currentPrice // half-pay: typically no movement
 
   // IPO dividend (full cap only)
-  const ipoDividend = state.title.capitalization === 'full' && corp.ipoShares > 0
-    ? perShare * (corp.ipoShares / regShare)
+  const ipoDividend = state.title.capitalization === 'full' && ipoPercent(corp) > 0
+    ? perShare * (ipoPercent(corp) / regShare)
     : 0
 
   // Treasury outcomes

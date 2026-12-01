@@ -15,6 +15,7 @@ import { exportGame } from '../../utils/persistence.js'
 import { CorpCard } from './CorpCard.jsx'
 import { PlayerCard } from './PlayerCard.jsx'
 import { CorpBadge } from '../shared/CorpBadge.jsx'
+import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 export function ActionPanel({ panel, game, player, corp, unfloated, fmt, revenueInput, setRevenueInput, revRef, onClose, doAction }) {
   return (
@@ -73,8 +74,8 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
       <div>
         <Title>{player.name} + <CB c={corp} /></Title>
         <div className="flex gap-2 mt-1">
-          {corp.ipoShares > 0 && <Btn v="green" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>Buy IPO {fmt(price)}</Btn>}
-          {corp.marketShares > 0 && <Btn v="blue" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Buy Market {fmt(price)}</Btn>}
+          {ipoHasCerts(corp) && <Btn v="green" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>Buy IPO {fmt(price)}</Btn>}
+          {marketHasCerts(corp) && <Btn v="blue" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Buy Market {fmt(price)}</Btn>}
           {Array.from({ length: Math.floor(pct / shareSize) }, (_, i) => {
             const n = (i + 1) * shareSize
             return <Btn key={n} v="red" o={() => doAction({ type: 'SELL_SHARES', playerId: player.id, corpSym: corp.sym, percent: n })}>Sell {n}%</Btn>
@@ -667,8 +668,8 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
             {otherCorps.filter(c => c.ipoed).map(target => {
               const tp = corpPrice(game.stockMarket, target.sym) || 0
               const cost = tp
-              const hasIPO = target.ipoShares > 0
-              const hasMkt = target.marketShares > 0
+              const hasIPO = ipoHasCerts(target)
+              const hasMkt = marketHasCerts(target)
               const ok = corp.cash >= cost
               return (
                 <span key={target.sym} className="inline-flex gap-0.5">
@@ -797,8 +798,8 @@ function MoveCertPanel({ certs, player, corp, game, otherPlayers, doAction, fmt:
   const corpCerts = certs.map((s, i) => ({ ...s, index: i }))
 
   // Also show IPO/pool as sources to pull from
-  const ipoAvail = corp.ipoShares
-  const poolAvail = corp.marketShares
+  const ipoAvail = ipoPercent(corp)
+  const poolAvail = marketPercent(corp)
   const shareSize = game.title.shares?.[1] ?? 10
   const presSize = game.title.shares?.[0] ?? 20
 

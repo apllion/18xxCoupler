@@ -12,6 +12,7 @@ import { currentPhase } from '../../engine/phase.js'
 import { remainingCount } from '../../engine/depot.js'
 import { allNetWorths } from '../../engine/rules/netWorth.js'
 import { PositionMeter } from './PositionMeter.jsx'
+import { ipoPercent, marketPercent } from '../../engine/certificate.js'
 
 // Static analysis data (18AI statistics)
 import analysisDataRaw from '../../data/analysis-data.json'
@@ -610,9 +611,9 @@ function SoldOutTracker({ game, fmt }) {
 
   const data = corps.map(c => {
     const soldOut = isSoldOut(c)
-    const totalAvailable = c.ipoShares + c.marketShares
+    const totalAvailable = ipoPercent(c) + marketPercent(c)
     const price = corpPrice(game.stockMarket, c.sym) || 0
-    return { sym: c.sym, color: c.color, soldOut, ipoLeft: c.ipoShares, poolLeft: c.marketShares, totalAvailable, price }
+    return { sym: c.sym, color: c.color, soldOut, ipoLeft: ipoPercent(c), poolLeft: marketPercent(c), totalAvailable, price }
   }).sort((a, b) => a.totalAvailable - b.totalAvailable)
 
   return (
@@ -660,7 +661,7 @@ function DumpAlert({ game, fmt: _fmt }) {
 
     const topChallenger = others[0]
     // President can dump if they sell enough to make someone else pres
-    const dumpable = presPct - 10 <= topChallenger.pct && c.marketShares + 10 <= 50
+    const dumpable = presPct - 10 <= topChallenger.pct && marketPercent(c) + 10 <= 50
 
     if (dumpable) {
       alerts.push({
@@ -693,7 +694,7 @@ function ShortSqueeze({ game, fmt }) {
   const data = corps.map(c => {
     const price = corpPrice(game.stockMarket, c.sym) || 0
     const totalPlayerPct = game.players.reduce((s, p) => s + playerSharePercent(p, c.sym), 0)
-    const availableShares = c.ipoShares + c.marketShares
+    const availableShares = ipoPercent(c) + marketPercent(c)
     const tight = availableShares <= 10 && !isSoldOut(c)
     return { sym: c.sym, color: c.color, price, availableShares, totalPlayerPct, tight }
   }).filter(d => d.tight || d.availableShares <= 20)
