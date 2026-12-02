@@ -6,7 +6,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { nextAvailableTrains } from '../../engine/depot.js'
-import { corpPrice } from '../../engine/stockMarket.js'
+import { corpPrice, parPrices } from '../../engine/stockMarket.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
 import { useNumPad, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
@@ -548,6 +548,44 @@ function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, 
                           className="text-sm bg-amber-800 text-amber-200 px-3 py-2 rounded-lg min-h-[44px]">
                           Export Train
                         </button>
+                      </div>
+                    )}
+
+                    {/* Discard train (over limit after phase change) */}
+                    {corp.trains.length > 0 && (
+                      <div>
+                        <div className="text-xs text-broker-text-muted mb-1 border-l-2 border-red-500 pl-2">Discard Train</div>
+                        <div className="flex gap-1 flex-wrap">
+                          {corp.trains.map(t => (
+                            <button key={t.id} onClick={() => dispatch({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: t.name })}
+                              className="text-xs bg-red-900/40 hover:bg-red-900 text-red-300 px-2 py-1 rounded min-h-[36px]">
+                              {t.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Corp par (corp starts another corp) */}
+                    {game.title.corpCanBuyShares && game.corporations.some(c => !c.ipoed && c.sym !== corp.sym) && (
+                      <div>
+                        <div className="text-xs text-broker-text-muted mb-1 border-l-2 border-broker-accent pl-2">Start Corporation</div>
+                        <div className="flex gap-2 flex-wrap">
+                          {game.corporations.filter(c => !c.ipoed && c.sym !== corp.sym).map(target => (
+                            <button key={target.sym}
+                              onClick={() => {
+                                const pars = parPrices(game.stockMarket)
+                                const affordable = pars.filter(p => corp.cash >= p.price * ((game.title.shares?.[0] ?? 20) / shareSize))
+                                if (affordable.length > 0) {
+                                  const par = affordable[affordable.length - 1]
+                                  dispatch({ type: 'CORP_PAR', buyerCorpSym: corp.sym, targetCorpSym: target.sym, parPrice: par.price, row: par.row, col: par.col })
+                                }
+                              }}
+                              className="text-sm bg-broker-green hover:bg-broker-green-light text-white px-3 py-2 rounded-lg min-h-[44px]">
+                              <CorpBadge sym={target.sym} color={target.color} textColor={target.textColor} />
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
 

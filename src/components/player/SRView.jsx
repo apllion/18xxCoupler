@@ -281,6 +281,34 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
         {showAdvanced && (
           <div className="space-y-2 mt-1">
 
+            {/* Swap president */}
+            {holdings.filter(h => !h.pres && h.pct >= (game.title.shares?.[0] ?? 20)).map(h => (
+              <div key={`swap-${h.corp.sym}`}>
+                <div className="text-xs text-broker-text-muted mb-1 border-l-2 border-amber-500 pl-2">Take Presidency</div>
+                <button onClick={() => dispatch({ type: 'SWAP_PRESIDENT', playerId: myPlayerId, corpSym: h.corp.sym })}
+                  className="text-sm bg-amber-800 hover:bg-amber-700 text-amber-200 px-3 py-2 rounded-lg min-h-[44px]">
+                  <CorpBadge sym={h.corp.sym} color={h.corp.color} textColor={h.corp.textColor}
+                    stripeColor={h.corp.stripeColor} stripeTextColor={h.corp.stripeTextColor} /> President
+                </button>
+              </div>
+            ))}
+
+            {/* Buy private from bank */}
+            {(game.companies || []).some(c => !c.ownerId && !c.closed) && (
+              <div>
+                <div className="text-xs text-broker-text-muted mb-1 border-l-2 border-broker-accent pl-2">Buy Private</div>
+                <div className="flex gap-2 flex-wrap">
+                  {(game.companies || []).filter(c => !c.ownerId && !c.closed).map(c => (
+                    <button key={c.sym} onClick={() => dispatch({ type: 'BUY_PRIVATE', playerId: myPlayerId, companySym: c.sym, price: c.value })}
+                      disabled={me.cash < c.value}
+                      className="text-sm bg-broker-green disabled:opacity-30 text-white px-3 py-2 rounded-lg min-h-[44px]">
+                      {c.sym} {fmt(c.value)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Short sell */}
             {game.title.shorts && (
               <div>
