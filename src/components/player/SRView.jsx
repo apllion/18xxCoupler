@@ -166,7 +166,7 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
 
               {/* Actions */}
               <div className="flex gap-1 ml-1">
-                {held && (
+                {held && me.shares.some(s => s.corpSym === c.sym && !s.isPresident && s.percent <= shareSize) && (
                   <button onClick={() => dispatch({ type: 'SELL_SHARES', playerId: myPlayerId, corpSym: c.sym, percent: shareSize })}
                     className="text-xs bg-red-900/60 hover:bg-red-800 text-red-200 px-2 py-1.5 rounded min-h-[36px]">
                     Sell

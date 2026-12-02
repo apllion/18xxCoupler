@@ -112,7 +112,7 @@ function PlayerShellInner() {
         /* Portrait: stacked layout */
         <div className="flex-1 overflow-y-auto p-4">
           {/* Compact holdings at top */}
-          <PlayerHoldings me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
+          <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
             certLimit={certLimit} playerCertCount={baseData.playerCertCount} compact />
           {/* Mode indicator */}
           <div className={`border-l-2 ${modeBorder} pl-3 mb-3 mt-3`}>

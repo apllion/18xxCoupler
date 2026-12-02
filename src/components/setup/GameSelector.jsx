@@ -597,7 +597,11 @@ function TitleInfoPopup({ title, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
       <div className="bg-broker-bg border border-broker-border rounded-lg p-4 shadow-xl w-80 max-w-[90vw]"
         onClick={e => e.stopPropagation()}>
-        <div className="text-sm text-white font-bold mb-1">{t.title}</div>
+        <div className="flex items-center gap-2 mb-1">
+          <span className="text-sm text-white font-bold">{t.title}</span>
+          {t.tier <= 1 && <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math</span>}
+          {t.tier >= 2 && <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Assisted</span>}
+        </div>
         <div className="text-xs text-broker-text-muted mb-3">{t.subtitle}</div>
         {t.specialties && (
           <div className="text-xs text-broker-text space-y-0.5">
