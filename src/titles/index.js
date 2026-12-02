@@ -31,9 +31,15 @@ import { g18gb } from './g18gb.js'
 import { g1817 } from './g1817.js'
 import { g1822ca } from './g1822ca.js'
 import { g18depot } from './g18depot.js'
+import { g18al } from './g18al.js'
+import { g18ga } from './g18ga.js'
+import { g1882 } from './g1882.js'
 
 export const titles = {
   g18depot,
+  g18al,
+  g18ga,
+  g1882,
   g1822,
   g1822mx,
   g1830,
