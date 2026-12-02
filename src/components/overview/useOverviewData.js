@@ -70,7 +70,7 @@ export function useOverviewData() {
   }, [game?.corporations, game?.stockMarket])
 
   const unfloated = useMemo(() =>
-    game ? game.corporations.filter(c => !c.ipoed && !c.floated) : [],
+    game ? game.corporations.filter(c => !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national') : [],
     [game?.corporations]
   )
 

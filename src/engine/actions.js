@@ -592,7 +592,9 @@ export function applyAction(state, action) {
       const issueCount = action.count || 1
       if (ic && poolPercent(ic.ipo) > 0) {
         const shareSize = getCorpShares(state, action.corpSym)[1] ?? 10
-        const shares = Math.min(issueCount, Math.floor(poolPercent(ic.ipo) / shareSize))
+        const marketLimit = state.title.marketShareLimit ?? 50
+        const maxByLimit = Math.max(0, Math.floor((marketLimit - poolPercent(ic.market)) / shareSize))
+        const shares = Math.min(issueCount, Math.floor(poolPercent(ic.ipo) / shareSize), maxByLimit)
         // Issue pricing: title-configurable
         // '1846': price at one step left (no price movement)
         // 'standard': price at current (price moves down per share)

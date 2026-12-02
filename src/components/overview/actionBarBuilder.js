@@ -88,7 +88,7 @@ const ACTIONS = [
   // Concessions — 1822 family
   { id: 'concession', label: 'Concession', round: 'sr',
     gate: (g, rt, player) => {
-      if (!player) return false
+      if (!player || g.title.family !== '1822') return false
       return (g.companies || []).some(c => c.ownerType === 'player' && c.ownerId === player.id && !c.closed && c.sym.startsWith('C'))
     }
   },

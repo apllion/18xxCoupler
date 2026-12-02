@@ -35,7 +35,7 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
 
   const shareSize = game.title.shares?.[1] ?? 10
   const allParPricesArr = parPrices(game.stockMarket)
-  const unfloated = game.corporations.filter(c => !c.ipoed && !c.floated)
+  const unfloated = game.corporations.filter(c => !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national')
 
   // Build unified market list: all IPO'd corps, sorted by price desc
   const marketList = corps

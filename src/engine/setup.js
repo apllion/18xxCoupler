@@ -96,7 +96,11 @@ function resolveCertLimit(certLimitDef, playerCount, corpCount) {
   if (typeof certLimitDef === 'number') return certLimitDef
   const val = certLimitDef[playerCount]
   if (typeof val === 'number') return val
-  // Nested: { corpCount: limit }
-  if (typeof val === 'object') return val[corpCount] ?? Object.values(val)[0]
+  // Nested: { corpCount: limit } — find highest key ≤ corpCount, fallback to highest key
+  if (typeof val === 'object') {
+    const keys = Object.keys(val).map(Number).sort((a, b) => b - a)
+    const match = keys.find(k => k <= corpCount)
+    return match != null ? val[match] : val[keys[0]]
+  }
   return val
 }
