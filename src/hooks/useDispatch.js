@@ -6,6 +6,7 @@
 import { useCallback } from 'react'
 import { useGameStore } from '../store/gameStore.js'
 import { useUIStore } from '../store/uiStore.js'
+import { useRoleStore } from '../store/roleStore.js'
 import { useSyncContext } from './SyncContext.jsx'
 
 // Device ID — stable per browser session, exported for toast comparison
@@ -17,6 +18,8 @@ export function useDispatch() {
   const rawDispatch = useGameStore((s) => s.dispatch)
   const whatIfSnapshot = useGameStore((s) => s.whatIfSnapshot)
   const activeTab = useUIStore((s) => s.activeTab)
+  const playerId = useRoleStore((s) => s.playerId)
+  const role = useRoleStore((s) => s.role)
   const sync = useSyncContext()
 
   const dispatch = whatIfSnapshot ? rawDispatch : (sync?.syncDispatch || rawDispatch)
@@ -26,9 +29,9 @@ export function useDispatch() {
       ...action,
       _source: {
         device: DEVICE_ID,
-        view: activeTab,
-        player: null,
+        view: role === 'player' ? 'player' : activeTab,
+        player: playerId || null,
       },
     })
-  }, [dispatch, activeTab])
+  }, [dispatch, activeTab, playerId, role])
 }

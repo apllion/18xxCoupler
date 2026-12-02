@@ -100,7 +100,7 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
               Mkt {fmt(corpPrice(game.stockMarket, buyCorpSym))}
             </button>
           )}
-          <button onClick={() => setBuyCorpSym(null)} className="text-xs text-broker-text-muted px-2 min-h-[44px]">x</button>
+          <button onClick={() => setBuyCorpSym(null)} className="text-xs text-broker-text-muted bg-broker-bg px-3 py-2 rounded-lg min-h-[44px]">Cancel</button>
         </div>
       )}
 

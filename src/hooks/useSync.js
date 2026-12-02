@@ -294,10 +294,11 @@ export function useSync(gameStore) {
   // Sync-aware dispatch: dispatches locally + broadcasts to peers
   // Only umpire role can broadcast actions to peers
   const syncDispatch = useCallback((action) => {
-    const role = useRoleStore.getState().role
-    if (role !== 'umpire') return // non-umpire dispatch is silently ignored
+    // Always dispatch locally — all roles can act
     rawDispatch(action)
-    if (sendActionRef.current && !LOCAL_ONLY.has(action.type)) {
+    // Only umpire broadcasts to peers (players act locally, umpire syncs)
+    const role = useRoleStore.getState().role
+    if (role === 'umpire' && sendActionRef.current && !LOCAL_ONLY.has(action.type)) {
       sendActionRef.current(action)
     }
   }, [rawDispatch])

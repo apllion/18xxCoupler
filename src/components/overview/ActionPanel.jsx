@@ -76,10 +76,14 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
         <div className="flex gap-2 mt-1">
           {ipoHasCerts(corp) && <Btn v="green" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>Buy IPO {fmt(price)}</Btn>}
           {marketHasCerts(corp) && <Btn v="blue" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Buy Market {fmt(price)}</Btn>}
-          {Array.from({ length: Math.floor(pct / shareSize) }, (_, i) => {
-            const n = (i + 1) * shareSize
-            return <Btn key={n} v="red" o={() => doAction({ type: 'SELL_SHARES', playerId: player.id, corpSym: corp.sym, percent: n })}>Sell {n}%</Btn>
-          })}
+          {(() => {
+            // Only show sell buttons for non-president certs the player actually holds
+            const nonPresPct = player.shares.filter(s => s.corpSym === corp.sym && !s.isPresident).reduce((sum, s) => sum + s.percent, 0)
+            return Array.from({ length: Math.floor(nonPresPct / shareSize) }, (_, i) => {
+              const n = (i + 1) * shareSize
+              return <Btn key={n} v="red" o={() => doAction({ type: 'SELL_SHARES', playerId: player.id, corpSym: corp.sym, percent: n })}>Sell {n}%</Btn>
+            })
+          })()}
           {pct > 0 && !pres && <Btn v="yellow" o={() => doAction({ type: 'SWAP_PRESIDENT', playerId: player.id, corpSym: corp.sym })}>President</Btn>}
         </div>
       </div>
