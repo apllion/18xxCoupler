@@ -46,8 +46,8 @@ export const g1817 = {
   ],
 
   // All 20 corps start as 2-share. Can convert to 5-share then 10-share.
-  // 2-share: president 20% + 1 regular 10% (total 30% sold to float, rest in treasury)
-  shares: [20, 10],
+  // 2-share: president 50% + 1 regular 50% = 100%
+  shares: [50, 50],
   corporations: [
     { sym: 'A&S', name: 'Alton & Southern Railway', tokens: [0], color: '#FF69B4', corpSize: '2share' },
     { sym: 'A&A', name: 'Arcade and Attica', tokens: [0], color: '#FFD700', textColor: '#000', corpSize: '2share' },

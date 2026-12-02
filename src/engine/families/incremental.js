@@ -7,10 +7,11 @@
 // is calculated given a revenue/price ratio).
 
 // 1846 dividend movement: tiered jumps.
-// <half -> left; >=1x -> right1; >=2x -> right2; >=3x -> right3 (if price>=165)
+// Withhold (perShare=0) -> left; pay/half -> stay or right based on thresholds.
+// >=1x -> right1; >=2x -> right2; >=3x -> right3 (if price>=165)
+// Half pay never moves left — only full withhold does.
 function dividendMovement1846(market, pos, perShare, price, totalRevenue, helpers) {
-  if (perShare <= 0) return helpers.doLeft()
-  if (perShare < price * 0.5) return helpers.doLeft()
+  if (perShare <= 0) return helpers.doLeft()  // full withhold only
   let t = 0
   if (perShare >= price) t = 1
   if (perShare >= price * 2) t = 2

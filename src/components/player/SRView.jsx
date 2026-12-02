@@ -152,7 +152,7 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
               {/* Last run: revenue → per-share (type) */}
               <span className="text-xs text-broker-text-muted flex-1 min-w-0 truncate">
                 {run
-                  ? <>{fmt(run.revenue)}<span className="text-broker-text-muted/60">{'\u2192'}{fmt(perShare)}/sh</span> <span className={run.type === 'W' ? 'text-red-400' : run.type === 'H' ? 'text-amber-400' : 'text-green-400'}>({run.type})</span></>
+                  ? <>{fmt(run.revenue)} <span className={run.type === 'W' ? 'text-red-400' : run.type === 'H' ? 'text-amber-400' : 'text-green-400'}>({run.type})</span>{run.type !== 'W' && perShare > 0 && <span className="text-broker-text-muted/60"> {fmt(perShare)}/sh</span>}</>
                   : <span className="text-broker-text-muted/40">no run</span>
                 }
               </span>
