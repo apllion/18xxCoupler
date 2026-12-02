@@ -76,16 +76,26 @@ function PlayerShellInner() {
   const twoPanel = isLandscape && hasPhysicalKeyboard
 
   // Active view based on round type
-  const isPre = rt?.roundType === 'Pregame'
-  const activeView = isSR
-    ? <SRView {...data} />
-    : isPre
-      ? <PregameView game={game} me={me} fmt={fmt} />
-      : <ORView {...data} />
+  const roundType = rt?.roundType
+  let activeView, modeBorder, modeText, modeLabel
 
-  const modeBorder = isSR ? 'border-broker-accent' : isOR ? 'border-amber-500' : 'border-broker-accent'
-  const modeText = isSR ? 'text-broker-accent' : isOR ? 'text-amber-300' : 'text-broker-accent'
-  const modeLabel = isSR ? 'Stock Round' : isOR ? 'Operating Round' : rt?.roundType || 'Round'
+  if (roundType === 'SR') {
+    activeView = <SRView {...data} />
+    modeBorder = 'border-broker-accent'
+    modeText = 'text-broker-accent'
+    modeLabel = 'Stock Round'
+  } else if (roundType === 'OR') {
+    activeView = <ORView {...data} />
+    modeBorder = 'border-amber-500'
+    modeText = 'text-amber-300'
+    modeLabel = 'Operating Round'
+  } else {
+    // Pregame, MR, CR, or unknown — show pregame view as default
+    activeView = <PregameView game={game} me={me} fmt={fmt} roundType={roundType} />
+    modeBorder = 'border-broker-accent'
+    modeText = 'text-broker-accent'
+    modeLabel = roundType || 'Setup'
+  }
 
   return (
     <div className="min-h-screen bg-broker-bg text-white flex flex-col">
@@ -234,17 +244,43 @@ function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, 
   )
 }
 
-function PregameView({ game, me, fmt }) {
+function PregameView({ game, me, fmt, roundType }) {
   const companies = (game.companies || []).filter(c => !c.closed)
   const myPrivates = companies.filter(c => c.ownerId === me?.id)
   const available = companies.filter(c => !c.ownerId)
+  const isPregame = !roundType || roundType === 'Pregame'
 
   return (
     <div className="space-y-4">
-      <div className="text-sm text-broker-text-muted">
-        {game.title.pregame?.[0]?.label || 'Private Auction'} in progress
+      {/* Status message */}
+      <div className="bg-broker-surface rounded-lg px-4 py-3 text-center">
+        <div className="text-sm text-white font-medium">
+          {isPregame
+            ? (game.title.pregame?.[0]?.label || 'Private Auction')
+            : roundType === 'MR' ? 'Merger Round'
+            : roundType === 'CR' ? 'Corporate Round'
+            : roundType
+          }
+        </div>
+        <div className="text-xs text-broker-text-muted mt-1">
+          {isPregame
+            ? 'Happening at the table. The Umpire records results.'
+            : 'This round type is managed at the table.'
+          }
+        </div>
       </div>
 
+      {/* Player summary: cash + holdings */}
+      {me && (
+        <div className="text-center">
+          <span className="text-2xl font-bold text-broker-cash">{fmt(me.cash)}</span>
+          {me.shares.length > 0 && (
+            <span className="text-xs text-broker-text-muted ml-3">{me.shares.length} certs</span>
+          )}
+        </div>
+      )}
+
+      {/* Privates */}
       {myPrivates.length > 0 && (
         <div>
           <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Your Privates</div>
