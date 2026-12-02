@@ -15,7 +15,12 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
     priority: () => selPlayer && doAction({ type: 'SET_PRIORITY', playerId: selPlayer.id }),
     president: () => selPlayer && selCorp && doAction({ type: 'SWAP_PRESIDENT', playerId: selPlayer.id, corpSym: selCorp.sym }),
     buy: () => { if (!selCorp) return; if (!selCorp.ipoed) { setPanel('par'); return }; const pct = (getCorpShares(game, selCorp.sym)[1] ?? 10); if (ipoHasCerts(selCorp) && marketHasCerts(selCorp)) { setPanel('buy'); return }; if (ipoHasCerts(selCorp)) doAction({ type: 'BUY_SHARE', playerId: selPlayer?.id, corpSym: selCorp.sym, source: 'ipo', percent: pct }); else if (marketHasCerts(selCorp)) doAction({ type: 'BUY_SHARE', playerId: selPlayer?.id, corpSym: selCorp.sym, source: 'market', percent: pct }) },
-    sell: () => selPlayer && selCorp && playerSharePercent(selPlayer, selCorp.sym) > 0 && doAction({ type: 'SELL_SHARES', playerId: selPlayer.id, corpSym: selCorp.sym, percent: getCorpShares(game, selCorp.sym)[1] ?? 10 }),
+    sell: () => {
+      if (!selPlayer || !selCorp) return
+      const ss = getCorpShares(game, selCorp.sym)[1] ?? 10
+      if (!selPlayer.shares.some(s => s.corpSym === selCorp.sym && !s.isPresident && s.percent <= ss)) return
+      doAction({ type: 'SELL_SHARES', playerId: selPlayer.id, corpSym: selCorp.sym, percent: ss })
+    },
     par: () => setPanel('par'),
     revenue: () => { setPanel('revenue'); setTimeout(() => revRef.current?.focus(), 50) },
     train: () => setPanel('train'),

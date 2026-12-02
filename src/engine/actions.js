@@ -1010,11 +1010,16 @@ function handleCorpSellShares(state, { sellerCorpSym, targetCorpSym, percent = 1
 }
 
 function handleSellShares(state, { playerId, corpSym, percent = 10 }) {
+  const corp = state.corporations.find(c => c.sym === corpSym)
+  const marketBefore = corp ? corp.market.length : 0
   sellShares(state, playerId, corpSym, percent)
-  // Title-aware sell movement
-  const sellMovement = state.title.sellMovement || 'down_share'
-  const baseShare = regularSharePercent(state, corpSym)
-  moveSell(state.stockMarket, corpSym, percent, sellMovement, baseShare)
+  // Only move price if certs actually moved to market
+  if (corp && corp.market.length > marketBefore) {
+    const actualSold = corp.market.slice(marketBefore).reduce((s, c) => s + c.percent, 0)
+    const sellMovement = state.title.sellMovement || 'down_share'
+    const baseShare = regularSharePercent(state, corpSym)
+    moveSell(state.stockMarket, corpSym, actualSold, sellMovement, baseShare)
+  }
 }
 
 function handlePayDividend(state, { corpSym, totalRevenue }) {

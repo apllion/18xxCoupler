@@ -8,7 +8,8 @@ const ACTIONS = [
   // Share actions — SR context
   { id: 'priority', label: 'Priority', round: 'sr', always: true },
   { id: 'buy', label: 'Buy', key: 'b', round: 'sr', always: true },
-  { id: 'sell', label: 'Sell', key: 's', round: 'sr', always: true },
+  { id: 'sell', label: 'Sell', key: 's', round: 'sr',
+    gate: (g, rt, player, corp) => player && corp && player.shares.some(s => s.corpSym === corp.sym && !s.isPresident) },
   { id: 'par', label: 'Par', key: 'n', round: 'sr', gate: (g) => g.corporations.some(c => !c.ipoed && !c.floated) },
   { id: 'president', label: 'President', round: 'any', always: true,
     gate: (g, rt, player, corp) => {
