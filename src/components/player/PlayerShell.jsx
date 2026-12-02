@@ -133,6 +133,9 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
         <IconBack />
       </button>
       <span className="text-sm font-bold">{game.title.title}</span>
+      {game.title.tier <= 1 && (
+        <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math</span>
+      )}
       {rt && (
         <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
           isSR ? 'bg-green-800 text-green-200' : isOR ? 'bg-amber-800 text-amber-200' : 'bg-broker-green text-white'

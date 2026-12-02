@@ -544,6 +544,12 @@ function WrenchLegend({ title, onClose }) {
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2 mb-2">
           <span className="text-sm text-broker-text font-bold">{title.title}</span>
+          {title.tier <= 1 && (
+            <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math</span>
+          )}
+          {title.tier >= 2 && (
+            <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Assisted</span>
+          )}
           <span className="flex gap-px">
             {Array.from({ length: 5 }, (_, i) => <WrenchIcon key={i} filled={i < (title.maturity || 0)} />)}
           </span>

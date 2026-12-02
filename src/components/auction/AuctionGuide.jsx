@@ -17,7 +17,7 @@ export default function AuctionGuide() {
   const game = useGameStore((s) => s.game)
   const dispatch = useDispatch()
   const [rulesExpanded, setRulesExpanded] = useState(false)
-  const [manualMode, setManualMode] = useState(false)
+  const [manualMode, setManualMode] = useState(game?.title?.tier <= 1)
 
   const fmt = useCallback((n) => formatCurrency(n, game?.title?.currencyFormat), [game?.title?.currencyFormat])
 

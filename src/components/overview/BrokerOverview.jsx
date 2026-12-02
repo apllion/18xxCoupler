@@ -52,6 +52,9 @@ export default function BrokerOverview() {
         isSR ? 'bg-green-900/20 border-green-800/30' : isOR ? 'bg-amber-900/20 border-amber-800/30' : 'bg-broker-surface border-broker-border'
       }`}>
         <span className="font-bold text-base text-white">{game.title.title}</span>
+        {game.title.tier <= 1 && (
+          <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>
+        )}
         {(() => {
           const counts = {}
           for (const e of (game.actionLog || [])) {
