@@ -10,7 +10,11 @@ export function saveGame(game) {
     const key = `${game.title.titleId}_${game.createdAt}`
     saved[key] = {
       titleId: game.title.titleId,
-      title: { titleId: game.title.titleId, title: game.title.title, activeVariant: game.title.activeVariant },
+      // Custom games: save full title config (needed to recreate game on load).
+      // Library games: save minimal stub (title is loaded from code).
+      title: game.title.isCustom
+        ? game.title
+        : { titleId: game.title.titleId, title: game.title.title, activeVariant: game.title.activeVariant },
       userVariant: game.title.activeVariant?.id || null,
       playerNames: game.originalPlayerNames || game.players.map((p) => p.name),
       players: game.players.map((p) => ({ name: p.name })),

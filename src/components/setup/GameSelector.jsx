@@ -140,7 +140,7 @@ export default function GameSelector() {
 
   // ===== CUSTOM WIZARD =====
   if (view === 'custom') {
-    return <CustomWizard onBack={() => setView('hub')} />
+    return <CustomWizard onBack={() => setView('hub')} onGameStarted={() => setView('hub')} />
   }
 
   // ===== TITLES VIEW =====

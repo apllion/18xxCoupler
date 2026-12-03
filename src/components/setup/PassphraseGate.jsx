@@ -38,7 +38,7 @@ export default function PassphraseGate({ children }) {
   }
 
   if (checking) return null
-  if (granted) return children
+  if (granted || import.meta.env.DEV) return children
 
   return (
     <div className="min-h-screen flex flex-col bg-broker-bg text-broker-text">

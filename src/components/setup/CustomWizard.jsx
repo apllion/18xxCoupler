@@ -26,7 +26,7 @@ const SHARE_STRUCTURES = [
 ]
 const CORP_COLORS = ['#d81e3e', '#025aaa', '#237333', '#f48221', '#37383a', '#8B008B', '#FFD700', '#ADD8E6', '#00a993', '#6f533e', '#FF69B4', '#40E0D0', '#76a042', '#7b352a', '#FFF500', '#D2B48C', '#00FF7F', '#FF8C00', '#00BFFF', '#d88e39']
 
-export default function CustomWizard({ onBack }) {
+export default function CustomWizard({ onBack, onGameStarted }) {
   const [step, setStep] = useState(0)
   const startGame = useGameStore(s => s.startCustomGame || s.startGame)
 
@@ -59,8 +59,8 @@ export default function CustomWizard({ onBack }) {
   // Trains
   const [trainPresetId, setTrainPresetId] = useState('1830_standard')
 
-  // Player names (final step)
-  const [playerNames, setPlayerNames] = useState(['', '', ''])
+  // Player names (final step — starts at minPlayers)
+  const [playerNames, setPlayerNames] = useState(() => Array(minPlayers).fill(''))
   const [showPlayers, setShowPlayers] = useState(false)
 
   // ── Derived ──
@@ -118,17 +118,10 @@ export default function CustomWizard({ onBack }) {
     if (names.length < minPlayers) return
     const title = buildTitle()
     useRoleStore.getState().reset()
-    // Use startCustomGame if available, else construct manually
-    const store = useGameStore.getState()
-    if (store.startCustomGame) {
-      store.startCustomGame(title, names)
-    } else {
-      // Fallback: import createGame directly
-      import('../../engine/setup.js').then(({ createGame }) => {
-        const game = createGame(title, names)
-        store.set ? store.set({ game }) : null
-      })
-    }
+    useGameStore.getState().startCustomGame(title, names)
+    // Return to hub — game is now loaded, role picker will show
+    if (onGameStarted) onGameStarted()
+    else if (onBack) onBack()
   }
 
   // ── Corp editing helpers ──
