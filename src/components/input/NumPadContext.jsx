@@ -9,19 +9,27 @@ export function useNumPad() {
   return useContext(NumPadContext)
 }
 
-// Detect physical keyboard: true if a keydown with printable char arrives
-export function usePhysicalKeyboard() {
-  const [has, setHas] = useState(false)
-  useEffect(() => {
-    function onKey(e) {
-      // Real keyboard keys are not from virtual keyboard (which fires input events)
-      if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') {
-        setHas(true)
-        window.removeEventListener('keydown', onKey)
-      }
+// Detect physical keyboard: true once a keydown with a printable char arrives.
+// Module-level so the value survives component remounts and layout changes.
+let _keyboardDetected = false
+const _listeners = new Set()
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', function onKey(e) {
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') {
+      _keyboardDetected = true
+      window.removeEventListener('keydown', onKey)
+      for (const cb of _listeners) cb(true)
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+  })
+}
+
+export function usePhysicalKeyboard() {
+  const [has, setHas] = useState(_keyboardDetected)
+  useEffect(() => {
+    if (_keyboardDetected) { setHas(true); return }
+    _listeners.add(setHas)
+    return () => _listeners.delete(setHas)
   }, [])
   return { hasPhysicalKeyboard: has }
 }

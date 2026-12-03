@@ -204,7 +204,7 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres 
                   className="text-sm bg-blue-900 text-blue-300 px-3 py-2.5 rounded-lg min-h-[48px]">{fmt(v)}</button>
               ))}
               <button onClick={() => dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: 0 })}
-                className="text-sm bg-red-800 text-white px-3 py-2.5 rounded-lg min-h-[48px]">$0</button>
+                className="text-sm bg-red-800 text-white px-3 py-2.5 rounded-lg min-h-[48px]">{fmt(0)}</button>
             </div>
             {rev > 0 && (
               <div className="flex gap-2 mt-2">

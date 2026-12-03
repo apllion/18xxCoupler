@@ -98,13 +98,13 @@ function PlayerShellInner() {
   }
 
   return (
-    <div className="min-h-screen bg-broker-bg text-white flex flex-col">
+    <div className={`bg-broker-bg text-white flex flex-col ${twoPanel ? 'h-screen' : 'min-h-screen'}`}>
       <TopBar game={game} fmt={fmt} rt={rt} isSR={isSR} isOR={isOR} me={me}
         onChangePlayer={() => setPlayerId(null)} />
 
       {twoPanel ? (
-        /* Landscape + keyboard: two-panel layout */
-        <div className="flex-1 flex overflow-hidden">
+        /* Landscape + keyboard: two-panel layout — fixed height, panels scroll independently */
+        <div className="flex-1 flex min-h-0">
           {/* Left panel: compact holdings */}
           <div className="w-[40%] border-r border-broker-border overflow-y-auto p-3">
             <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
