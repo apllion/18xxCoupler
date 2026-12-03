@@ -282,7 +282,7 @@ export default function CustomWizard({ onBack, onGameStarted }) {
                   <div key={n} className="flex items-center gap-2">
                     <span className="text-xs text-broker-text-muted w-6">{n}p</span>
                     <input type="number" value={startingCash[n] || ''} onChange={e => setStartingCash(prev => ({ ...prev, [n]: parseInt(e.target.value) || 0 }))}
-                      className="flex-1 bg-broker-surface border border-broker-border rounded px-2 py-1.5 text-white text-sm min-h-[36px]" />
+                      className="flex-1 min-w-0 bg-broker-surface border border-broker-border rounded px-2 py-1.5 text-white text-sm min-h-[36px]" />
                   </div>
                 ))}
               </div>
@@ -357,10 +357,13 @@ export default function CustomWizard({ onBack, onGameStarted }) {
                     className="w-14 bg-broker-bg border border-broker-border rounded px-1.5 py-1 text-white text-xs text-center" />
                   <input type="text" value={c.name} onChange={e => updateCorp(i, 'name', e.target.value)}
                     className="flex-1 bg-broker-bg border border-broker-border rounded px-2 py-1 text-white text-xs min-w-0" />
-                  <select value={c.color} onChange={e => updateCorp(i, 'color', e.target.value)}
-                    className="bg-broker-bg border border-broker-border rounded px-1 py-1 text-white text-xs">
-                    {CORP_COLORS.map(col => <option key={col} value={col} style={{ backgroundColor: col }}>●</option>)}
-                  </select>
+                  <div className="flex gap-0.5 flex-wrap max-w-[100px]">
+                    {CORP_COLORS.slice(0, 10).map(col => (
+                      <button key={col} onClick={() => updateCorp(i, 'color', col)}
+                        className={`w-4 h-4 rounded-full ${c.color === col ? 'ring-2 ring-white' : ''}`}
+                        style={{ backgroundColor: col }} />
+                    ))}
+                  </div>
                   {corps.length > 1 && (
                     <button onClick={() => removeCorp(i)} className="text-red-400 hover:text-red-300 text-xs px-1">×</button>
                   )}
@@ -394,10 +397,13 @@ export default function CustomWizard({ onBack, onGameStarted }) {
                 <div className="text-broker-text-muted">Title</div><div>{titleName || 'Custom Game'}</div>
                 <div className="text-broker-text-muted">Family</div><div>{family?.label}</div>
                 <div className="text-broker-text-muted">Players</div><div>{minPlayers}–{maxPlayers}</div>
-                <div className="text-broker-text-muted">Bank</div><div>{currency}{bankCash}</div>
+                <div className="text-broker-text-muted">Currency</div><div>{currency}</div>
+                <div className="text-broker-text-muted">Bank</div><div>{currency}{bankCash.toLocaleString()}</div>
+                <div className="text-broker-text-muted">Starting cash</div><div>{Object.entries(startingCash).filter(([k]) => k >= minPlayers && k <= maxPlayers).map(([k, v]) => `${k}p: ${currency}${v}`).join(', ')}</div>
+                <div className="text-broker-text-muted">Cert limit</div><div>{certLimit}</div>
                 <div className="text-broker-text-muted">Float</div><div>{floatPercent}%</div>
-                <div className="text-broker-text-muted">Cap</div><div>{capitalization}</div>
-                <div className="text-broker-text-muted">Corps</div><div>{corps.length} ({shareStructure})</div>
+                <div className="text-broker-text-muted">Cap</div><div>{capitalization === 'full' ? 'Full' : 'Incremental'}</div>
+                <div className="text-broker-text-muted">Corps</div><div>{corps.length} ({SHARE_STRUCTURES.find(s => s.id === shareStructure)?.label || shareStructure})</div>
                 <div className="text-broker-text-muted">Market</div><div>{marketPresets[marketPresetId]?.label}</div>
                 <div className="text-broker-text-muted">Trains</div><div>{trainPresets[trainPresetId]?.label}</div>
               </div>

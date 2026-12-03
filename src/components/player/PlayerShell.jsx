@@ -144,7 +144,7 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
       </button>
       <span className="text-sm font-bold">{game.title.title}</span>
       {game.title.tier <= 1 && (
-        <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math</span>
+        <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>
       )}
       {rt && (
         <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${

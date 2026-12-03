@@ -30,7 +30,7 @@ export default function KibitzerShell() {
         <div className="flex items-center gap-2 min-w-0">
           <span className="font-bold text-sm truncate">{game.title.title}</span>
           {game.title.tier <= 1 && (
-            <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math</span>
+            <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>
           )}
           <span className="text-[10px] bg-broker-gold/20 text-broker-gold px-1.5 py-0.5 rounded font-mono">
             {phaseName}
