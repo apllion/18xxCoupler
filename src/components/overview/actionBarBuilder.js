@@ -6,8 +6,8 @@ import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 // Action definitions with context rules
 const ACTIONS = [
   // Share actions — SR context
-  { id: 'priority', label: 'Priority', round: 'sr', always: true },
-  { id: 'buy', label: 'Buy', key: 'b', round: 'sr', always: true },
+  { id: 'priority', label: 'Priority', round: 'sr' },
+  { id: 'buy', label: 'Buy', key: 'b', round: 'sr' },
   { id: 'sell', label: 'Sell', key: 's', round: 'sr',
     gate: (g, rt, player, corp) => player && corp && player.shares.some(s => s.corpSym === corp.sym && !s.isPresident) },
   { id: 'par', label: 'Par', key: 'n', round: 'sr', gate: (g) => g.corporations.some(c => !c.ipoed && !c.floated) },
@@ -44,9 +44,9 @@ const ACTIONS = [
   },
 
   // Corp OR actions
-  { id: 'revenue', label: 'Revenue', key: 'r', round: 'or', always: true },
-  { id: 'train', label: 'Train', key: 't', round: 'or', always: true },
-  { id: 'token', label: 'Token', key: 'k', round: 'or', always: true,
+  { id: 'revenue', label: 'Revenue', key: 'r', round: 'or' },
+  { id: 'train', label: 'Train', key: 't', round: 'or' },
+  { id: 'token', label: 'Token', key: 'k', round: 'or',
     gate: (g, rt, player, corp) => corp?.floated && corp?.tokensPlaced < corp?.tokens?.length
   },
   { id: 'issue', label: 'Issue', key: 'i', round: 'or',
@@ -97,8 +97,8 @@ const ACTIONS = [
   { id: 'merge', label: 'Merge', round: 'any', gate: (g) => !!g.title.merger },
 
   // Round management — always
-  { id: 'collect', label: 'Collect', key: 'c', round: 'any', always: true, category: 'round' },
-  { id: 'soldout', label: 'Sold-out', round: 'any', always: true, category: 'round' },
+  { id: 'collect', label: 'Collect', key: 'c', round: 'or', category: 'round' },
+  { id: 'soldout', label: 'Sold-out', round: 'or', category: 'round' },
   // Undo is in the title bar, not the action bar
   // Replay is in Settings, not the action bar
 ]
