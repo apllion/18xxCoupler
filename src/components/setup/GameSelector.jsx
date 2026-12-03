@@ -98,15 +98,17 @@ export default function GameSelector() {
                 {game.players.map(p => p.name).join(', ')} · {game.actionLog?.length || 0} actions
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <HubButton onClick={() => setView('titles')} icon={<NewGameIcon />} label="New Game" sub="Pick a title" />
-                <HubButton onClick={() => setView('depot')} icon={<DepotIcon />} label="Load Game" sub="Depot & import" />
-              </div>
-              <button onClick={() => setView('custom')}
-                className="w-full mt-2 bg-broker-surface hover:bg-broker-surface-hover border border-broker-gold/30 rounded-xl p-2.5 text-left transition-colors">
-                <div className="text-xs text-broker-gold font-medium">Custom Game</div>
-                <div className="text-[10px] text-broker-text-muted">Build your own title — any 18xx, play tonight</div>
-              </button>
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <HubButton onClick={() => setView('titles')} icon={<NewGameIcon />} label="New Game" sub="Pick a title" />
+                  <HubButton onClick={() => setView('depot')} icon={<DepotIcon />} label="Load Game" sub="Depot & import" />
+                </div>
+                <button onClick={() => setView('custom')}
+                  className="w-full mt-2 bg-broker-surface hover:bg-broker-surface-hover border border-broker-gold/30 rounded-xl p-2.5 text-left transition-colors">
+                  <div className="text-xs text-broker-gold font-medium">Custom Game</div>
+                  <div className="text-[10px] text-broker-text-muted">Build your own title — any 18xx, play tonight</div>
+                </button>
+              </>
             )}
           </StepCard>
 
