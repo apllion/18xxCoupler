@@ -23,10 +23,21 @@ export const useGameStore = create(
       saveGame(game)
     },
 
+    // Start a custom game (title config built at runtime, not from library)
+    startCustomGame: (titleConfig, playerNames) => {
+      const game = createGame(titleConfig, playerNames)
+      const saveKey = `${titleConfig.titleId}_${game.createdAt}`
+      set({ game, saveKey })
+      saveGame(game)
+    },
+
     // Load an existing game by rebuilding from action log
     loadGame: (savedGame) => {
       const titleId = savedGame.titleId || savedGame.title?.titleId
-      const title = getTitle(titleId)
+      // Custom games have the full title config saved; library titles use getTitle
+      let title
+      try { title = getTitle(titleId) } catch { title = savedGame.title }
+      if (!title) return
       const playerNames = savedGame.playerNames || savedGame.players?.map((p) => p.name)
       const userVariant = savedGame.userVariant || savedGame.title?.activeVariant?.id || null
       const freshGame = createGame(title, playerNames, userVariant)

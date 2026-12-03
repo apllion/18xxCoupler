@@ -7,6 +7,7 @@ import { useSyncContext } from '../../hooks/SyncContext.jsx'
 import { loadAllGames, deleteGame, importGame, exportGame } from '../../utils/persistence.js'
 import { useThemeStore, themes } from '../../store/themeStore.js'
 import { IconBack, IconClose } from '../shared/Icons.jsx'
+import CustomWizard from './CustomWizard.jsx'
 
 export default function GameSelector() {
   const navigate = useNavigate()
@@ -101,6 +102,11 @@ export default function GameSelector() {
                 <HubButton onClick={() => setView('titles')} icon={<NewGameIcon />} label="New Game" sub="Pick a title" />
                 <HubButton onClick={() => setView('depot')} icon={<DepotIcon />} label="Load Game" sub="Depot & import" />
               </div>
+              <button onClick={() => setView('custom')}
+                className="w-full mt-2 bg-broker-surface hover:bg-broker-surface-hover border border-broker-gold/30 rounded-xl p-2.5 text-left transition-colors">
+                <div className="text-xs text-broker-gold font-medium">Custom Game</div>
+                <div className="text-[10px] text-broker-text-muted">Build your own title — any 18xx, play tonight</div>
+              </button>
             )}
           </StepCard>
 
@@ -128,6 +134,11 @@ export default function GameSelector() {
     return <CreateView sync={sync} titles={titles} navigate={navigate}
       onBack={() => setView('hub')} showLegend={showLegend} setShowLegend={setShowLegend}
       showInfo={showInfo} setShowInfo={setShowInfo} />
+  }
+
+  // ===== CUSTOM WIZARD =====
+  if (view === 'custom') {
+    return <CustomWizard onBack={() => setView('hub')} />
   }
 
   // ===== TITLES VIEW =====
