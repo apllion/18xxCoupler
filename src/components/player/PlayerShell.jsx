@@ -13,6 +13,7 @@ import CorpBadge from '../shared/CorpBadge.jsx'
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
 import MarketTab from './MarketTab.jsx'
 import ChartersTab from './ChartersTab.jsx'
+import TrainsTab from './TrainsTab.jsx'
 
 export default function PlayerShell() {
   return (
@@ -28,7 +29,7 @@ function PlayerShellInner() {
   const [playerId, setPlayerId] = useState(storedPlayerId)
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
   const [isLandscape, setIsLandscape] = useState(false)
-  const [tab, setTab] = useState('market') // 'market' | 'charters'
+  const [tab, setTab] = useState('market') // 'market' | 'charters' | 'trains'
 
   // Orientation detection
   useEffect(() => {
@@ -92,7 +93,9 @@ function PlayerShellInner() {
   // Tab content
   const tabContent = tab === 'market'
     ? <MarketTab {...data} />
-    : <ChartersTab {...data} />
+    : tab === 'charters'
+    ? <ChartersTab {...data} />
+    : <TrainsTab {...data} />
 
   // Tabs bar
   const tabsBar = (
@@ -105,6 +108,10 @@ function PlayerShellInner() {
         className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
           tab === 'charters' ? 'border-amber-400 text-amber-300' : 'border-transparent text-broker-text-muted hover:text-white'
         }`}>Charters</button>
+      <button onClick={() => setTab('trains')}
+        className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
+          tab === 'trains' ? 'border-red-400 text-red-300' : 'border-transparent text-broker-text-muted hover:text-white'
+        }`}>Trains</button>
     </div>
   )
 
