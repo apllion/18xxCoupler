@@ -558,7 +558,7 @@ function WrenchLegend({ title, onClose }) {
         <div className="flex items-center gap-2 mb-2">
           <span className="text-sm text-broker-text font-bold">{title.title}</span>
           {title.tier <= 1 && (
-            <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>
+            <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Open</span>
           )}
           {title.tier >= 2 && (
             <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Assisted</span>
@@ -612,7 +612,7 @@ function TitleInfoPopup({ title, onClose }) {
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2 mb-1">
           <span className="text-sm text-white font-bold">{t.title}</span>
-          {t.tier <= 1 && <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>}
+          {t.tier <= 1 && <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Open</span>}
           {t.tier >= 2 && <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Assisted</span>}
         </div>
         <div className="text-xs text-broker-text-muted mb-3">{t.subtitle}</div>

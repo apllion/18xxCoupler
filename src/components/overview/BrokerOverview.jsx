@@ -53,7 +53,7 @@ export default function BrokerOverview() {
       }`}>
         <span className="font-bold text-base text-white">{game.title.title}</span>
         {game.title.tier <= 1 && (
-          <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>
+          <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Open</span>
         )}
         {(() => {
           const counts = {}

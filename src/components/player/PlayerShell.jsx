@@ -32,6 +32,7 @@ function PlayerShellInner() {
   const [isLandscape, setIsLandscape] = useState(false)
   const [cardIdx, setCardIdx] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
+  const [hiddenCards, setHiddenCards] = useState(new Set())
 
   useEffect(() => {
     const mq = window.matchMedia('(orientation: landscape)')
@@ -107,21 +108,40 @@ function PlayerShellInner() {
     return list
   }, [roundType, corpOrder.join(','), corps.length])
 
-  // Clamp card index
-  // Arrow key navigation between cards
-  const cardsLen = cards.length
+  // Auto-unhide corps where presidency changed to me
+  const myPresCorps = useMemo(() =>
+    new Set(me?.shares.filter(s => s.isPresident).map(s => s.corpSym) || []),
+    [me?.shares]
+  )
+  useEffect(() => {
+    if (myPresCorps.size === 0) return
+    setHiddenCards(prev => {
+      const toUnhide = [...myPresCorps].map(sym => `corp-${sym}`).filter(id => prev.has(id))
+      if (toUnhide.length === 0) return prev
+      const next = new Set(prev)
+      for (const id of toUnhide) next.delete(id)
+      return next
+    })
+  }, [myPresCorps])
+
+  // Filter visible cards
+  const visibleCards = cards.filter(c => !hiddenCards.has(c.id))
+  const hiddenCount = cards.length - visibleCards.length
+
+  // Arrow key navigation between visible cards
+  const visLen = visibleCards.length
   useEffect(() => {
     function onKey(e) {
       if (e.target.tagName === 'INPUT') return
       if (e.key === 'ArrowLeft') setCardIdx(i => Math.max(0, i - 1))
-      else if (e.key === 'ArrowRight') setCardIdx(i => Math.min(cardsLen - 1, i + 1))
+      else if (e.key === 'ArrowRight') setCardIdx(i => Math.min(visLen - 1, i + 1))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [cardsLen])
+  }, [visLen])
 
-  const safeIdx = Math.min(cardIdx, cards.length - 1)
-  const activeCard = cards[safeIdx]
+  const safeIdx = Math.min(cardIdx, visibleCards.length - 1)
+  const activeCard = visibleCards[safeIdx]
 
   // Swipe handling
   function onTouchStart(e) { setTouchStart(e.touches[0].clientX) }
@@ -129,7 +149,7 @@ function PlayerShellInner() {
     if (touchStart === null) return
     const diff = e.changedTouches[0].clientX - touchStart
     if (diff > 60 && safeIdx > 0) setCardIdx(safeIdx - 1)
-    else if (diff < -60 && safeIdx < cards.length - 1) setCardIdx(safeIdx + 1)
+    else if (diff < -60 && safeIdx < visibleCards.length - 1) setCardIdx(safeIdx + 1)
     setTouchStart(null)
   }
 
@@ -164,27 +184,54 @@ function PlayerShellInner() {
     modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = roundType || 'Setup'
   }
 
+  // Hide/show helpers
+  function hideCard(cardId) {
+    setHiddenCards(prev => new Set(prev).add(cardId))
+    // If we're hiding the active card, move to previous
+    if (visibleCards[safeIdx]?.id === cardId) {
+      setCardIdx(i => Math.max(0, i - 1))
+    }
+  }
+  function showAllCards() {
+    setHiddenCards(new Set())
+  }
+
   // Navigation dots
   const dots = (
     <div className="flex items-center justify-center gap-1 py-2 flex-shrink-0 flex-wrap">
-      {cards.map((card, i) => {
+      {visibleCards.map((card, i) => {
         const active = i === safeIdx
         const label = card.type === 'market' ? 'Mkt' : card.type === 'pregame' ? 'Pre' : card.label
+        const canHide = card.type === 'corp' // only corp cards can be hidden
         return (
-          <button key={card.id} onClick={() => setCardIdx(i)}
-            className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-all ${
-              active ? 'ring-2 ring-white scale-105' : 'opacity-50'
-            }`}
-            style={{
-              backgroundColor: card.color,
-              color: card.textColor || '#fff',
-              minWidth: 28,
-            }}
-            title={card.label}>
-            {label}
-          </button>
+          <span key={card.id} className="relative inline-flex">
+            <button onClick={() => setCardIdx(i)}
+              className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-all ${
+                active ? 'ring-2 ring-white scale-105' : 'opacity-50'
+              }`}
+              style={{
+                backgroundColor: card.color,
+                color: card.textColor || '#fff',
+                minWidth: 28,
+              }}
+              title={card.label}>
+              {label}
+            </button>
+            {canHide && active && (
+              <button onClick={(e) => { e.stopPropagation(); hideCard(card.id) }}
+                className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-broker-bg border border-broker-border text-broker-text-muted text-[8px] flex items-center justify-center hover:text-red-400 hover:border-red-400"
+                title="Hide">×</button>
+            )}
+          </span>
         )
       })}
+      {hiddenCount > 0 && (
+        <button onClick={showAllCards}
+          className="rounded-full px-2 py-0.5 text-[9px] font-bold bg-broker-surface text-broker-text-muted hover:text-white transition-colors"
+          title="Show all cards">
+          +{hiddenCount}
+        </button>
+      )}
     </div>
   )
 
@@ -240,7 +287,7 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
       </button>
       <span className="text-sm font-bold">{game.title.title}</span>
       {game.title.tier <= 1 && (
-        <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Math Mode</span>
+        <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Open</span>
       )}
       {rt && (
         <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
