@@ -8,6 +8,7 @@ import { regularSharePercent } from '../../engine/corporation.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
 import { ipoHasCerts, marketHasCerts, ipoPercent, marketPercent } from '../../engine/certificate.js'
+import { playerNetWorth } from '../../engine/rules/netWorth.js'
 
 // Find last revenue action for a corp
 function lastRun(actionLog, corpSym) {
@@ -74,13 +75,38 @@ export default function SRView({ game, fmt, me, myPlayerId, corps, dispatch }) {
 
   return (
     <div className="space-y-2">
-      {/* Cash bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl font-bold text-broker-cash">{fmt(me.cash)}</span>
-          <span className="text-xs text-broker-text-muted">Shares {fmt(totalShareValue)}</span>
+      {/* Player standings */}
+      <div className="space-y-1.5">
+        {game.players.map(p => {
+          const isMe = p.id === me.id
+          const nw = playerNetWorth(game, p.id)
+          const pCash = p.cash
+          const pShares = corps.reduce((s, c) => {
+            const pct = p.shares.filter(sh => sh.corpSym === c.sym && !sh.isShort).reduce((s2, x) => s2 + x.percent, 0)
+            return s + (pct > 0 ? (c.price || 0) * (pct / shareSize) : 0)
+          }, 0)
+          const pCorps = p.shares.filter(s => s.isPresident).map(s => s.corpSym)
+          return (
+            <div key={p.id} className={`flex items-center gap-2 px-2 py-1.5 rounded-lg ${isMe ? 'bg-broker-surface ring-1 ring-broker-accent/30' : 'bg-broker-surface/30'}`}>
+              <span className={`text-sm font-medium w-20 truncate ${isMe ? 'text-white' : 'text-broker-text-muted'}`}>{p.name}</span>
+              <span className="text-sm font-bold text-broker-cash w-14 text-right">{fmt(pCash)}</span>
+              <span className="text-xs text-broker-text-muted w-14 text-right">{fmt(pShares)}</span>
+              <span className="text-xs font-bold text-white w-16 text-right">{fmt(nw)}</span>
+              <div className="flex gap-0.5 flex-1 min-w-0">
+                {pCorps.map(sym => {
+                  const c = corps.find(x => x.sym === sym)
+                  return c ? <CorpBadge key={sym} sym={c.sym} color={c.color} textColor={c.textColor} /> : null
+                })}
+              </div>
+            </div>
+          )
+        })}
+        <div className="flex gap-4 text-[10px] text-broker-text-muted px-2">
+          <span className="w-20" />
+          <span className="w-14 text-right">Cash</span>
+          <span className="w-14 text-right">Shares</span>
+          <span className="w-16 text-right">Net</span>
         </div>
-        {debt > 0 && <span className="text-xs text-red-300">Debt {fmt(debt)}</span>}
       </div>
 
       {/* Buy source chooser (shown when corp has both IPO and market) */}

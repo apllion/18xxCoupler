@@ -531,8 +531,82 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres 
           </div>
         </div>
       ) : (
-        /* Non-president: view only */
-        <div className="text-xs text-broker-text-muted text-center py-2">Not president — view only</div>
+        /* Non-president: show useful corp info */
+        <NonPresidentView game={game} fmt={fmt} corp={corp} corps={corps} />
+      )}
+    </div>
+  )
+}
+
+function NonPresidentView({ game, fmt, corp, corps }) {
+  const pres = game.players.find(p => p.shares.some(s => s.corpSym === corp.sym && s.isPresident))
+  const trainLimit = game.phases?.[game.phaseIndex || 0]?.trainLimit ?? game.title.phases?.[0]?.trainLimit ?? 4
+  const recent = recentRevenues(game.actionLog, corp.sym, 5)
+  const shareSize = game.title.shares?.[1] ?? 10
+
+  // Shareholders
+  const holders = game.players
+    .map(p => ({ name: p.name, pct: p.shares.filter(s => s.corpSym === corp.sym).reduce((s, x) => s + x.percent, 0), isPres: p.shares.some(s => s.corpSym === corp.sym && s.isPresident) }))
+    .filter(h => h.pct > 0)
+    .sort((a, b) => b.pct - a.pct)
+
+  return (
+    <div className="space-y-3 text-sm">
+      {/* President + treasury */}
+      <div className="bg-broker-surface rounded-lg p-2.5 space-y-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-xs text-broker-text-muted">President </span>
+            <span className="text-white font-medium">{pres?.name || '?'}</span>
+            {pres && <span className="text-xs text-broker-text-muted ml-2">{fmt(pres.cash)} cash</span>}
+          </div>
+          <div className="text-right">
+            <span className="text-xs text-broker-text-muted">Treasury </span>
+            <span className="text-broker-cash font-bold">{fmt(corp.cash)}</span>
+          </div>
+        </div>
+
+        {/* Trains */}
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-xs text-broker-text-muted">Trains </span>
+            <span className="text-white">{corp.trains.length > 0 ? corp.trains.map(t => t.name).join(', ') : 'none'}</span>
+            <span className="text-xs text-broker-text-muted ml-1">({corp.trains.length}/{trainLimit})</span>
+          </div>
+          <div>
+            <span className="text-xs text-broker-text-muted">Tokens </span>
+            <span className="text-white">{corp.tokensPlaced}/{corp.tokens.length}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Shareholders */}
+      {holders.length > 0 && (
+        <div>
+          <div className="text-xs text-broker-text-muted mb-1">Shareholders</div>
+          <div className="flex gap-2 flex-wrap">
+            {holders.map(h => (
+              <span key={h.name} className="text-xs bg-broker-surface px-2 py-1 rounded">
+                <span className={h.isPres ? 'text-broker-gold' : 'text-white'}>{h.name}</span>
+                <span className="text-broker-text-muted ml-1">{h.pct}%</span>
+              </span>
+            ))}
+            {ipoPercent(corp) > 0 && <span className="text-xs text-broker-text-muted">IPO {ipoPercent(corp)}%</span>}
+            {marketPercent(corp) > 0 && <span className="text-xs text-amber-400">Pool {marketPercent(corp)}%</span>}
+          </div>
+        </div>
+      )}
+
+      {/* Revenue history */}
+      {recent.length > 0 && (
+        <div>
+          <div className="text-xs text-broker-text-muted mb-1">Recent Revenue</div>
+          <div className="flex gap-2">
+            {recent.map((v, i) => (
+              <span key={i} className="text-xs bg-broker-surface px-2 py-1 rounded text-broker-cash">{fmt(v)}</span>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   )
