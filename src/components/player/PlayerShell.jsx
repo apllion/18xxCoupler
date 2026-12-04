@@ -108,21 +108,27 @@ function PlayerShellInner() {
     return list
   }, [roundType, corpOrder.join(','), corps.length])
 
-  // Auto-unhide corps where presidency changed to me
-  const myPresCorps = useMemo(() =>
-    new Set(me?.shares.filter(s => s.isPresident).map(s => s.corpSym) || []),
-    [me?.shares]
-  )
+  // Determine which corp cards have actions for this player
+  const cardHasActions = useMemo(() => {
+    const set = new Set()
+    for (const card of cards) {
+      if (card.type !== 'corp') continue
+      const isMyPres = me?.shares.some(s => s.corpSym === card.sym && s.isPresident)
+      if (isOR && isMyPres) set.add(card.id)
+    }
+    return set
+  }, [cards, me?.shares, isOR])
+
+  // Auto-unhide cards that now have actions
   useEffect(() => {
-    if (myPresCorps.size === 0) return
     setHiddenCards(prev => {
-      const toUnhide = [...myPresCorps].map(sym => `corp-${sym}`).filter(id => prev.has(id))
+      const toUnhide = [...cardHasActions].filter(id => prev.has(id))
       if (toUnhide.length === 0) return prev
       const next = new Set(prev)
       for (const id of toUnhide) next.delete(id)
       return next
     })
-  }, [myPresCorps])
+  }, [cardHasActions])
 
   // Filter visible cards
   const visibleCards = cards.filter(c => !hiddenCards.has(c.id))
@@ -202,7 +208,7 @@ function PlayerShellInner() {
       {visibleCards.map((card, i) => {
         const active = i === safeIdx
         const label = card.type === 'market' ? 'Mkt' : card.type === 'pregame' ? 'Pre' : card.label
-        const canHide = card.type === 'corp' // only corp cards can be hidden
+        const canHide = card.type === 'corp' && !cardHasActions.has(card.id)
         return (
           <span key={card.id} className="relative inline-flex">
             <button onClick={() => setCardIdx(i)}
