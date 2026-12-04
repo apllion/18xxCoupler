@@ -84,7 +84,7 @@ function PlayerShellInner() {
   const queueHasCorps = isOR && game.turnQueue?.length > 0 && game.turnQueue.some(sym => corpSyms.has(sym))
   const corpOrder = queueHasCorps
     ? game.turnQueue.filter(sym => corpSyms.has(sym))
-    : corps.filter(c => c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
+    : corps.filter(c => c.ipoed || c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
 
   const cards = useMemo(() => {
     const list = []
@@ -101,7 +101,7 @@ function PlayerShellInner() {
     // Corp cards: one per floated corp
     for (const sym of corpOrder) {
       const c = corps.find(x => x.sym === sym)
-      if (c) list.push({ id: `corp-${sym}`, label: sym, color: c.color, type: 'corp', sym })
+      if (c) list.push({ id: `corp-${sym}`, label: sym, color: c.color, textColor: c.textColor || '#fff', type: 'corp', sym })
     }
 
     return list
@@ -166,26 +166,25 @@ function PlayerShellInner() {
 
   // Navigation dots
   const dots = (
-    <div className="flex items-center justify-center gap-1 py-2 flex-shrink-0">
-      {cards.map((card, i) => (
-        <button key={card.id} onClick={() => setCardIdx(i)}
-          className={`rounded-full transition-all ${
-            i === safeIdx ? 'scale-110' : 'scale-90 opacity-50'
-          }`}
-          style={{
-            width: card.type === 'corp' ? 20 : 24,
-            height: card.type === 'corp' ? 20 : 16,
-            backgroundColor: card.color,
-            border: i === safeIdx ? '2px solid #fff' : '2px solid transparent',
-          }}
-          title={card.label}>
-          {card.type !== 'corp' && (
-            <span className="text-[8px] font-bold text-white leading-none">
-              {card.label === 'Market' ? 'Mkt' : card.label === 'Pregame' ? 'Pre' : card.label.slice(0, 3)}
-            </span>
-          )}
-        </button>
-      ))}
+    <div className="flex items-center justify-center gap-1 py-2 flex-shrink-0 flex-wrap">
+      {cards.map((card, i) => {
+        const active = i === safeIdx
+        const label = card.type === 'market' ? 'Mkt' : card.type === 'pregame' ? 'Pre' : card.label
+        return (
+          <button key={card.id} onClick={() => setCardIdx(i)}
+            className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-all ${
+              active ? 'ring-2 ring-white scale-105' : 'opacity-50'
+            }`}
+            style={{
+              backgroundColor: card.color,
+              color: card.textColor || '#fff',
+              minWidth: 28,
+            }}
+            title={card.label}>
+            {label}
+          </button>
+        )
+      })}
     </div>
   )
 
