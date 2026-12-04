@@ -108,6 +108,18 @@ function PlayerShellInner() {
   }, [roundType, corpOrder.join(','), corps.length])
 
   // Clamp card index
+  // Arrow key navigation between cards
+  const cardsLen = cards.length
+  useEffect(() => {
+    function onKey(e) {
+      if (e.target.tagName === 'INPUT') return
+      if (e.key === 'ArrowLeft') setCardIdx(i => Math.max(0, i - 1))
+      else if (e.key === 'ArrowRight') setCardIdx(i => Math.min(cardsLen - 1, i + 1))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [cardsLen])
+
   const safeIdx = Math.min(cardIdx, cards.length - 1)
   const activeCard = cards[safeIdx]
 
