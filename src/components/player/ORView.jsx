@@ -12,6 +12,7 @@ import { useNumPad, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
 import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
 // Last revenue values for a corp from action log
+// Recent unique revenue values (for quick-select buttons — deduped)
 function recentRevenues(actionLog, corpSym, max = 3) {
   const seen = new Set()
   const values = []
@@ -22,6 +23,19 @@ function recentRevenues(actionLog, corpSym, max = 3) {
         seen.add(a.totalRevenue)
         values.push(a.totalRevenue)
       }
+      if (values.length >= max) break
+    }
+  }
+  return values
+}
+
+// Recent revenue history (for non-president display — includes duplicates)
+function revenueHistory(actionLog, corpSym, max = 5) {
+  const values = []
+  for (let i = (actionLog || []).length - 1; i >= 0; i--) {
+    const a = actionLog[i].action
+    if ((a.type === 'PAY_DIVIDEND' || a.type === 'WITHHOLD_DIVIDEND' || a.type === 'HALF_DIVIDEND') && a.corpSym === corpSym) {
+      values.push({ revenue: a.totalRevenue, type: a.type === 'WITHHOLD_DIVIDEND' ? 'W' : a.type === 'HALF_DIVIDEND' ? 'H' : 'P' })
       if (values.length >= max) break
     }
   }
@@ -541,7 +555,7 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres 
 function NonPresidentView({ game, fmt, corp, corps }) {
   const pres = game.players.find(p => p.shares.some(s => s.corpSym === corp.sym && s.isPresident))
   const trainLimit = game.phases?.[game.phaseIndex || 0]?.trainLimit ?? game.title.phases?.[0]?.trainLimit ?? 4
-  const recent = recentRevenues(game.actionLog, corp.sym, 5)
+  const history = revenueHistory(game.actionLog, corp.sym, 5)
   const shareSize = game.title.shares?.[1] ?? 10
 
   // Shareholders
@@ -598,12 +612,14 @@ function NonPresidentView({ game, fmt, corp, corps }) {
       )}
 
       {/* Revenue history */}
-      {recent.length > 0 && (
+      {history.length > 0 && (
         <div>
           <div className="text-xs text-broker-text-muted mb-1">Recent Revenue</div>
           <div className="flex gap-2">
-            {recent.map((v, i) => (
-              <span key={i} className="text-xs bg-broker-surface px-2 py-1 rounded text-broker-cash">{fmt(v)}</span>
+            {history.map((h, i) => (
+              <span key={i} className={`text-xs bg-broker-surface px-2 py-1 rounded ${h.type === 'W' ? 'text-red-400' : 'text-broker-cash'}`}>
+                {fmt(h.revenue)}{h.type !== 'P' ? ` (${h.type})` : ''}
+              </span>
             ))}
           </div>
         </div>

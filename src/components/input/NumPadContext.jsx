@@ -90,18 +90,14 @@ export function NumPadProvider({ children }) {
   }, [value])
 
   const backspace = useCallback(() => {
-    setValue(v => {
-      if (v.length > 0) return v.slice(0, -1)
-      // If value is empty and we have parts, pop the last part back
-      setParts(prev => {
-        if (prev.length === 0) return prev
-        const last = prev[prev.length - 1]
-        setValue(String(last))
-        return prev.slice(0, -1)
-      })
-      return ''
-    })
-  }, [])
+    if (value.length > 0) {
+      setValue(value.slice(0, -1))
+    } else if (parts.length > 0) {
+      // Pop last part back as editable value
+      setValue(String(parts[parts.length - 1]))
+      setParts(parts.slice(0, -1))
+    }
+  }, [value, parts])
 
   const clear = useCallback(() => {
     setValue('')
@@ -119,7 +115,7 @@ export function NumPadProvider({ children }) {
             {/* Expression line (shows parts when calculating) */}
             {parts.length > 0 && (
               <div className="text-xs text-broker-text-muted text-center mb-0.5">
-                {parts.join(' + ')}{value ? ` + ${value}` : ''} =
+                {parts.join(' + ')}{value ? ` + ${value} =` : ' +'}
               </div>
             )}
             <div className="text-3xl font-bold text-center text-white mb-4 min-h-[2.5rem]">
