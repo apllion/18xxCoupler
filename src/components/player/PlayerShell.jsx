@@ -45,53 +45,30 @@ function PlayerShellInner() {
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  if (!baseData.game) return null
+  const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData || {}
+  const me = game?.players?.find(p => p.id === playerId) || null
+  const data = { game, fmt, me, myPlayerId: playerId, corps: corps || [], dispatch, isSR, isOR }
 
-  const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData
-  const me = game.players.find(p => p.id === playerId) || null
-  const data = { game, fmt, me, myPlayerId: playerId, corps, dispatch, isSR, isOR }
-
-  // Player selector
-  if (!me) {
-    return (
-      <div className="min-h-screen bg-broker-bg text-white flex flex-col">
-        <TopBar game={game} fmt={fmt} rt={rt} isSR={isSR} isOR={isOR} me={null} />
-        <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-4">
-          <div className="text-lg font-medium text-broker-text-muted">Select your player</div>
-          <div className="space-y-2 w-full max-w-sm">
-            {game.players.map(p => (
-              <button key={p.id} onClick={() => setPlayerId(p.id)}
-                className="w-full bg-broker-surface hover:bg-broker-surface-hover rounded-lg px-4 py-4 text-left flex items-center justify-between min-h-[44px]">
-                <span className="font-medium">{p.name}</span>
-                <span className="text-broker-cash font-bold">{fmt(p.cash)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Build card sequence ──
-  const shareSize = game.title.shares?.[1] ?? 10
-  const holdings = corps.map(c => {
+  // ── Build card sequence (must run before any return — hooks below) ──
+  const shareSize = game?.title?.shares?.[1] ?? 10
+  const holdings = (me && corps) ? corps.map(c => {
     const pct = playerSharePercent(me, c.sym)
     if (pct === 0) return null
     const pres = isPresident(me, c.sym)
     return { sym: c.sym, corp: c, pct, pres }
-  }).filter(Boolean)
+  }).filter(Boolean) : []
 
   const roundType = rt?.roundType
 
   // Corp order: operating order first (floated, in OR), then unfloated, by price
-  const corpSyms = new Set(corps.map(c => c.sym))
-  const queueHasCorps = isOR && game.turnQueue?.length > 0 && game.turnQueue.some(sym => corpSyms.has(sym))
+  const corpSyms = new Set((corps || []).map(c => c.sym))
+  const queueHasCorps = isOR && game?.turnQueue?.length > 0 && game.turnQueue.some(sym => corpSyms.has(sym))
   const operatingCorps = queueHasCorps
     ? game.turnQueue.filter(sym => corpSyms.has(sym))
-    : corps.filter(c => c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
+    : (corps || []).filter(c => c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
   // Append parred-but-unfloated corps at the end (not in operating order but still have cards)
   const operatingSet = new Set(operatingCorps)
-  const unfloatedCorps = corps.filter(c => (c.ipoed || c.floated) && !operatingSet.has(c.sym)).map(c => c.sym)
+  const unfloatedCorps = (corps || []).filter(c => (c.ipoed || c.floated) && !operatingSet.has(c.sym)).map(c => c.sym)
   const corpOrder = [...operatingCorps, ...unfloatedCorps]
 
   const cards = useMemo(() => {
@@ -178,12 +155,36 @@ function PlayerShellInner() {
       case 'corp': {
         const corp = corps.find(c => c.sym === activeCard.sym)
         if (!corp) return null
-        const isMyPres = me.shares.some(s => s.corpSym === corp.sym && s.isPresident)
+        const isMyPres = me?.shares?.some(s => s.corpSym === corp.sym && s.isPresident)
         const showActions = isOR && isMyPres
         return <CorpCard {...data} corp={corp} isMyPres={isMyPres} showActions={showActions} />
       }
       default: return null
     }
+  }
+
+  // ── All hooks are above. Early returns safe from here ──
+  if (!game) return null
+
+  // Player selector
+  if (!me) {
+    return (
+      <div className="min-h-screen bg-broker-bg text-white flex flex-col">
+        <TopBar game={game} fmt={fmt} rt={rt} isSR={isSR} isOR={isOR} me={null} />
+        <div className="flex-1 flex flex-col items-center justify-center p-6 space-y-4">
+          <div className="text-lg font-medium text-broker-text-muted">Select your player</div>
+          <div className="space-y-2 w-full max-w-sm">
+            {game.players.map(p => (
+              <button key={p.id} onClick={() => setPlayerId(p.id)}
+                className="w-full bg-broker-surface hover:bg-broker-surface-hover rounded-lg px-4 py-4 text-left flex items-center justify-between min-h-[44px]">
+                <span className="font-medium">{p.name}</span>
+                <span className="text-broker-cash font-bold">{fmt(p.cash)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const twoPanel = isLandscape && hasPhysicalKeyboard
