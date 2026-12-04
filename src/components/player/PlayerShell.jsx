@@ -24,6 +24,9 @@ export default function PlayerShell() {
   )
 }
 
+// Module-level: persists across role switches and remounts
+let _hiddenCards = new Set()
+
 function PlayerShellInner() {
   const baseData = useGameData()
   const storedPlayerId = useRoleStore((s) => s.playerId)
@@ -32,7 +35,7 @@ function PlayerShellInner() {
   const [isLandscape, setIsLandscape] = useState(false)
   const [cardIdx, setCardIdx] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
-  const [hiddenCards, setHiddenCards] = useState(new Set())
+  const [hiddenCards, setHiddenCards] = useState(_hiddenCards)
 
   useEffect(() => {
     const mq = window.matchMedia('(orientation: landscape)')
@@ -80,12 +83,16 @@ function PlayerShellInner() {
 
   const roundType = rt?.roundType
 
-  // Corp order: operating order in OR, by price otherwise
+  // Corp order: operating order first (floated, in OR), then unfloated, by price
   const corpSyms = new Set(corps.map(c => c.sym))
   const queueHasCorps = isOR && game.turnQueue?.length > 0 && game.turnQueue.some(sym => corpSyms.has(sym))
-  const corpOrder = queueHasCorps
+  const operatingCorps = queueHasCorps
     ? game.turnQueue.filter(sym => corpSyms.has(sym))
-    : corps.filter(c => c.ipoed || c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
+    : corps.filter(c => c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
+  // Append parred-but-unfloated corps at the end (not in operating order but still have cards)
+  const operatingSet = new Set(operatingCorps)
+  const unfloatedCorps = corps.filter(c => (c.ipoed || c.floated) && !operatingSet.has(c.sym)).map(c => c.sym)
+  const corpOrder = [...operatingCorps, ...unfloatedCorps]
 
   const cards = useMemo(() => {
     const list = []
@@ -126,6 +133,7 @@ function PlayerShellInner() {
       if (toUnhide.length === 0) return prev
       const next = new Set(prev)
       for (const id of toUnhide) next.delete(id)
+      _hiddenCards = next
       return next
     })
   }, [cardHasActions])
@@ -192,13 +200,18 @@ function PlayerShellInner() {
 
   // Hide/show helpers
   function hideCard(cardId) {
-    setHiddenCards(prev => new Set(prev).add(cardId))
-    // If we're hiding the active card, move to previous
+    const next = new Set(hiddenCards).add(cardId)
+    _hiddenCards = next
+    setHiddenCards(next)
+    // Move to next card (or previous if at end)
     if (visibleCards[safeIdx]?.id === cardId) {
-      setCardIdx(i => Math.max(0, i - 1))
+      const nextVisible = visibleCards.filter(c => c.id !== cardId)
+      const newIdx = Math.min(safeIdx, nextVisible.length - 1)
+      setCardIdx(Math.max(0, newIdx))
     }
   }
   function showAllCards() {
+    _hiddenCards = new Set()
     setHiddenCards(new Set())
   }
 
@@ -225,7 +238,7 @@ function PlayerShellInner() {
             </button>
             {canHide && active && (
               <button onClick={(e) => { e.stopPropagation(); hideCard(card.id) }}
-                className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-broker-bg border border-broker-border text-broker-text-muted text-[8px] flex items-center justify-center hover:text-red-400 hover:border-red-400"
+                className="absolute -top-2 -right-2 w-3.5 h-3.5 rounded-full bg-red-900 text-red-300 text-[7px] leading-none flex items-center justify-center hover:bg-red-700"
                 title="Hide">×</button>
             )}
           </span>
