@@ -2,7 +2,7 @@
 // Always visible. Revenue/Train/Token actions only appear during OR + president.
 
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { nextAvailableTrains } from '../../engine/depot.js'
+import { nextAvailableTrains, remainingCount } from '../../engine/depot.js'
 import { corpPrice, parPrices } from '../../engine/stockMarket.js'
 import { regularSharePercent } from '../../engine/corporation.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
@@ -259,16 +259,43 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres,
           {/* ═══ BUY TRAIN ═══ */}
           <div>
             <div className="text-xs text-broker-text-muted mb-1">Buy Train</div>
+            {/* Buy button for current depot train */}
             <div className="flex gap-2 flex-wrap">
-              {(game.depot ? nextAvailableTrains(game.depot) : []).map(t => (
-                <button key={t.name}
-                  onClick={() => dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price })}
-                  disabled={corp.cash < t.price}
-                  className="text-sm bg-blue-800 hover:bg-blue-700 disabled:opacity-30 text-white px-3 py-2 rounded-lg min-h-[44px]">
-                  {t.name} {fmt(t.price)}
-                </button>
-              ))}
+              {(game.depot ? nextAvailableTrains(game.depot) : []).map(t => {
+                const remaining = game.depot ? remainingCount(game.depot, t.name) : '?'
+                return (
+                  <button key={t.name}
+                    onClick={() => dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price })}
+                    disabled={corp.cash < t.price}
+                    className="text-sm bg-blue-800 hover:bg-blue-700 disabled:opacity-30 text-white px-3 py-2 rounded-lg min-h-[44px]">
+                    <span className="font-bold">{t.name}</span> {fmt(t.price)}
+                    <span className="text-blue-300 text-xs ml-1">({remaining})</span>
+                  </button>
+                )
+              })}
             </div>
+            {/* Depot overview: current + upcoming types */}
+            {game.depot && (() => {
+              const trainDefs = game.title.trains || []
+              const current = game.depot.upcoming[0]
+              const seen = new Set()
+              if (current) seen.add(current.name)
+              const upcoming = trainDefs.filter(t => !seen.has(t.name) && remainingCount(game.depot, t.name) > 0)
+              if (upcoming.length === 0) return null
+              return (
+                <div className="flex gap-2 flex-wrap mt-1.5 text-[11px] text-broker-text-muted">
+                  {upcoming.map(t => {
+                    const rem = remainingCount(game.depot, t.name)
+                    return (
+                      <span key={t.name} className="bg-broker-bg px-1.5 py-0.5 rounded">
+                        <span className="text-white font-bold">{t.name}</span> {fmt(t.price)} ×{rem}
+                        {t.rustsOn && <span className="text-red-400 ml-0.5">⚡{t.rustsOn}</span>}
+                      </span>
+                    )
+                  })}
+                </div>
+              )
+            })()}
             {/* Inter-corp train purchase */}
             {corps.filter(c => c.sym !== corp.sym && c.trains.length > 0).map(seller => (
               <div key={seller.sym} className="mt-1.5">
