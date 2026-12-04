@@ -23,7 +23,9 @@ function totalShares(state, corpSym) {
   if (!corp || !corp.ipoed) return null
   const ph = state.players.reduce((s, p) => s + p.shares.filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
   const ch = state.corporations.reduce((s, c) => s + (c.sharesHeld || []).filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
-  return (corp.ipoShares || 0) + (corp.marketShares || 0) + ph + ch
+  const ipoPct = (corp.ipo || []).reduce((s, c) => s + c.percent, 0)
+  const mktPct = (corp.market || []).reduce((s, c) => s + c.percent, 0)
+  return ipoPct + mktPct + ph + ch
 }
 
 // Minimal action converter (matches import18xxGames.js)
@@ -98,7 +100,7 @@ for (let i = 0; i < actions.length; i++) {
         for (const sid of shares) {
           const { corpSym } = parseShareId(sid)
           const corp = state.corporations.find(c => c.sym === corpSym)
-          const source = corp?.ipoShares > 0 ? 'ipo' : 'market'
+          const source = (corp?.ipo?.length > 0) ? 'ipo' : 'market'
           const pct = shares.length === 1 ? (a.percent || 10) : 10
           const act = { type: 'BUY_SHARE', playerId: playerMap[a.entity], corpSym, source, percent: pct }
           applyAction(state, act)
@@ -150,6 +152,14 @@ for (let i = 0; i < actions.length; i++) {
       }
       case 'bid': {
         converted = { type: 'BUY_PRIVATE', playerId: playerMap[a.entity], companySym: a.company, price: a.price }
+        break
+      }
+      case 'place_token': {
+        const corp = state.corporations.find(c => c.sym === a.entity)
+        if (corp && corp.tokensPlaced < corp.tokens.length) {
+          const cost = a.cost ?? corp.tokens[corp.tokensPlaced] ?? 0
+          converted = { type: 'PLACE_TOKEN', corpSym: a.entity, price: cost }
+        }
         break
       }
       case 'discard_train': {

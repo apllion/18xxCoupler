@@ -80,11 +80,19 @@ export function rustTrains(state, triggerTrainName) {
 }
 
 export function nextAvailableTrains(depot) {
-  // Group by name, return first of each available type
-  const seen = new Set()
+  // Only the first train in the queue is available from the depot,
+  // plus any trains whose availableOn phase has been reached.
+  // Matches Ruby: [@upcoming.first, *@upcoming.select { |t| phase.available?(t.available_on) }]
   const result = []
-  for (const t of depot.upcoming) {
-    if (!seen.has(t.name) && !t.availableOn) {
+  const seen = new Set()
+  if (depot.upcoming.length > 0) {
+    const first = depot.upcoming[0]
+    result.push(first)
+    seen.add(first.name)
+  }
+  // Also include discarded trains (unique by name)
+  for (const t of (depot.discarded || [])) {
+    if (!seen.has(t.name)) {
       seen.add(t.name)
       result.push(t)
     }
