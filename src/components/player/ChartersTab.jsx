@@ -155,8 +155,12 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres,
 
   const openRevNumPad = useCallback(() => {
     if (hasPhysicalKeyboard || !numPad) return
-    numPad.openNumPad('Revenue for ' + corp.sym, revInput, (val) => setRevInput(String(val)))
-  }, [hasPhysicalKeyboard, numPad, corp.sym, revInput])
+    numPad.openNumPad('Revenue for ' + corp.sym, revInput, (val) => setRevInput(String(val)), {
+      pay: (r) => { dispatch({ type: 'PAY_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') },
+      withhold: (r) => { dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') },
+      ...(game.title.halfPay ? { half: (r) => { dispatch({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') } } : {}),
+    })
+  }, [hasPhysicalKeyboard, numPad, corp.sym, revInput, dispatch, game.title.halfPay])
 
   const openTrainPriceNumPad = useCallback((sellerSym, trainName) => {
     if (!numPad) return

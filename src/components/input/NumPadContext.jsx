@@ -80,13 +80,16 @@ export function NumPadProvider({ children }) {
 
   const total = evaluate(parts, value)
 
-  const openNumPad = useCallback((label, initialValue, onConfirm) => {
+  const actionsRef = useRef(null) // optional: { pay, withhold, half, prev, next }
+
+  const openNumPad = useCallback((label, initialValue, onConfirm, actions) => {
     labelRef.current = label || 'Enter value'
     const v = initialValue != null ? String(initialValue) : ''
     setValue(v)
     setParts([])
     prefilled.current = v.length > 0
     callbackRef.current = onConfirm
+    actionsRef.current = actions || null
     setOpen(true)
   }, [])
 
@@ -165,48 +168,74 @@ export function NumPadProvider({ children }) {
             <div className="text-3xl font-bold text-center text-white mb-4 min-h-[2.5rem]">
               {parts.length > 0 ? total : (value || '0')}
             </div>
-            <div className="grid grid-cols-4 gap-2 mb-3">
-              {[1,2,3].map(d => (
-                <button key={d} onClick={() => press(String(d))}
-                  className="bg-broker-bg text-white text-xl font-bold py-4 rounded-xl active:bg-broker-surface-hover">{d}</button>
-              ))}
-              <button onClick={() => addOp('+')}
-                className="bg-blue-900 text-blue-300 text-xl font-bold py-4 rounded-xl active:bg-blue-800">+</button>
-              {[4,5,6].map(d => (
-                <button key={d} onClick={() => press(String(d))}
-                  className="bg-broker-bg text-white text-xl font-bold py-4 rounded-xl active:bg-broker-surface-hover">{d}</button>
-              ))}
-              <button onClick={() => addOp('-')}
-                className="bg-blue-900 text-blue-300 text-xl font-bold py-4 rounded-xl active:bg-blue-800">−</button>
-              {[7,8,9].map(d => (
-                <button key={d} onClick={() => press(String(d))}
-                  className="bg-broker-bg text-white text-xl font-bold py-4 rounded-xl active:bg-broker-surface-hover">{d}</button>
-              ))}
-              <button onClick={() => addOp('×')}
-                className="bg-blue-900 text-blue-300 text-xl font-bold py-4 rounded-xl active:bg-blue-800">×</button>
-              <button onClick={() => press('00')}
-                className="bg-broker-bg text-white text-lg font-bold py-4 rounded-xl active:bg-broker-surface-hover">00</button>
-              <button onClick={() => press('0')}
-                className="bg-broker-bg text-white text-xl font-bold py-4 rounded-xl active:bg-broker-surface-hover">0</button>
-              <button onClick={backspace}
-                className="bg-broker-bg text-broker-text-muted text-xl font-bold py-4 rounded-xl active:bg-broker-surface-hover">⌫</button>
-              <button onClick={() => addOp('÷')}
-                className="bg-blue-900 text-blue-300 text-xl font-bold py-4 rounded-xl active:bg-blue-800">÷</button>
+            {/* Keychron-matched layout: M-keys left, numpad right */}
+            <div className="flex gap-2 mb-3">
+              {/* Left column: action keys (M1-M5) */}
+              {actionsRef.current && (
+                <div className="flex flex-col gap-2 w-12">
+                  {actionsRef.current.pay && (
+                    <button onClick={() => { const r = total; if (r > 0) { actionsRef.current.pay(r); setOpen(false); setValue(''); setParts([]) } }}
+                      className="bg-green-800 text-green-200 text-xs font-bold py-3 rounded-xl active:bg-green-700 flex-1">P</button>
+                  )}
+                  {actionsRef.current.withhold && (
+                    <button onClick={() => { const r = total; actionsRef.current.withhold(r); setOpen(false); setValue(''); setParts([]) }}
+                      className="bg-red-800 text-red-200 text-xs font-bold py-3 rounded-xl active:bg-red-700 flex-1">W</button>
+                  )}
+                  {actionsRef.current.half && (
+                    <button onClick={() => { const r = total; if (r > 0) { actionsRef.current.half(r); setOpen(false); setValue(''); setParts([]) } }}
+                      className="bg-amber-800 text-amber-200 text-xs font-bold py-3 rounded-xl active:bg-amber-700 flex-1">H</button>
+                  )}
+                  {actionsRef.current.prev && (
+                    <button onClick={() => actionsRef.current.prev()}
+                      className="bg-broker-bg text-broker-text-muted text-xs font-bold py-3 rounded-xl active:bg-broker-surface-hover flex-1">◂</button>
+                  )}
+                  {actionsRef.current.next && (
+                    <button onClick={() => actionsRef.current.next()}
+                      className="bg-broker-bg text-broker-text-muted text-xs font-bold py-3 rounded-xl active:bg-broker-surface-hover flex-1">▸</button>
+                  )}
+                </div>
+              )}
+              {/* Right: numpad grid matching Keychron layout */}
+              <div className="flex-1 grid grid-cols-4 gap-2">
+                {/* Row 1: CLR  ÷  ×  − */}
+                <button onClick={clear}
+                  className="bg-red-900 text-red-300 text-sm font-bold py-3.5 rounded-xl active:bg-red-800">CLR</button>
+                <button onClick={() => addOp('÷')}
+                  className="bg-blue-900 text-blue-300 text-xl font-bold py-3.5 rounded-xl active:bg-blue-800">÷</button>
+                <button onClick={() => addOp('×')}
+                  className="bg-blue-900 text-blue-300 text-xl font-bold py-3.5 rounded-xl active:bg-blue-800">×</button>
+                <button onClick={() => addOp('-')}
+                  className="bg-blue-900 text-blue-300 text-xl font-bold py-3.5 rounded-xl active:bg-blue-800">−</button>
+                {/* Row 2: 7 8 9 + (tall) */}
+                {[7,8,9].map(d => (
+                  <button key={d} onClick={() => press(String(d))}
+                    className="bg-broker-bg text-white text-xl font-bold py-3.5 rounded-xl active:bg-broker-surface-hover">{d}</button>
+                ))}
+                <button onClick={() => addOp('+')}
+                  className="bg-blue-900 text-blue-300 text-xl font-bold py-3.5 rounded-xl active:bg-blue-800 row-span-2">+</button>
+                {/* Row 3: 4 5 6 (+ continues) */}
+                {[4,5,6].map(d => (
+                  <button key={d} onClick={() => press(String(d))}
+                    className="bg-broker-bg text-white text-xl font-bold py-3.5 rounded-xl active:bg-broker-surface-hover">{d}</button>
+                ))}
+                {/* Row 4: 1 2 3 Enter (tall) */}
+                {[1,2,3].map(d => (
+                  <button key={d} onClick={() => press(String(d))}
+                    className="bg-broker-bg text-white text-xl font-bold py-3.5 rounded-xl active:bg-broker-surface-hover">{d}</button>
+                ))}
+                <button onClick={confirm}
+                  className="bg-broker-gold text-broker-bg text-sm font-bold py-3.5 rounded-xl active:bg-broker-gold-dim row-span-2">OK</button>
+                {/* Row 5: 0 (wide) . ⌫ (OK continues) */}
+                <button onClick={() => press('0')}
+                  className="bg-broker-bg text-white text-xl font-bold py-3.5 rounded-xl active:bg-broker-surface-hover col-span-2">0</button>
+                <button onClick={backspace}
+                  className="bg-broker-bg text-broker-text-muted text-xl font-bold py-3.5 rounded-xl active:bg-broker-surface-hover">⌫</button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button onClick={clear}
-                className="py-3 px-4 rounded-xl bg-red-900 text-red-300 font-medium">
-                CLR
-              </button>
-              <button onClick={cancel}
-                className="flex-1 py-3 rounded-xl bg-broker-bg text-broker-text-muted font-medium">
-                Cancel
-              </button>
-              <button onClick={confirm}
-                className="flex-1 py-3 rounded-xl bg-broker-gold text-broker-bg font-bold">
-                OK
-              </button>
-            </div>
+            <button onClick={cancel}
+              className="w-full py-2.5 rounded-xl bg-broker-bg text-broker-text-muted font-medium text-sm">
+              Cancel
+            </button>
           </div>
         </div>
       )}
