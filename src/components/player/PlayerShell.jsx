@@ -1,9 +1,10 @@
-// PlayerShell — tabbed player view: Market | Charters.
-// Both tabs always accessible. Actions appear based on current round type.
-// Portrait: holdings strip + tabs + active panel.
-// Landscape + keyboard: left holdings, right tabs + panel.
+// PlayerShell — swipeable card sequence mirroring game flow.
+// Cards: [Pregame?] → Market → Corp1 → Corp2 → ... → [MR?]
+// Actions float on the active card based on round + context.
+// Portrait: holdings strip + dots + card.
+// Landscape + keyboard: left holdings, right dots + card.
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useGameData } from '../../hooks/useGameData.js'
 import { useRoleStore } from '../../store/roleStore.js'
 import { useGameStore } from '../../store/gameStore.js'
@@ -11,9 +12,9 @@ import { NumPadProvider, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
 import { IconBack, IconUndo } from '../shared/Icons.jsx'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
-import MarketTab from './MarketTab.jsx'
-import ChartersTab from './ChartersTab.jsx'
-import TrainsTab from './TrainsTab.jsx'
+import MarketCard from './MarketCard.jsx'
+import CorpCard from './CorpCard.jsx'
+import TrainRoster from './TrainRoster.jsx'
 
 export default function PlayerShell() {
   return (
@@ -29,10 +30,9 @@ function PlayerShellInner() {
   const [playerId, setPlayerId] = useState(storedPlayerId)
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
   const [isLandscape, setIsLandscape] = useState(false)
-  const [tab, setTab] = useState('market') // 'market' | 'charters' | 'trains'
-  const [charterCorpIdx, setCharterCorpIdx] = useState(0)
+  const [cardIdx, setCardIdx] = useState(0)
+  const [touchStart, setTouchStart] = useState(null)
 
-  // Orientation detection
   useEffect(() => {
     const mq = window.matchMedia('(orientation: landscape)')
     setIsLandscape(mq.matches)
@@ -45,10 +45,9 @@ function PlayerShellInner() {
 
   const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData
   const me = game.players.find(p => p.id === playerId) || null
-
   const data = { game, fmt, me, myPlayerId: playerId, corps, dispatch, isSR, isOR }
 
-  // Player selector if no player chosen
+  // Player selector
   if (!me) {
     return (
       <div className="min-h-screen bg-broker-bg text-white flex flex-col">
@@ -69,7 +68,7 @@ function PlayerShellInner() {
     )
   }
 
-  // Compute holdings summary for compact panel
+  // ── Build card sequence ──
   const shareSize = game.title.shares?.[1] ?? 10
   const holdings = corps.map(c => {
     const pct = playerSharePercent(me, c.sym)
@@ -78,10 +77,72 @@ function PlayerShellInner() {
     return { sym: c.sym, corp: c, pct, pres }
   }).filter(Boolean)
 
+  const roundType = rt?.roundType
+
+  // Corp order: operating order in OR, by price otherwise
+  const corpSyms = new Set(corps.map(c => c.sym))
+  const queueHasCorps = isOR && game.turnQueue?.length > 0 && game.turnQueue.some(sym => corpSyms.has(sym))
+  const corpOrder = queueHasCorps
+    ? game.turnQueue.filter(sym => corpSyms.has(sym))
+    : corps.filter(c => c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
+
+  const cards = useMemo(() => {
+    const list = []
+
+    // Pregame card: show if round is Pregame or if privates haven't all been sold
+    const isPregame = !roundType || roundType === 'Pregame'
+    if (isPregame) {
+      list.push({ id: 'pregame', label: 'Pregame', color: '#6366f1', type: 'pregame' })
+    }
+
+    // Market card: always
+    list.push({ id: 'market', label: 'Market', color: '#22c55e', type: 'market' })
+
+    // Corp cards: one per floated corp
+    for (const sym of corpOrder) {
+      const c = corps.find(x => x.sym === sym)
+      if (c) list.push({ id: `corp-${sym}`, label: sym, color: c.color, type: 'corp', sym })
+    }
+
+    return list
+  }, [roundType, corpOrder.join(','), corps.length])
+
+  // Clamp card index
+  const safeIdx = Math.min(cardIdx, cards.length - 1)
+  const activeCard = cards[safeIdx]
+
+  // Swipe handling
+  function onTouchStart(e) { setTouchStart(e.touches[0].clientX) }
+  function onTouchEnd(e) {
+    if (touchStart === null) return
+    const diff = e.changedTouches[0].clientX - touchStart
+    if (diff > 60 && safeIdx > 0) setCardIdx(safeIdx - 1)
+    else if (diff < -60 && safeIdx < cards.length - 1) setCardIdx(safeIdx + 1)
+    setTouchStart(null)
+  }
+
+  // Render active card content
+  function renderCard() {
+    if (!activeCard) return null
+    switch (activeCard.type) {
+      case 'pregame':
+        return <PregameCard game={game} me={me} fmt={fmt} roundType={roundType} />
+      case 'market':
+        return <MarketCard {...data} />
+      case 'corp': {
+        const corp = corps.find(c => c.sym === activeCard.sym)
+        if (!corp) return null
+        const isMyPres = me.shares.some(s => s.corpSym === corp.sym && s.isPresident)
+        const showActions = isOR && isMyPres
+        return <CorpCard {...data} corp={corp} isMyPres={isMyPres} showActions={showActions} />
+      }
+      default: return null
+    }
+  }
+
   const twoPanel = isLandscape && hasPhysicalKeyboard
 
   // Round indicator
-  const roundType = rt?.roundType
   let modeBorder, modeText, modeLabel
   if (roundType === 'SR') {
     modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = 'Stock Round'
@@ -91,30 +152,33 @@ function PlayerShellInner() {
     modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = roundType || 'Setup'
   }
 
-  // Tab content
-  const tabContent = tab === 'market'
-    ? <MarketTab {...data} />
-    : tab === 'charters'
-    ? <ChartersTab {...data} corpIdx={charterCorpIdx} setCorpIdx={setCharterCorpIdx} />
-    : <TrainsTab {...data} />
-
-  // Tabs bar
-  const tabsBar = (
-    <div className="flex border-b border-broker-border mb-2">
-      <button onClick={() => setTab('market')}
-        className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
-          tab === 'market' ? 'border-broker-accent text-broker-accent' : 'border-transparent text-broker-text-muted hover:text-white'
-        }`}>Market</button>
-      <button onClick={() => setTab('charters')}
-        className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
-          tab === 'charters' ? 'border-amber-400 text-amber-300' : 'border-transparent text-broker-text-muted hover:text-white'
-        }`}>Charters</button>
-      <button onClick={() => setTab('trains')}
-        className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
-          tab === 'trains' ? 'border-red-400 text-red-300' : 'border-transparent text-broker-text-muted hover:text-white'
-        }`}>Trains</button>
+  // Navigation dots
+  const dots = (
+    <div className="flex items-center justify-center gap-1 py-2 flex-shrink-0">
+      {cards.map((card, i) => (
+        <button key={card.id} onClick={() => setCardIdx(i)}
+          className={`rounded-full transition-all ${
+            i === safeIdx ? 'scale-110' : 'scale-90 opacity-50'
+          }`}
+          style={{
+            width: card.type === 'corp' ? 20 : 24,
+            height: card.type === 'corp' ? 20 : 16,
+            backgroundColor: card.color,
+            border: i === safeIdx ? '2px solid #fff' : '2px solid transparent',
+          }}
+          title={card.label}>
+          {card.type !== 'corp' && (
+            <span className="text-[8px] font-bold text-white leading-none">
+              {card.label === 'Market' ? 'Mkt' : card.label === 'Pregame' ? 'Pre' : card.label.slice(0, 3)}
+            </span>
+          )}
+        </button>
+      ))}
     </div>
   )
+
+  // Train roster (collapsible, always available)
+  const trainRoster = <TrainRoster game={game} fmt={fmt} />
 
   return (
     <div className={`bg-broker-bg text-white flex flex-col ${twoPanel ? 'h-screen' : 'min-h-screen'}`}>
@@ -122,34 +186,34 @@ function PlayerShellInner() {
         onChangePlayer={() => setPlayerId(null)} />
 
       {twoPanel ? (
-        /* Landscape + keyboard: two-panel layout */
         <div className="flex-1 flex min-h-0">
           {/* Left panel: holdings */}
           <div className="w-[40%] border-r border-broker-border overflow-y-auto p-3">
             <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
               certLimit={certLimit} playerCertCount={baseData.playerCertCount} />
+            <div className="mt-3">{trainRoster}</div>
           </div>
-          {/* Right panel: tabs + content */}
-          <div className="w-[60%] overflow-y-auto p-3">
-            <div className={`border-l-2 ${modeBorder} pl-3 mb-2`}>
+          {/* Right panel: card sequence */}
+          <div className="w-[60%] overflow-y-auto p-3"
+            onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div className={`border-l-2 ${modeBorder} pl-3 mb-1`}>
               <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
             </div>
-            {tabsBar}
-            {tabContent}
+            {dots}
+            {renderCard()}
           </div>
         </div>
       ) : (
-        /* Portrait: stacked layout */
-        <div className="flex-1 overflow-y-auto p-3">
-          {/* Compact holdings at top */}
+        <div className="flex-1 overflow-y-auto p-3"
+          onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
             certLimit={certLimit} playerCertCount={baseData.playerCertCount} compact />
-          {/* Mode indicator */}
-          <div className={`border-l-2 ${modeBorder} pl-3 mb-2 mt-3`}>
+          <div className={`border-l-2 ${modeBorder} pl-3 mb-1 mt-2`}>
             <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
           </div>
-          {tabsBar}
-          {tabContent}
+          {dots}
+          {renderCard()}
+          <div className="mt-4">{trainRoster}</div>
         </div>
       )}
     </div>
@@ -220,7 +284,6 @@ function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, 
     )
   }
 
-  // Full holdings for landscape left panel
   return (
     <div className="space-y-3">
       <div>
@@ -260,6 +323,54 @@ function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, 
       )}
       {(me.debt || 0) > 0 && (
         <div className="text-sm text-red-300">Debt: {fmt(me.debt)}</div>
+      )}
+    </div>
+  )
+}
+
+function PregameCard({ game, me, fmt, roundType }) {
+  const companies = (game.companies || []).filter(c => !c.closed)
+  const myPrivates = companies.filter(c => c.ownerId === me?.id)
+  const available = companies.filter(c => !c.ownerId)
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-broker-surface rounded-lg px-4 py-3 text-center">
+        <div className="text-sm text-white font-medium">
+          {game.title.pregame?.[0]?.label || 'Private Auction'}
+        </div>
+        <div className="text-xs text-broker-text-muted mt-1">
+          Happening at the table. The Umpire records results.
+        </div>
+      </div>
+      {me && (
+        <div className="text-center">
+          <span className="text-2xl font-bold text-broker-cash">{fmt(me.cash)}</span>
+        </div>
+      )}
+      {myPrivates.length > 0 && (
+        <div>
+          <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Your Privates</div>
+          {myPrivates.map(c => (
+            <div key={c.sym} className="bg-broker-gold/10 border border-broker-gold/30 rounded-lg px-3 py-2 text-sm mb-1">
+              <span className="font-bold text-broker-gold">{c.sym}</span>
+              <span className="text-broker-text-muted ml-2">{fmt(c.value)}</span>
+              {c.revenue > 0 && <span className="text-broker-accent ml-2">+{fmt(c.revenue)}/OR</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      {available.length > 0 && (
+        <div>
+          <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Available</div>
+          {available.map(c => (
+            <div key={c.sym} className="bg-broker-surface border border-broker-border rounded-lg px-3 py-2 text-sm mb-1">
+              <span className="font-bold text-white">{c.sym}</span>
+              <span className="text-broker-text-muted ml-2">{fmt(c.value)}</span>
+              {c.revenue > 0 && <span className="text-broker-accent ml-2">+{fmt(c.revenue)}/OR</span>}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
