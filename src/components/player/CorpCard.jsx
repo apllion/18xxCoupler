@@ -135,6 +135,33 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
         </div>
       </div>
 
+      {/* ═══ UNFLOATED STATUS ═══ */}
+      {!corp.floated && corp.ipoed && (() => {
+        const soldPct = 100 - ipoPercent(corp)
+        const floatPct = game.title.floatPercent || 60
+        const holders = game.players
+          .map(p => ({ name: p.name, pct: p.shares.filter(s => s.corpSym === corp.sym).reduce((s, x) => s + x.percent, 0) }))
+          .filter(h => h.pct > 0)
+        return (
+          <div className="bg-amber-900/20 border border-amber-900/30 rounded-lg p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-amber-300 font-medium">Not yet floated</span>
+              <span className="text-xs text-broker-text-muted">{soldPct}% / {floatPct}% needed</span>
+            </div>
+            <div className="w-full bg-broker-bg rounded-full h-2">
+              <div className="bg-amber-500 h-2 rounded-full" style={{ width: `${Math.min(100, (soldPct / floatPct) * 100)}%` }} />
+            </div>
+            {holders.length > 0 && (
+              <div className="flex gap-2 flex-wrap text-xs">
+                {holders.map(h => (
+                  <span key={h.name} className="bg-broker-surface px-2 py-0.5 rounded">{h.name} {h.pct}%</span>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })()}
+
       {/* ═══ ACTIONS or INFO ═══ */}
       {showActions ? (
         <CorpActions game={game} fmt={fmt} me={me} myPlayerId={myPlayerId} corps={corps} dispatch={dispatch}
