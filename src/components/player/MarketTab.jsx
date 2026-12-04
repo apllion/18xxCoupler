@@ -191,12 +191,23 @@ export default function MarketTab({ game, fmt, me, myPlayerId, corps, dispatch, 
 
               {/* Actions — SR only */}
               {isSR && <div className="flex gap-1 ml-1">
-                {held && me.shares.some(s => s.corpSym === c.sym && !s.isPresident && s.percent <= shareSize) && (
-                  <button onClick={() => dispatch({ type: 'SELL_SHARES', playerId: myPlayerId, corpSym: c.sym, percent: shareSize })}
-                    className="text-xs bg-red-900/60 hover:bg-red-800 text-red-200 px-2 py-1.5 rounded min-h-[36px]">
-                    Sell
-                  </button>
-                )}
+                {held && (() => {
+                  const sellable = me.shares.filter(s => s.corpSym === c.sym && !s.isPresident).reduce((s, x) => s + x.percent, 0)
+                  if (sellable <= 0) return null
+                  // Single button if only one share; show amount options if multiple
+                  if (sellable <= shareSize) {
+                    return <button onClick={() => dispatch({ type: 'SELL_SHARES', playerId: myPlayerId, corpSym: c.sym, percent: shareSize })}
+                      className="text-xs bg-red-900/60 hover:bg-red-800 text-red-200 px-2 py-1.5 rounded min-h-[36px]">Sell</button>
+                  }
+                  return (
+                    <>
+                      <button onClick={() => dispatch({ type: 'SELL_SHARES', playerId: myPlayerId, corpSym: c.sym, percent: shareSize })}
+                        className="text-xs bg-red-900/60 hover:bg-red-800 text-red-200 px-2 py-1.5 rounded min-h-[36px]">-{shareSize}%</button>
+                      <button onClick={() => dispatch({ type: 'SELL_SHARES', playerId: myPlayerId, corpSym: c.sym, percent: sellable })}
+                        className="text-xs bg-red-900/60 hover:bg-red-800 text-red-200 px-2 py-1.5 rounded min-h-[36px]">-{sellable}%</button>
+                    </>
+                  )
+                })()}
                 {(canBuyIPO || canBuyMkt) && (
                   <button onClick={() => {
                     if (canBuyIPO && !canBuyMkt) dispatch({ type: 'BUY_SHARE', playerId: myPlayerId, corpSym: c.sym, source: 'ipo', percent: shareSize })
