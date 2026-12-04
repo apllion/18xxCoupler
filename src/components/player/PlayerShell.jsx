@@ -30,6 +30,7 @@ function PlayerShellInner() {
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
   const [isLandscape, setIsLandscape] = useState(false)
   const [tab, setTab] = useState('market') // 'market' | 'charters' | 'trains'
+  const [charterCorpIdx, setCharterCorpIdx] = useState(0)
 
   // Orientation detection
   useEffect(() => {
@@ -94,7 +95,7 @@ function PlayerShellInner() {
   const tabContent = tab === 'market'
     ? <MarketTab {...data} />
     : tab === 'charters'
-    ? <ChartersTab {...data} />
+    ? <ChartersTab {...data} corpIdx={charterCorpIdx} setCorpIdx={setCharterCorpIdx} />
     : <TrainsTab {...data} />
 
   // Tabs bar

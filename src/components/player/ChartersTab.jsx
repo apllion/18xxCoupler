@@ -41,13 +41,19 @@ function revenueHistory(actionLog, corpSym, max = 5) {
   return values
 }
 
-export default function ChartersTab({ game, fmt, me, myPlayerId, corps, dispatch, isSR, isOR }) {
-  // Show floated corps sorted by price (operating order when in OR)
-  const opOrder = game.turnQueue?.length > 0
-    ? game.turnQueue.filter(sym => corps.some(c => c.sym === sym))
+export default function ChartersTab({ game, fmt, me, myPlayerId, corps, dispatch, isSR, isOR, corpIdx: externalCorpIdx, setCorpIdx: externalSetCorpIdx }) {
+  // In OR: use turnQueue (corp operating order). Otherwise: all floated sorted by price.
+  // turnQueue contains player IDs during SR, so only use it when it has corp syms.
+  const corpSyms = new Set(corps.map(c => c.sym))
+  const queueHasCorps = isOR && game.turnQueue?.length > 0 && game.turnQueue.some(sym => corpSyms.has(sym))
+  const opOrder = queueHasCorps
+    ? game.turnQueue.filter(sym => corpSyms.has(sym))
     : corps.filter(c => c.floated).sort((a, b) => (b.price || 0) - (a.price || 0)).map(c => c.sym)
 
-  const [corpIdx, setCorpIdx] = useState(0)
+  // Corp index: use external state if provided (persists across tab switches)
+  const [internalCorpIdx, internalSetCorpIdx] = useState(0)
+  const corpIdx = externalCorpIdx ?? internalCorpIdx
+  const setCorpIdx = externalSetCorpIdx ?? internalSetCorpIdx
   const [touchStart, setTouchStart] = useState(null)
 
   if (!me || opOrder.length === 0) {
@@ -134,12 +140,14 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres,
   useEffect(() => {
     if (!showActions || !hasPhysicalKeyboard) return
     function onKey(e) {
-      if (e.target.tagName === 'INPUT') return
+      // Allow P/W/H from the revenue input — it's the main workflow
+      const isRevInput = e.target === revRef.current
+      if (e.target.tagName === 'INPUT' && !isRevInput) return
       const r = parseInt(revInput, 10) || 0
       if (r <= 0) return
-      if (e.key === 'p' || e.key === 'P') { dispatch({ type: 'PAY_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') }
-      else if (e.key === 'w' || e.key === 'W') { dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') }
-      else if ((e.key === 'h' || e.key === 'H') && game.title.halfPay) { dispatch({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') }
+      if (e.key === 'p' || e.key === 'P') { e.preventDefault(); dispatch({ type: 'PAY_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput(''); revRef.current?.blur() }
+      else if (e.key === 'w' || e.key === 'W') { e.preventDefault(); dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput(''); revRef.current?.blur() }
+      else if ((e.key === 'h' || e.key === 'H') && game.title.halfPay) { e.preventDefault(); dispatch({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput(''); revRef.current?.blur() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
