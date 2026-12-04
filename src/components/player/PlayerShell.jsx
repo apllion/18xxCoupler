@@ -1,5 +1,7 @@
-// PlayerShell — mode-aware player view with SR/OR routing, orientation detection,
-// and landscape two-panel layout. Wraps SRView and ORView.
+// PlayerShell — tabbed player view: Market | Charters.
+// Both tabs always accessible. Actions appear based on current round type.
+// Portrait: holdings strip + tabs + active panel.
+// Landscape + keyboard: left holdings, right tabs + panel.
 
 import { useState, useEffect } from 'react'
 import { useGameData } from '../../hooks/useGameData.js'
@@ -9,8 +11,8 @@ import { NumPadProvider, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
 import { IconBack, IconUndo } from '../shared/Icons.jsx'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
-import SRView from './SRView.jsx'
-import ORView from './ORView.jsx'
+import MarketTab from './MarketTab.jsx'
+import ChartersTab from './ChartersTab.jsx'
 
 export default function PlayerShell() {
   return (
@@ -26,6 +28,7 @@ function PlayerShellInner() {
   const [playerId, setPlayerId] = useState(storedPlayerId)
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
   const [isLandscape, setIsLandscape] = useState(false)
+  const [tab, setTab] = useState('market') // 'market' | 'charters'
 
   // Orientation detection
   useEffect(() => {
@@ -41,7 +44,7 @@ function PlayerShellInner() {
   const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData
   const me = game.players.find(p => p.id === playerId) || null
 
-  const data = { game, fmt, me, myPlayerId: playerId, corps, dispatch }
+  const data = { game, fmt, me, myPlayerId: playerId, corps, dispatch, isSR, isOR }
 
   // Player selector if no player chosen
   if (!me) {
@@ -75,27 +78,35 @@ function PlayerShellInner() {
 
   const twoPanel = isLandscape && hasPhysicalKeyboard
 
-  // Active view based on round type
+  // Round indicator
   const roundType = rt?.roundType
-  let activeView, modeBorder, modeText, modeLabel
-
+  let modeBorder, modeText, modeLabel
   if (roundType === 'SR') {
-    activeView = <SRView {...data} />
-    modeBorder = 'border-broker-accent'
-    modeText = 'text-broker-accent'
-    modeLabel = 'Stock Round'
+    modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = 'Stock Round'
   } else if (roundType === 'OR') {
-    activeView = <ORView {...data} />
-    modeBorder = 'border-amber-500'
-    modeText = 'text-amber-300'
-    modeLabel = 'Operating Round'
+    modeBorder = 'border-amber-500'; modeText = 'text-amber-300'; modeLabel = 'Operating Round'
   } else {
-    // Pregame, MR, CR, or unknown — show pregame view as default
-    activeView = <PregameView game={game} me={me} fmt={fmt} roundType={roundType} />
-    modeBorder = 'border-broker-accent'
-    modeText = 'text-broker-accent'
-    modeLabel = roundType || 'Setup'
+    modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = roundType || 'Setup'
   }
+
+  // Tab content
+  const tabContent = tab === 'market'
+    ? <MarketTab {...data} />
+    : <ChartersTab {...data} />
+
+  // Tabs bar
+  const tabsBar = (
+    <div className="flex border-b border-broker-border mb-2">
+      <button onClick={() => setTab('market')}
+        className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
+          tab === 'market' ? 'border-broker-accent text-broker-accent' : 'border-transparent text-broker-text-muted hover:text-white'
+        }`}>Market</button>
+      <button onClick={() => setTab('charters')}
+        className={`flex-1 py-2 text-sm font-medium text-center border-b-2 transition-colors ${
+          tab === 'charters' ? 'border-amber-400 text-amber-300' : 'border-transparent text-broker-text-muted hover:text-white'
+        }`}>Charters</button>
+    </div>
+  )
 
   return (
     <div className={`bg-broker-bg text-white flex flex-col ${twoPanel ? 'h-screen' : 'min-h-screen'}`}>
@@ -103,32 +114,34 @@ function PlayerShellInner() {
         onChangePlayer={() => setPlayerId(null)} />
 
       {twoPanel ? (
-        /* Landscape + keyboard: two-panel layout — fixed height, panels scroll independently */
+        /* Landscape + keyboard: two-panel layout */
         <div className="flex-1 flex min-h-0">
-          {/* Left panel: compact holdings */}
+          {/* Left panel: holdings */}
           <div className="w-[40%] border-r border-broker-border overflow-y-auto p-3">
             <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
               certLimit={certLimit} playerCertCount={baseData.playerCertCount} />
           </div>
-          {/* Right panel: active input area */}
-          <div className="w-[60%] overflow-y-auto p-4">
+          {/* Right panel: tabs + content */}
+          <div className="w-[60%] overflow-y-auto p-3">
             <div className={`border-l-2 ${modeBorder} pl-3 mb-2`}>
               <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
             </div>
-            {activeView}
+            {tabsBar}
+            {tabContent}
           </div>
         </div>
       ) : (
         /* Portrait: stacked layout */
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto p-3">
           {/* Compact holdings at top */}
           <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
             certLimit={certLimit} playerCertCount={baseData.playerCertCount} compact />
           {/* Mode indicator */}
-          <div className={`border-l-2 ${modeBorder} pl-3 mb-3 mt-3`}>
+          <div className={`border-l-2 ${modeBorder} pl-3 mb-2 mt-3`}>
             <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
           </div>
-          {activeView}
+          {tabsBar}
+          {tabContent}
         </div>
       )}
     </div>
@@ -239,76 +252,6 @@ function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, 
       )}
       {(me.debt || 0) > 0 && (
         <div className="text-sm text-red-300">Debt: {fmt(me.debt)}</div>
-      )}
-    </div>
-  )
-}
-
-function PregameView({ game, me, fmt, roundType }) {
-  const companies = (game.companies || []).filter(c => !c.closed)
-  const myPrivates = companies.filter(c => c.ownerId === me?.id)
-  const available = companies.filter(c => !c.ownerId)
-  const isPregame = !roundType || roundType === 'Pregame'
-
-  return (
-    <div className="space-y-4">
-      {/* Status message */}
-      <div className="bg-broker-surface rounded-lg px-4 py-3 text-center">
-        <div className="text-sm text-white font-medium">
-          {isPregame
-            ? (game.title.pregame?.[0]?.label || 'Private Auction')
-            : roundType === 'MR' ? 'Merger Round'
-            : roundType === 'CR' ? 'Corporate Round'
-            : roundType
-          }
-        </div>
-        <div className="text-xs text-broker-text-muted mt-1">
-          {isPregame
-            ? 'Happening at the table. The Umpire records results.'
-            : 'This round type is managed at the table.'
-          }
-        </div>
-      </div>
-
-      {/* Player summary: cash + holdings */}
-      {me && (
-        <div className="text-center">
-          <span className="text-2xl font-bold text-broker-cash">{fmt(me.cash)}</span>
-          {me.shares.length > 0 && (
-            <span className="text-xs text-broker-text-muted ml-3">{me.shares.length} certs</span>
-          )}
-        </div>
-      )}
-
-      {/* Privates */}
-      {myPrivates.length > 0 && (
-        <div>
-          <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Your Privates</div>
-          <div className="space-y-1">
-            {myPrivates.map(c => (
-              <div key={c.sym} className="bg-broker-gold/10 border border-broker-gold/30 rounded-lg px-3 py-2 text-sm">
-                <span className="font-bold text-broker-gold">{c.sym}</span>
-                <span className="text-broker-text-muted ml-2">{fmt(c.value)}</span>
-                {c.revenue > 0 && <span className="text-broker-accent ml-2">+{fmt(c.revenue)}/OR</span>}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {available.length > 0 && (
-        <div>
-          <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Available</div>
-          <div className="space-y-1">
-            {available.map(c => (
-              <div key={c.sym} className="bg-broker-surface border border-broker-border rounded-lg px-3 py-2 text-sm">
-                <span className="font-bold text-white">{c.sym}</span>
-                <span className="text-broker-text-muted ml-2">{fmt(c.value)}</span>
-                {c.revenue > 0 && <span className="text-broker-accent ml-2">+{fmt(c.revenue)}/OR</span>}
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </div>
   )
