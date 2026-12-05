@@ -123,7 +123,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
             )}
           </div>
           <div className="text-right flex items-center gap-2">
-            {isOR && done && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded">done</span>}
+            {isOR && done && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded">ran</span>}
             <div>
               <div className="text-lg font-bold">{fmt(corp.cash)}</div>
               <div className="text-[10px] opacity-70">{fmt(price)} mkt</div>
