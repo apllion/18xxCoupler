@@ -299,7 +299,14 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
         const rightPrice = pos ? (game.stockMarket.grid[pos.row]?.[pos.col + 1]?.price || curPrice) : curPrice
         const ip = rule === '1846' ? leftPrice : curPrice
         const rp = rule === '1846' ? rightPrice : curPrice
-        const maxIssue = Math.floor(ipoPercent(corp) / shareSize)
+        // Issue limit: shares in IPO, but for 1846-rule titles, capped at president's shares minus pool
+        let maxIssue = Math.floor(ipoPercent(corp) / shareSize)
+        if (rule === '1846') {
+          const presHolding = me?.shares.filter(s => s.corpSym === corp.sym).reduce((s, x) => s + x.percent, 0) || 0
+          const poolShares = Math.floor(marketPercent(corp) / shareSize)
+          const presLimit = Math.max(0, Math.floor(presHolding / shareSize) - poolShares)
+          maxIssue = Math.min(maxIssue, presLimit)
+        }
         const maxRedeem = rp > 0 ? Math.min(Math.floor(marketPercent(corp) / shareSize), Math.floor(corp.cash / rp)) : 0
         if (maxIssue === 0 && maxRedeem === 0) return null
         return (

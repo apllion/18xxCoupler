@@ -51,7 +51,8 @@ export default function TrainRoster({ game, fmt, startExpanded = false }) {
           {trainDefs.map(t => {
             const remaining = game.depot ? remainingCount(game.depot, t.name) : t.num
             const onCorps = trainsOnCorps[t.name] || 0
-            const total = typeof t.num === 'number' && t.num <= 20 ? t.num : '∞'
+            const rawNum = typeof t.num === 'object' ? (t.num[game.players?.length] ?? Object.values(t.num)[0]) : t.num
+            const total = typeof rawNum === 'number' && rawNum <= 20 ? rawNum : '∞'
             const isUnlimited = total === '∞'
             const isCurrentType = game.depot?.upcoming?.[0]?.name === t.name
             const isPast = remaining === 0 && !isUnlimited
