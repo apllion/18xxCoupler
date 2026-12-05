@@ -74,10 +74,11 @@ function PlayerShellInner() {
       if (c) list.push({ id: `corp-${sym}`, label: sym, color: c.color, textColor: c.textColor || '#fff', type: 'corp', sym })
     }
 
-    // Player cards: other players (current player's info is in the header)
-    for (const p of (game?.players || [])) {
-      if (p.id === me?.id) continue
-      list.push({ id: `player-${p.id}`, label: p.name.slice(0, 4), color: '#475569', textColor: '#fff', type: 'player', playerId: p.id })
+    // Player cards: all players (current player first)
+    const players = game?.players || []
+    const sorted = me ? [me, ...players.filter(p => p.id !== me.id)] : players
+    for (const p of sorted) {
+      list.push({ id: `player-${p.id}`, label: p.name.slice(0, 4), color: p.id === me?.id ? '#1e40af' : '#475569', textColor: '#fff', type: 'player', playerId: p.id })
     }
 
     return list
@@ -280,12 +281,6 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
         className="text-broker-text-muted hover:text-white p-1 min-h-[36px] min-w-[36px] flex items-center justify-center">
         <IconBack />
       </button>
-      {me && (
-        <button onClick={onChangePlayer} className="flex items-center gap-1.5 hover:opacity-80">
-          <span className="text-sm font-bold text-white">{me.name}</span>
-          <span className="text-sm font-bold text-broker-cash">{fmt(me.cash)}</span>
-        </button>
-      )}
       <div className="flex items-center gap-1.5 ml-auto">
         {rt && (
           <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
@@ -298,6 +293,10 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
           title="Undo">
           <IconUndo className="w-4 h-4" />
         </button>
+        {me && onChangePlayer && (
+          <button onClick={onChangePlayer}
+            className="text-[10px] text-broker-text-muted hover:text-white px-1.5 py-0.5">Switch</button>
+        )}
       </div>
     </div>
   )
