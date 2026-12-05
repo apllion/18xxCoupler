@@ -51,7 +51,7 @@ export const g1830 = {
     { name: '4', distance: 4, price: 300, rustsOn: 'D', num: 4 },
     { name: '5', distance: 5, price: 450, num: 3, events: ['close_companies'] },
     { name: '6', distance: 6, price: 630, num: 2 },
-    { name: 'D', distance: 999, price: 1100, num: 20, availableOn: '6', discount: { '4': 300, '5': 300, '6': 300 } },
+    { name: 'D', distance: 999, price: 1100, num: 99, availableOn: '6', discount: { '4': 300, '5': 300, '6': 300 } },
   ],
 
   terrainCosts: [40, 60],
@@ -81,6 +81,7 @@ export const g1830 = {
     { sym: 'CA', name: 'Camden & Amboy', value: 160, revenue: 25,
       desc: 'Purchaser immediately receives a 10% share of PRR stock.' },
     { sym: 'BO', name: 'Baltimore & Ohio', value: 220, revenue: 30,
-      desc: 'Owner receives the President\'s certificate of B&O. Closes when B&O buys its first train. Cannot be sold to a corporation.' },
+      desc: 'Owner receives the President\'s certificate of B&O. Closes when B&O buys its first train. Cannot be sold to a corporation.',
+      grantsPresidentShare: 'B&O', canSellToCorp: false },
   ],
 }

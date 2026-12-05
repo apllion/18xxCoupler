@@ -1125,14 +1125,27 @@ function handleHalfDividend(state, { corpSym, totalRevenue }) {
     }
   }
 
+  // Unsold share dividends (same logic as full pay — IPO/market shares)
+  const unsoldRule = state.title.unsoldShareDividends || 'market'
+  const ipoPct = poolPercent(corp.ipo)
+  const mktPct = poolPercent(corp.market)
+  if ((unsoldRule === 'ipo' || unsoldRule === 'both') && ipoPct > 0) {
+    const ipoPayout = perShare * (ipoPct / regShare)
+    corp.cash += ipoPayout
+    state.bank.cash -= ipoPayout
+  }
+  if ((unsoldRule === 'market' || unsoldRule === 'both') && mktPct > 0) {
+    const mktPayout = perShare * (mktPct / regShare)
+    corp.cash += mktPayout
+    state.bank.cash -= mktPayout
+  }
+
   // Other half to corp treasury
   const treasuryHalf = totalRevenue - halfRevenue
   corp.cash += treasuryHalf
   state.bank.cash -= treasuryHalf
 
   // Half pay price movement: use the half-pay perShare for the movement strategy.
-  // Titles like 1846 have thresholds (e.g., >= 0.5x price → stay, >= price → right).
-  // The perShare here is the half-pay amount per share, so the strategy can decide.
   moveDividend(state.stockMarket, corpSym, perShare, state.title.dividendMovement, totalRevenue)
 }
 
@@ -1197,6 +1210,20 @@ function handleBuyPrivate(state, { playerId, companySym, price }) {
   player.cash -= price
   state.bank.cash += price
   assignPrivate(company, playerId, 'player')
+
+  // Special: private grants a president's share (e.g. 1830 BO → B&O)
+  if (company.grantsPresidentShare) {
+    const corpSym = company.grantsPresidentShare
+    const corp = state.corporations.find(c => c.sym === corpSym)
+    if (corp) {
+      const cert = takeCert(corp.ipo, corpSym, { isPresident: true })
+      if (cert) {
+        player.shares.push(cert)
+        // IPO the corp if not already
+        if (!corp.ipoed) corp.ipoed = true
+      }
+    }
+  }
 }
 
 function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }) {

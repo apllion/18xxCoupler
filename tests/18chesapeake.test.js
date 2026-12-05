@@ -75,7 +75,7 @@ describe('18Chesapeake setup', () => {
 
   it('has terrain costs configured', () => {
     const game = makeChes()
-    expect(game.title.terrainCosts).toEqual([20, 40])
+    expect(game.title.terrainCosts).toEqual([40, 80])
   })
 })
 

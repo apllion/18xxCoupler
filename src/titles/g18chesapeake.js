@@ -48,10 +48,10 @@ export const g18chesapeake = {
     { name: '4', distance: 4, price: 300, rustsOn: 'D', num: 5 },
     { name: '5', distance: 5, price: 500, num: 3, events: ['close_companies'] },
     { name: '6', distance: 6, price: 630, num: 2 },
-    { name: 'D', distance: 999, price: 900, num: 20, availableOn: '6', discount: { '4': 200, '5': 200, '6': 200 } },
+    { name: 'D', distance: 999, price: 900, num: 99, availableOn: '6', discount: { '4': 200, '5': 200, '6': 200 } },
   ],
 
-  terrainCosts: [20, 40],
+  terrainCosts: [40, 80],
 
   corporations: [
     { sym: 'PRR', name: 'Pennsylvania Railroad', tokens: [0,40,60,80], color: '#237333', coordinates: 'F2' },
