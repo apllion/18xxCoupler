@@ -6,8 +6,8 @@ import { remainingCount } from '../../engine/depot.js'
 import { currentPhase, trainLimit } from '../../engine/phase.js'
 import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
 
-export default function TrainRoster({ game, fmt }) {
-  const [expanded, setExpanded] = useState(false)
+export default function TrainRoster({ game, fmt, startExpanded = false }) {
+  const [expanded, setExpanded] = useState(startExpanded)
 
   const trainDefs = game.title.trains || []
   const phases = game.title.phases || []

@@ -13,6 +13,7 @@ import { IconBack, IconUndo } from '../shared/Icons.jsx'
 import CorpBadge from '../shared/CorpBadge.jsx'
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
 import { corpPrice } from '../../engine/stockMarket.js'
+import { currentPhase, trainLimit } from '../../engine/phase.js'
 import MarketCard from './MarketCard.jsx'
 import CorpCard from './CorpCard.jsx'
 import TrainRoster from './TrainRoster.jsx'
@@ -56,14 +57,11 @@ function PlayerShellInner() {
   const cards = useMemo(() => {
     const list = []
 
-    // Pregame card: show if round is Pregame or if privates haven't all been sold
-    const isPregame = !roundType || roundType === 'Pregame'
-    if (isPregame) {
-      list.push({ id: 'pregame', label: 'Pregame', color: '#6366f1', type: 'pregame' })
-    }
+    // Game card: always first — the anchor
+    list.push({ id: 'game', label: 'Game', color: '#6366f1', type: 'game' })
 
     // Market card: always
-    list.push({ id: 'market', label: 'Market', color: '#22c55e', type: 'market' })
+    list.push({ id: 'market', label: 'Mkt', color: '#22c55e', type: 'market' })
 
     // Corp cards: one per IPO'd corp
     for (const sym of corpOrder) {
@@ -110,8 +108,8 @@ function PlayerShellInner() {
   function renderCard() {
     if (!activeCard) return null
     switch (activeCard.type) {
-      case 'pregame':
-        return <PregameCard game={game} me={me} fmt={fmt} roundType={roundType} />
+      case 'game':
+        return <GameCard game={game} fmt={fmt} roundType={roundType} me={me} />
       case 'market':
         return <MarketCard {...data} />
       case 'corp': {
@@ -182,7 +180,7 @@ function PlayerShellInner() {
   )
 
   // Train roster (collapsible, always available)
-  const trainRoster = <TrainRoster game={game} fmt={fmt} />
+  // Train roster moved into GameCard
 
   return (
     <div className="bg-broker-bg text-white flex flex-col min-h-screen">
@@ -196,7 +194,6 @@ function PlayerShellInner() {
         {dots}
         {renderCard()}
         {/* Train roster at bottom */}
-        <div className="mt-4">{trainRoster}</div>
         </div>
       </div>
     </div>
@@ -339,50 +336,71 @@ function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCert
   )
 }
 
-function PregameCard({ game, me, fmt, roundType }) {
-  const companies = (game.companies || []).filter(c => !c.closed)
-  const myPrivates = companies.filter(c => c.ownerId === me?.id)
-  const available = companies.filter(c => !c.ownerId)
+function GameCard({ game, fmt, roundType, me }) {
+  const pm = game.phaseManager
+  const phase = pm ? currentPhase(pm) : (game.title.phases || [])[0]
+  const phaseName = phase?.name || '1'
+  const limit = pm ? trainLimit(pm) : (phase?.trainLimit || 4)
+  const tiles = phase?.tiles || ['yellow']
+  const ors = phase?.operatingRounds || 1
+  const bankCash = game.bank?.cash ?? 0
+
+  const isPregame = !roundType || roundType === 'Pregame'
 
   return (
-    <div className="space-y-4">
-      <div className="bg-broker-surface rounded-lg px-4 py-3 text-center">
-        <div className="text-sm text-white font-medium">
-          {game.title.pregame?.[0]?.label || 'Private Auction'}
-        </div>
-        <div className="text-xs text-broker-text-muted mt-1">
-          Happening at the table. The Umpire records results.
+    <div className="rounded-xl overflow-hidden border border-white/10 bg-indigo-900/20">
+      {/* Header */}
+      <div className="px-3 py-2 bg-indigo-900/40">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold text-white">{game.title.title}</span>
+          {game.title.tier <= 1 && (
+            <span className="text-[10px] bg-amber-900/60 text-amber-200 px-1.5 py-0.5 rounded">Open</span>
+          )}
         </div>
       </div>
-      {me && (
-        <div className="text-center">
-          <span className="text-2xl font-bold text-broker-cash">{fmt(me.cash)}</span>
-        </div>
-      )}
-      {myPrivates.length > 0 && (
+
+      {/* Round + Phase */}
+      <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between">
         <div>
-          <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Your Privates</div>
-          {myPrivates.map(c => (
-            <div key={c.sym} className="bg-broker-gold/10 border border-broker-gold/30 rounded-lg px-3 py-2 text-sm mb-1">
-              <span className="font-bold text-broker-gold">{c.sym}</span>
-              <span className="text-broker-text-muted ml-2">{fmt(c.value)}</span>
-              {c.revenue > 0 && <span className="text-broker-accent ml-2">+{fmt(c.revenue)}/OR</span>}
-            </div>
-          ))}
+          <span className="text-xs text-broker-text-muted">Round </span>
+          <span className={`text-sm font-bold ${
+            roundType === 'SR' ? 'text-green-400' : roundType === 'OR' ? 'text-amber-300' : 'text-white'
+          }`}>{roundType || 'Pregame'}</span>
         </div>
-      )}
-      {available.length > 0 && (
-        <div>
-          <div className="text-xs text-broker-text-muted uppercase tracking-wider mb-1">Available</div>
-          {available.map(c => (
-            <div key={c.sym} className="bg-broker-surface border border-broker-border rounded-lg px-3 py-2 text-sm mb-1">
-              <span className="font-bold text-white">{c.sym}</span>
-              <span className="text-broker-text-muted ml-2">{fmt(c.value)}</span>
-              {c.revenue > 0 && <span className="text-broker-accent ml-2">+{fmt(c.revenue)}/OR</span>}
-            </div>
-          ))}
+        <div className="text-right">
+          <span className="text-xs text-broker-text-muted">Phase </span>
+          <span className="text-sm font-bold text-white">{phaseName}</span>
         </div>
-      )}
+      </div>
+
+      {/* Phase details */}
+      <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between">
+        <div className="flex gap-1">
+          {['yellow', 'green', 'brown', 'gray'].map(color => {
+            const active = tiles.includes(color)
+            const bg = { yellow: 'bg-yellow-500', green: 'bg-green-600', brown: 'bg-amber-800', gray: 'bg-gray-500' }[color]
+            return (
+              <span key={color}
+                className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${active ? `${bg} text-white` : 'bg-white/5 text-white/20'}`}>
+                {color}
+              </span>
+            )
+          })}
+        </div>
+        <div className="flex gap-3 text-xs text-broker-text-muted">
+          <span>Limit <span className="text-white font-medium">{limit}</span></span>
+          <span>{ors} OR{ors > 1 ? 's' : ''}</span>
+        </div>
+      </div>
+
+      {/* Bank */}
+      <div className="px-3 py-2 border-b border-white/10 flex items-center justify-between">
+        <span className="text-xs text-broker-text-muted">Bank</span>
+        <span className="text-sm font-bold text-broker-cash">{fmt(bankCash)}</span>
+      </div>
+
+      {/* Train roster — always expanded on Game card */}
+      <TrainRoster game={game} fmt={fmt} startExpanded />
     </div>
   )
 }
