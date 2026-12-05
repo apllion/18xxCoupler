@@ -16,6 +16,7 @@ import { corpPrice } from '../../engine/stockMarket.js'
 import MarketCard from './MarketCard.jsx'
 import CorpCard from './CorpCard.jsx'
 import TrainRoster from './TrainRoster.jsx'
+import ActionSheet, { ActionButton } from './ActionSheet.jsx'
 
 export default function PlayerShell() {
   return (
@@ -155,7 +156,10 @@ function PlayerShellInner() {
       case 'player': {
         const player = game.players.find(p => p.id === activeCard.playerId)
         if (!player) return null
-        return <PlayerCard game={game} fmt={fmt} player={player} corps={corps} shareSize={shareSize} certLimit={certLimit} playerCertCount={baseData.playerCertCount} />
+        const isMe = player.id === me?.id
+        return <PlayerCard game={game} fmt={fmt} player={player} corps={corps} shareSize={shareSize}
+          certLimit={certLimit} playerCertCount={baseData.playerCertCount}
+          isMe={isMe} isSR={isSR} dispatch={isMe ? dispatch : null} />
       }
       default: return null
     }
@@ -302,7 +306,8 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
   )
 }
 
-function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCertCount }) {
+function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCertCount, isMe, isSR, dispatch }) {
+  const [actionCorpSym, setActionCorpSym] = useState(null)
   const nw = playerNetWorth(game, player.id)
   const certs = playerCertCount(game, player)
 
@@ -310,17 +315,21 @@ function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCert
     const pct = player.shares.filter(s => s.corpSym === c.sym && !s.isShort).reduce((s, x) => s + x.percent, 0)
     if (pct === 0) return null
     const pres = player.shares.some(s => s.corpSym === c.sym && s.isPresident)
+    const sellable = player.shares.filter(s => s.corpSym === c.sym && !s.isPresident).reduce((s, x) => s + x.percent, 0)
     const price = c.price || corpPrice(game.stockMarket, c.sym) || 0
-    return { sym: c.sym, corp: c, pct, pres, price }
+    return { sym: c.sym, corp: c, pct, pres, price, sellable }
   }).filter(Boolean)
 
   const privates = (game.companies || []).filter(c => c.ownerId === player.id && c.ownerType === 'player' && !c.closed)
   const totalShareValue = holdings.reduce((s, h) => s + h.price * (h.pct / shareSize), 0)
 
+  const canAct = isMe && isSR && dispatch
+  const actionTarget = actionCorpSym ? holdings.find(h => h.sym === actionCorpSym) : null
+
   return (
-    <div className="rounded-xl overflow-hidden border border-white/10 bg-slate-800/30">
+    <div className={`rounded-xl overflow-hidden border ${isMe ? 'border-blue-500/30' : 'border-white/10'} bg-slate-800/30`}>
       {/* Header */}
-      <div className="px-3 py-2 bg-slate-700/50">
+      <div className={`px-3 py-2 ${isMe ? 'bg-blue-900/40' : 'bg-slate-700/50'}`}>
         <div className="flex items-center justify-between">
           <span className="text-lg font-bold text-white">{player.name}</span>
           <div className="text-right">
@@ -330,20 +339,28 @@ function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCert
         </div>
       </div>
 
-      {/* Holdings */}
+      {/* Holdings — tap row to sell (SR, own card) */}
       {holdings.length > 0 && (
         <div className="px-3 py-2 border-b border-white/10">
           <div className="space-y-1">
-            {holdings.map(h => (
-              <div key={h.sym} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CorpBadge sym={h.corp.sym} color={h.corp.color} textColor={h.corp.textColor}
-                    stripeColor={h.corp.stripeColor} stripeTextColor={h.corp.stripeTextColor} />
-                  <span className="text-xs text-white">{h.pct}%{h.pres ? '*' : ''}</span>
-                </div>
-                <span className="text-xs text-broker-text-muted">{fmt(h.price * (h.pct / shareSize))}</span>
-              </div>
-            ))}
+            {holdings.map(h => {
+              const tappable = canAct && h.sellable > 0
+              return (
+                <button key={h.sym} disabled={!tappable}
+                  onClick={tappable ? () => setActionCorpSym(h.sym) : undefined}
+                  className={`w-full flex items-center justify-between py-0.5 ${tappable ? 'hover:bg-white/5 cursor-pointer rounded' : ''}`}>
+                  <div className="flex items-center gap-2">
+                    <CorpBadge sym={h.corp.sym} color={h.corp.color} textColor={h.corp.textColor}
+                      stripeColor={h.corp.stripeColor} stripeTextColor={h.corp.stripeTextColor} />
+                    <span className="text-xs text-white">{h.pct}%{h.pres ? '*' : ''}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-broker-text-muted">{fmt(h.price * (h.pct / shareSize))}</span>
+                    {tappable && <span className="text-broker-text-muted text-xs">▸</span>}
+                  </div>
+                </button>
+              )
+            })}
           </div>
           <div className="text-[10px] text-broker-text-muted mt-1 text-right">
             Shares {fmt(totalShareValue)} · Certs {certs}/{certLimit}
@@ -368,6 +385,24 @@ function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCert
       {/* Debt */}
       {(player.debt || 0) > 0 && (
         <div className="px-3 py-2 text-xs text-red-300">Debt: {fmt(player.debt)}</div>
+      )}
+
+      {/* Sell action sheet */}
+      {actionTarget && dispatch && (
+        <ActionSheet
+          title={<span className="flex items-center justify-center gap-2">
+            <CorpBadge sym={actionTarget.corp.sym} color={actionTarget.corp.color} textColor={actionTarget.corp.textColor} />
+            <span className="text-white">You hold {actionTarget.pct}%{actionTarget.pres ? ' (President)' : ''}</span>
+          </span>}
+          onClose={() => setActionCorpSym(null)}>
+          {Array.from({ length: Math.floor(actionTarget.sellable / shareSize) }, (_, i) => {
+            const pct = (i + 1) * shareSize
+            return (
+              <ActionButton key={pct} label={`Sell ${pct}%`} sublabel={fmt(actionTarget.price * (pct / shareSize))} variant="sell"
+                onClick={() => { dispatch({ type: 'SELL_SHARES', playerId: player.id, corpSym: actionCorpSym, percent: pct }); setActionCorpSym(null) }} />
+            )
+          })}
+        </ActionSheet>
       )}
     </div>
   )
