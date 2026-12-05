@@ -252,6 +252,7 @@ function PlayerShellInner() {
 
       <div className="flex-1 overflow-y-auto p-3"
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <div className="max-w-2xl mx-auto">
         {/* Compact holdings strip */}
         <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
           certLimit={certLimit} playerCertCount={baseData.playerCertCount} />
@@ -263,6 +264,7 @@ function PlayerShellInner() {
         {renderCard()}
         {/* Train roster at bottom */}
         <div className="mt-4">{trainRoster}</div>
+        </div>
       </div>
     </div>
   )

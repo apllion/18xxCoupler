@@ -221,7 +221,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
                   <span key={`${seller.sym}-${i}`} className="inline-flex items-center gap-1">
                     {hasPhysicalKeyboard ? (
                       <input type="number" placeholder={`${t.name}@${seller.sym}`}
-                        className="w-20 bg-white/5 border border-white/10 rounded px-1 py-0.5 text-white text-center text-xs"
+                        className="w-20 bg-white/5 border border-white/10 rounded px-1 py-0.5 text-white text-center text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         onChange={e => setTrainBuyPrice(prev => ({ ...prev, [key]: parseInt(e.target.value) || 0 }))}
                         onKeyDown={e => { if (e.key === 'Enter' && trainBuyPrice[key] > 0) dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: trainBuyPrice[key], fromCorpSym: seller.sym }) }} />
                     ) : (
