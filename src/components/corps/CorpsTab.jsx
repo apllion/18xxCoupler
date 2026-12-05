@@ -458,7 +458,8 @@ function CorpDetail({ game, corp, dispatch, fmt, onNext, plusPlus }) {
         <div className="space-y-1">
           {nextAvailableTrains(game.depot).map((t) => {
             const canAfford = corp.cash >= t.price
-            const count = remainingCount(game.depot, t.name)
+            const rawCount = remainingCount(game.depot, t.name)
+            const count = rawCount > 20 ? '∞' : rawCount
             return (
               <button
                 key={t.name}

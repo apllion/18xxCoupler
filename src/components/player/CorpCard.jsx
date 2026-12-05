@@ -48,7 +48,6 @@ function hasPaidThisOR(game, corpSym) {
 export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, showActions, isOR }) {
   const shareSize = game.title.shares?.[1] ?? 10
   const [revInput, setRevInput] = useState('')
-  const [showAdvanced, setShowAdvanced] = useState(false)
   const [showTrainSheet, setShowTrainSheet] = useState(false)
   const [trainBuyPrice, setTrainBuyPrice] = useState({})
   const revRef = useRef(null)
@@ -61,7 +60,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
   const history = revenueHistory(game.actionLog, corp.sym, 5)
   const done = hasPaidThisOR(game, corp.sym)
 
-  useEffect(() => { setRevInput(''); setShowAdvanced(false); setShowTrainSheet(false) }, [corp.sym])
+  useEffect(() => { setRevInput(''); setShowTrainSheet(false) }, [corp.sym])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -355,27 +354,11 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
         )
       })()}
 
-      {/* ═══ MORE (always available on action cards) ═══ */}
-      {showActions && (
-        <div className="px-3 py-1.5">
-          <button onClick={() => setShowAdvanced(v => !v)}
-            className="text-[10px] text-broker-text-muted hover:text-white">
-            {showAdvanced ? '▾ less' : '▸ more'}
-          </button>
-          {showAdvanced && (
-            <div className="flex gap-1.5 flex-wrap mt-1.5">
-              {corp.trains.map(t => (
-                <button key={t.id} onClick={() => dispatch({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: t.name })}
-                  className="text-[10px] bg-red-900/30 text-red-300 px-2 py-0.5 rounded">Discard {t.name}</button>
-              ))}
-              <button onClick={() => dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: 0 })}
-                className="text-[10px] bg-red-900/30 text-red-300 px-2 py-0.5 rounded">{fmt(0)} Withhold</button>
-              {corp.tokensPlaced > 0 && (
-                <button onClick={() => dispatch({ type: 'REMOVE_TOKEN', corpSym: corp.sym })}
-                  className="text-[10px] bg-red-900/30 text-red-300 px-2 py-0.5 rounded">Undo Token</button>
-              )}
-            </div>
-          )}
+      {/* ═══ CORRECTIONS (tiny, bottom of card) ═══ */}
+      {showActions && (corp.tokensPlaced > 0) && (
+        <div className="px-3 py-1 flex gap-2">
+          <button onClick={() => dispatch({ type: 'REMOVE_TOKEN', corpSym: corp.sym })}
+            className="text-[9px] text-broker-text-muted/50 hover:text-red-300">undo token</button>
         </div>
       )}
 
@@ -432,6 +415,16 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
               )
             })
           ))}
+          {/* Discard existing trains */}
+          {corp.trains.length > 0 && (
+            <>
+              <div className="text-[10px] text-broker-text-muted mt-2 mb-1">Discard</div>
+              {corp.trains.map(t => (
+                <ActionButton key={t.id} label={`Discard ${t.name}-train`} variant="danger"
+                  onClick={() => { dispatch({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: t.name }); setShowTrainSheet(false) }} />
+              ))}
+            </>
+          )}
         </ActionSheet>
       )}
     </div>

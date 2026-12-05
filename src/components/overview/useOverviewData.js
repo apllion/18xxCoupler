@@ -115,7 +115,8 @@ export function useOverviewData() {
     for (const t of game.depot.upcoming) {
       if (!seen.has(t.name)) {
         seen.add(t.name)
-        groups.push({ name: t.name, price: t.price, count: remainingCount(game.depot, t.name), rustsOn: t.rustsOn })
+        const count = remainingCount(game.depot, t.name)
+        groups.push({ name: t.name, price: t.price, count: count > 20 ? '∞' : count, rustsOn: t.rustsOn })
       }
     }
     return groups
