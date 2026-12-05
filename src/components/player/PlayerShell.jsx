@@ -97,8 +97,9 @@ function PlayerShellInner() {
     const set = new Set()
     for (const card of cards) {
       if (card.type !== 'corp') continue
+      const corp = (corps || []).find(c => c.sym === card.sym)
       const isMyPres = me?.shares.some(s => s.corpSym === card.sym && s.isPresident)
-      if (isOR && isMyPres) set.add(card.id)
+      if (isOR && isMyPres && corp?.floated) set.add(card.id)
     }
     return set
   }, [cards, me?.shares, isOR])
@@ -156,7 +157,7 @@ function PlayerShellInner() {
         const corp = corps.find(c => c.sym === activeCard.sym)
         if (!corp) return null
         const isMyPres = me?.shares?.some(s => s.corpSym === corp.sym && s.isPresident)
-        const showActions = isOR && isMyPres
+        const showActions = isOR && isMyPres && corp.floated
         return <CorpCard {...data} corp={corp} isMyPres={isMyPres} showActions={showActions} />
       }
       default: return null

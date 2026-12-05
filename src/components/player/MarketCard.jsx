@@ -215,7 +215,7 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
                     else setBuyCorpSym(c.sym)
                   }}
                     className="text-xs bg-broker-green/80 hover:bg-broker-green text-white px-2 py-1.5 rounded min-h-[36px]">
-                    Buy
+                    {canBuyIPO && !canBuyMkt ? `Buy ${fmt(c.parPrice || price)}` : canBuyMkt && !canBuyIPO ? `Buy ${fmt(price)}` : 'Buy'}
                   </button>
                 )}
               </div>}
