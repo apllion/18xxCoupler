@@ -452,11 +452,16 @@ function PregameCard({ game, fmt, me }) {
           <div className="space-y-1">
             {owned.map(c => {
               const owner = game.players.find(p => p.id === c.ownerId)
+              // Find actual purchase price from action log
+              const buyAction = (game.actionLog || []).find(e =>
+                e.action.type === 'BUY_PRIVATE' && e.action.companySym === c.sym
+              )
+              const paidPrice = buyAction?.action?.price || c.value
               return (
                 <div key={c.sym} className="flex items-center justify-between text-xs">
                   <span className="text-white/60">{c.sym}</span>
                   <span className="text-broker-text-muted">
-                    {owner?.name || c.ownerId} · {fmt(c.value)}
+                    {owner?.name || c.ownerId} · {fmt(paidPrice)}
                   </span>
                 </div>
               )

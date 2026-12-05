@@ -51,9 +51,10 @@ export default function TrainRoster({ game, fmt, startExpanded = false }) {
           {trainDefs.map(t => {
             const remaining = game.depot ? remainingCount(game.depot, t.name) : t.num
             const onCorps = trainsOnCorps[t.name] || 0
-            const total = typeof t.num === 'number' ? t.num : '∞'
+            const total = typeof t.num === 'number' && t.num <= 20 ? t.num : '∞'
+            const isUnlimited = total === '∞'
             const isCurrentType = game.depot?.upcoming?.[0]?.name === t.name
-            const isPast = remaining === 0 && total !== '∞'
+            const isPast = remaining === 0 && !isUnlimited
 
             return (
               <div key={t.name}
@@ -63,7 +64,7 @@ export default function TrainRoster({ game, fmt, startExpanded = false }) {
                 <span className={`text-xl font-black w-8 text-center ${isCurrentType ? 'text-broker-accent' : 'text-white'}`}>{t.name}</span>
                 <span className="text-xs text-broker-cash w-12">{fmt(t.price)}</span>
                 <span className="text-xs text-broker-text-muted flex-1">
-                  {remaining === 0 && total !== '∞' ? <span className="text-red-400">sold out</span> : <>{remaining} left</>}
+                  {isUnlimited ? '∞' : remaining === 0 ? <span className="text-red-400">sold out</span> : <>{remaining} left</>}
                   {onCorps > 0 && <span className="ml-1">({onCorps} owned)</span>}
                 </span>
                 {t.rustsOn && <span className="text-[10px] text-red-400">⚡{t.rustsOn}</span>}
