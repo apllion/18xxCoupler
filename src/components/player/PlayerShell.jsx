@@ -209,6 +209,7 @@ function PlayerShellInner() {
 }
 
 function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
+  const showSwitches = useRoleStore((s) => s.showRoleSwitches)
   const phaseName = game.phaseManager?.phases?.[game.phaseManager.currentIndex]?.name || '1'
   return (
     <div className="flex items-center gap-2 px-3 py-1.5 bg-broker-surface border-b border-broker-border flex-shrink-0">
@@ -228,9 +229,13 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
           title="Undo">
           <IconUndo className="w-4 h-4" />
         </button>
-        {me && onChangePlayer && (
+        {showSwitches && me && onChangePlayer && (
           <button onClick={onChangePlayer}
             className="text-[10px] text-broker-text-muted hover:text-white px-1.5 py-0.5">Switch</button>
+        )}
+        {showSwitches && (
+          <button onClick={() => useRoleStore.getState().setRole('umpire')}
+            className="text-[10px] text-broker-text-muted hover:text-white px-1.5 py-0.5">Umpire</button>
         )}
       </div>
     </div>
@@ -409,6 +414,16 @@ function GameCard({ game, fmt, roundType, me }) {
 
       {/* Train roster — always expanded on Game card */}
       <TrainRoster game={game} fmt={fmt} startExpanded />
+
+      {/* Quick switch to Umpire (only if role switches enabled) */}
+      {useRoleStore.getState().showRoleSwitches && (
+        <div className="px-3 py-2 border-t border-white/10">
+          <button onClick={() => useRoleStore.getState().setRole('umpire')}
+            className="w-full text-xs text-broker-text-muted hover:text-white bg-broker-surface hover:bg-broker-surface-hover rounded-lg py-2">
+            Umpire view
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -21,6 +21,7 @@ export default function BrokerOverview() {
   const { game, fmt, phase, label: _label, limit, corps, unfloated, depotGroups, lastRevenue, corpPrivates, playerPrivates, lastAction, selPlayer, selCorp, curRow, setCurRow, curCol, setCurCol, panel, setPanel, revenueInput, setRevenueInput, revRef, rootRef, cursorRef, onKeyDown, closePanel, doAction, inReplay, fullLog, enterReplay, exitReplay, replayTo, enterWhatIf, isWhatIf, exitWhatIf, canUndo, undo, canRedo, redo, isSR, isOR, isPre, superUmpire } = d
   const su = superUmpire
   const enabledReminders = useUIStore((s) => s.reminders)
+  const showRoleSwitches = useRoleStore((s) => s.showRoleSwitches)
 
   const curIdx = game.actionLog.length - 1
 
@@ -91,13 +92,17 @@ export default function BrokerOverview() {
           <button onClick={() => canUndo() && undo()} className="text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center" title="Undo"><IconUndo className="w-4 h-4" /></button>
           <button onClick={() => canRedo() && redo()} className="text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center" title="Redo"><IconRedo className="w-4 h-4" /></button>
           <button onClick={() => setPanel(panel === 'settings' ? null : 'settings')} className="text-xs text-broker-text-muted hover:text-white bg-broker-surface-hover px-2 py-1 rounded min-h-[36px] flex items-center">Settings</button>
-          <span className="text-broker-border">│</span>
-          {game.players.map(p => (
-            <button key={p.id} onClick={() => { useRoleStore.getState().setRole('player'); useRoleStore.getState().setPlayerId(p.id) }}
-              className="text-[10px] text-broker-text-muted hover:text-white px-1 py-0.5 min-h-[28px]" title={`Switch to ${p.name}`}>
-              {p.name.slice(0, 4)}
-            </button>
-          ))}
+          {showRoleSwitches && (
+            <>
+              <span className="text-broker-border">│</span>
+              {game.players.map(p => (
+                <button key={p.id} onClick={() => { useRoleStore.getState().setRole('player'); useRoleStore.getState().setPlayerId(p.id) }}
+                  className="text-[10px] text-broker-text-muted hover:text-white px-1 py-0.5 min-h-[28px]" title={`Switch to ${p.name}`}>
+                  {p.name.slice(0, 4)}
+                </button>
+              ))}
+            </>
+          )}
         </div>
       </div>
 

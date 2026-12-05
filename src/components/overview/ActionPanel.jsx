@@ -10,6 +10,7 @@ import { useSyncContext } from '../../hooks/SyncContext.jsx'
 import { useWakeLock } from '../../hooks/useWakeLock.js'
 import { REMINDER_DEFS } from '../../engine/reminders.js'
 import { useThemeStore, themes as brokerThemes } from '../../store/themeStore.js'
+import { useRoleStore } from '../../store/roleStore.js'
 import { exportGamePdf } from '../../utils/exportPdf.js'
 import { exportGame } from '../../utils/persistence.js'
 import { CorpCard } from './CorpCard.jsx'
@@ -1115,6 +1116,13 @@ function SettingsPanel({ game, doAction: _doAction }) {
           <div className={labelColor}>Turn Tracking</div>
           <Btn v={turnTracking === 'on' ? 'green' : 'blue'} o={() => useUIStore.getState().toggleTurnTracking()}>
             {turnTracking === 'on' ? 'On' : 'Off'}
+          </Btn>
+        </div>
+        <div>
+          <div className={labelColor}>Role Switches</div>
+          <Btn v={useRoleStore.getState().showRoleSwitches ? 'green' : 'blue'}
+            o={() => useRoleStore.getState().toggleRoleSwitches()}>
+            {useRoleStore.getState().showRoleSwitches ? 'On' : 'Off'}
           </Btn>
         </div>
         <div>
