@@ -84,6 +84,10 @@ export const g1846 = {
     { sym: 'BIG4', name: 'Big 4', tokens: [0], color: '#00ffff', textColor: '#000', coordinates: 'G9', type: 'minor', floatPercent: 100 },
   ],
 
+  setupNotes: {
+    3: 'Remove 2 random corps from C&O, ERIE, PRR. Draft 3 groups of 4 cards (remove 1 per group).',
+    2: 'Use 2-player variant. Different draft distribution.',
+  },
   pregame: [{ id: 'draft', label: 'Secret Draft', type: 'draft' }],
   draftStyle: 'secret',       // secret pick from visible pool, reveal at end
   draftPassCards: 'per_player', // add 1 pass card per player (0 in 2p)

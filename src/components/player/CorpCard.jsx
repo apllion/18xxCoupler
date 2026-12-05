@@ -372,15 +372,23 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
       {/* ═══ TRAIN ACTION SHEET ═══ */}
       {showTrainSheet && (
         <ActionSheet title={`Buy train for ${corp.sym}`} onClose={() => setShowTrainSheet(false)}>
-          {/* Depot trains */}
-          {(game.depot ? nextAvailableTrains(game.depot) : []).map(t => {
+          {/* Depot trains + variants */}
+          {(game.depot ? nextAvailableTrains(game.depot) : []).flatMap(t => {
             const remaining = game.depot ? remainingCount(game.depot, t.name) : '?'
-            return (
+            const trainDef = (game.title.trains || []).find(td => td.name === t.name)
+            const variants = trainDef?.variants || []
+            return [
               <ActionButton key={t.name} label={`${t.name}-train from depot`}
                 sublabel={`${fmt(t.price)} · ${remaining > 20 ? '∞' : remaining} left`}
                 variant="buy" disabled={corp.cash < t.price}
-                onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price }); setShowTrainSheet(false) }} />
-            )
+                onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price }); setShowTrainSheet(false) }} />,
+              ...variants.map(v => (
+                <ActionButton key={v.name} label={`${v.name}-train from depot`}
+                  sublabel={`${fmt(v.price)} · variant of ${t.name}`}
+                  variant="buy" disabled={corp.cash < v.price}
+                  onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: v.price }); setShowTrainSheet(false) }} />
+              ))
+            ]
           })}
           {/* Upcoming info */}
           {game.depot && (() => {

@@ -412,6 +412,13 @@ function GameCard({ game, fmt, roundType, me }) {
         <span className="text-sm font-bold text-broker-cash">{fmt(bankCash)}</span>
       </div>
 
+      {/* Setup notes (player-count specific) */}
+      {game.title.setupNotes?.[game.players?.length] && (
+        <div className="px-3 py-2 border-b border-white/10">
+          <span className="text-[10px] text-amber-300">{game.title.setupNotes[game.players.length]}</span>
+        </div>
+      )}
+
       {/* Train roster — always expanded on Game card */}
       <TrainRoster game={game} fmt={fmt} startExpanded />
 

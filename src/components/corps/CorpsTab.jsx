@@ -456,29 +456,41 @@ function CorpDetail({ game, corp, dispatch, fmt, onNext, plusPlus }) {
       <div className="bg-broker-surface rounded-lg p-3">
         <div className="text-xs text-broker-text-muted mb-2 font-medium uppercase">Buy Train from Depot</div>
         <div className="space-y-1">
-          {nextAvailableTrains(game.depot).map((t) => {
+          {nextAvailableTrains(game.depot).flatMap((t) => {
             const canAfford = corp.cash >= t.price
             const rawCount = remainingCount(game.depot, t.name)
             const count = rawCount > 20 ? '∞' : rawCount
-            return (
-              <button
-                key={t.name}
+            const trainDef = (game.title.trains || []).find(td => td.name === t.name)
+            const variants = trainDef?.variants || []
+            return [
+              <button key={t.name}
                 onClick={() => canAfford && handleBuyTrain(t.name, t.price)}
                 disabled={!canAfford}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded text-sm ${
-                  canAfford
-                    ? 'bg-broker-surface-hover hover:bg-broker-surface-hover text-white'
-                    : 'bg-broker-bg text-broker-text-muted cursor-not-allowed'
-                }`}
-              >
+                  canAfford ? 'bg-broker-surface-hover hover:bg-broker-surface-hover text-white' : 'bg-broker-bg text-broker-text-muted cursor-not-allowed'
+                }`}>
                 <span className="font-medium">{t.name}-train</span>
                 <span>
                   {fmt(t.price)}
                   {t.rustsOn && <span className="text-xs text-red-400 ml-1">rusts on {t.rustsOn}</span>}
                   <span className="text-xs text-broker-text-muted ml-2">({count} left)</span>
                 </span>
-              </button>
-            )
+              </button>,
+              ...variants.map(v => {
+                const vAfford = corp.cash >= v.price
+                return (
+                  <button key={v.name}
+                    onClick={() => vAfford && handleBuyTrain(t.name, v.price)}
+                    disabled={!vAfford}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded text-sm ${
+                      vAfford ? 'bg-broker-surface-hover hover:bg-broker-surface-hover text-white' : 'bg-broker-bg text-broker-text-muted cursor-not-allowed'
+                    }`}>
+                    <span className="font-medium">{v.name}-train <span className="text-xs text-broker-text-muted">(variant)</span></span>
+                    <span>{fmt(v.price)}<span className="text-xs text-broker-text-muted ml-2">({count} left)</span></span>
+                  </button>
+                )
+              })
+            ]
           })}
         </div>
       </div>
