@@ -32,18 +32,9 @@ function PlayerShellInner() {
   const storedPlayerId = useRoleStore((s) => s.playerId)
   const [playerId, setPlayerId] = useState(storedPlayerId)
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
-  const [isLandscape, setIsLandscape] = useState(false)
   const [cardIdx, setCardIdx] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
   const [hiddenCards, setHiddenCards] = useState(_hiddenCards)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(orientation: landscape)')
-    setIsLandscape(mq.matches)
-    function onChange(e) { setIsLandscape(e.matches) }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
 
   const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData || {}
   const me = game?.players?.find(p => p.id === playerId) || null
@@ -188,8 +179,6 @@ function PlayerShellInner() {
     )
   }
 
-  const twoPanel = isLandscape && hasPhysicalKeyboard
-
   // Round indicator
   let modeBorder, modeText, modeLabel
   if (roundType === 'SR') {
@@ -200,57 +189,54 @@ function PlayerShellInner() {
     modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = roundType || 'Setup'
   }
 
-  // Hide/show helpers
-  function hideCard(cardId) {
-    const next = new Set(hiddenCards).add(cardId)
-    _hiddenCards = next
-    setHiddenCards(next)
-    // Move to next card (or previous if at end)
-    if (visibleCards[safeIdx]?.id === cardId) {
-      const nextVisible = visibleCards.filter(c => c.id !== cardId)
-      const newIdx = Math.min(safeIdx, nextVisible.length - 1)
-      setCardIdx(Math.max(0, newIdx))
+  // Hide/show toggle: one button hides all no-action cards, another shows all
+  const noActionCards = cards.filter(c => c.type === 'corp' && !cardHasActions.has(c.id))
+  const isFiltered = hiddenCount > 0
+
+  function toggleFilter() {
+    if (isFiltered) {
+      // Show all
+      _hiddenCards = new Set()
+      setHiddenCards(new Set())
+    } else {
+      // Hide all no-action cards
+      const toHide = new Set(noActionCards.map(c => c.id))
+      _hiddenCards = toHide
+      setHiddenCards(toHide)
+      // Clamp card index to visible range
+      const newVisible = cards.filter(c => !toHide.has(c.id))
+      setCardIdx(i => Math.min(i, newVisible.length - 1))
     }
-  }
-  function showAllCards() {
-    _hiddenCards = new Set()
-    setHiddenCards(new Set())
   }
 
   // Navigation dots
   const dots = (
-    <div className="flex items-center justify-center gap-1 py-2 flex-shrink-0 flex-wrap">
+    <div className="flex items-center justify-center gap-1 py-1.5 flex-shrink-0 flex-wrap">
       {visibleCards.map((card, i) => {
         const active = i === safeIdx
         const label = card.type === 'market' ? 'Mkt' : card.type === 'pregame' ? 'Pre' : card.label
-        const canHide = card.type === 'corp' && !cardHasActions.has(card.id)
         return (
-          <span key={card.id} className="relative inline-flex">
-            <button onClick={() => setCardIdx(i)}
-              className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-all ${
-                active ? 'ring-2 ring-white scale-105' : 'opacity-50'
-              }`}
-              style={{
-                backgroundColor: card.color,
-                color: card.textColor || '#fff',
-                minWidth: 28,
-              }}
-              title={card.label}>
-              {label}
-            </button>
-            {canHide && active && (
-              <button onClick={(e) => { e.stopPropagation(); hideCard(card.id) }}
-                className="absolute -top-2 -right-2 w-3.5 h-3.5 rounded-full bg-red-900 text-red-300 text-[7px] leading-none flex items-center justify-center hover:bg-red-700"
-                title="Hide">×</button>
-            )}
-          </span>
+          <button key={card.id} onClick={() => setCardIdx(i)}
+            className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-all ${
+              active ? 'ring-2 ring-white scale-105' : 'opacity-50'
+            }`}
+            style={{
+              backgroundColor: card.color,
+              color: card.textColor || '#fff',
+              minWidth: 28,
+            }}
+            title={card.label}>
+            {label}
+          </button>
         )
       })}
-      {hiddenCount > 0 && (
-        <button onClick={showAllCards}
-          className="rounded-full px-2 py-0.5 text-[9px] font-bold bg-broker-surface text-broker-text-muted hover:text-white transition-colors"
-          title="Show all cards">
-          +{hiddenCount}
+      {noActionCards.length > 0 && (
+        <button onClick={toggleFilter}
+          className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-colors ${
+            isFiltered ? 'bg-broker-accent text-white' : 'bg-broker-surface text-broker-text-muted hover:text-white'
+          }`}
+          title={isFiltered ? 'Show all cards' : 'Show only my corps'}>
+          {isFiltered ? `+${hiddenCount}` : '⚡'}
         </button>
       )}
     </div>
@@ -260,41 +246,24 @@ function PlayerShellInner() {
   const trainRoster = <TrainRoster game={game} fmt={fmt} />
 
   return (
-    <div className={`bg-broker-bg text-white flex flex-col ${twoPanel ? 'h-screen' : 'min-h-screen'}`}>
+    <div className="bg-broker-bg text-white flex flex-col min-h-screen">
       <TopBar game={game} fmt={fmt} rt={rt} isSR={isSR} isOR={isOR} me={me}
         onChangePlayer={() => setPlayerId(null)} />
 
-      {twoPanel ? (
-        <div className="flex-1 flex min-h-0">
-          {/* Left panel: holdings */}
-          <div className="w-[40%] border-r border-broker-border overflow-y-auto p-3">
-            <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
-              certLimit={certLimit} playerCertCount={baseData.playerCertCount} />
-            <div className="mt-3">{trainRoster}</div>
-          </div>
-          {/* Right panel: card sequence */}
-          <div className="w-[60%] overflow-y-auto p-3"
-            onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            <div className={`border-l-2 ${modeBorder} pl-3 mb-1`}>
-              <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
-            </div>
-            {dots}
-            {renderCard()}
-          </div>
+      <div className="flex-1 overflow-y-auto p-3"
+        onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        {/* Compact holdings strip */}
+        <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
+          certLimit={certLimit} playerCertCount={baseData.playerCertCount} />
+        {/* Round + dots + card */}
+        <div className={`border-l-2 ${modeBorder} pl-3 mb-1 mt-2`}>
+          <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
         </div>
-      ) : (
-        <div className="flex-1 overflow-y-auto p-3"
-          onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <PlayerHoldings game={game} me={me} fmt={fmt} holdings={holdings} corps={corps} shareSize={shareSize}
-            certLimit={certLimit} playerCertCount={baseData.playerCertCount} compact />
-          <div className={`border-l-2 ${modeBorder} pl-3 mb-1 mt-2`}>
-            <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
-          </div>
-          {dots}
-          {renderCard()}
-          <div className="mt-4">{trainRoster}</div>
-        </div>
-      )}
+        {dots}
+        {renderCard()}
+        {/* Train roster at bottom */}
+        <div className="mt-4">{trainRoster}</div>
+      </div>
     </div>
   )
 }
@@ -332,76 +301,27 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
   )
 }
 
-function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, playerCertCount, compact }) {
-  const totalShareValue = holdings.reduce((s, h) => {
-    const price = h.corp.price || 0
-    return s + price * (h.pct / shareSize)
-  }, 0)
+function PlayerHoldings({ game, me, fmt, holdings, corps, shareSize, certLimit, playerCertCount }) {
   const certs = playerCertCount(game, me)
 
-  if (compact) {
-    return (
-      <div className="space-y-1">
-        <div className="flex items-center gap-3">
-          <span className="text-lg font-bold">{me.name}</span>
-          <span className="text-broker-cash font-bold">{fmt(me.cash)}</span>
-          <span className="text-xs text-broker-text-muted">Net <span className="text-broker-cash">{fmt(playerNetWorth(game, me.id))}</span></span>
-          <span className="text-xs text-broker-text-muted">Certs {certs}/{certLimit}</span>
-        </div>
-        {holdings.length > 0 && (
-          <div className="flex gap-1 flex-wrap">
-            {holdings.map(h => (
-              <span key={h.sym} className="inline-flex items-center gap-0.5 text-xs">
-                <CorpBadge sym={h.corp.sym} color={h.corp.color} textColor={h.corp.textColor}
-                  stripeColor={h.corp.stripeColor} stripeTextColor={h.corp.stripeTextColor} />
-                <span className="text-broker-text-muted">{h.pct}%{h.pres ? 'P' : ''}</span>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-3">
-      <div>
-        <div className="text-lg font-bold">{me.name}</div>
-        <div className="flex items-center gap-3 mt-1">
-          <span className="text-2xl font-bold text-broker-cash">{fmt(me.cash)}</span>
-          <div className="text-xs text-broker-text-muted space-y-0.5">
-            <div>Shares: <span className="text-broker-cash/70">{fmt(totalShareValue)}</span></div>
-            <div>Net: <span className="text-broker-cash">{fmt(playerNetWorth(game, me.id))}</span></div>
-            <div>Certs: {certs}/{certLimit}</div>
-          </div>
-        </div>
+    <div className="space-y-1">
+      <div className="flex items-center gap-3">
+        <span className="text-lg font-bold">{me.name}</span>
+        <span className="text-broker-cash font-bold">{fmt(me.cash)}</span>
+        <span className="text-xs text-broker-text-muted">Net <span className="text-broker-cash">{fmt(playerNetWorth(game, me.id))}</span></span>
+        <span className="text-xs text-broker-text-muted">Certs {certs}/{certLimit}</span>
       </div>
       {holdings.length > 0 && (
-        <div className="space-y-1">
+        <div className="flex gap-1 flex-wrap">
           {holdings.map(h => (
-            <div key={h.sym} className="flex items-center justify-between bg-broker-bg rounded-lg px-2 py-1.5">
-              <div className="flex items-center gap-2">
-                <CorpBadge sym={h.corp.sym} color={h.corp.color} textColor={h.corp.textColor}
-                  stripeColor={h.corp.stripeColor} stripeTextColor={h.corp.stripeTextColor} />
-                <span className="text-sm">{h.pct}%{h.pres ? ' P' : ''}</span>
-              </div>
-              <span className="text-xs text-broker-text-muted">{fmt(h.corp.price)}</span>
-            </div>
+            <span key={h.sym} className="inline-flex items-center gap-0.5 text-xs">
+              <CorpBadge sym={h.corp.sym} color={h.corp.color} textColor={h.corp.textColor}
+                stripeColor={h.corp.stripeColor} stripeTextColor={h.corp.stripeTextColor} />
+              <span className="text-broker-text-muted">{h.pct}%{h.pres ? 'P' : ''}</span>
+            </span>
           ))}
         </div>
-      )}
-      {(game.companies || []).some(c => c.ownerId === me.id && c.ownerType === 'player' && !c.closed) && (
-        <div>
-          <div className="text-xs text-broker-text-muted mb-1">Privates</div>
-          <div className="flex gap-1 flex-wrap">
-            {(game.companies || []).filter(c => c.ownerId === me.id && c.ownerType === 'player' && !c.closed).map(c => (
-              <span key={c.sym} className="text-xs bg-broker-green/30 text-broker-accent px-2 py-0.5 rounded">{c.sym}</span>
-            ))}
-          </div>
-        </div>
-      )}
-      {(me.debt || 0) > 0 && (
-        <div className="text-sm text-red-300">Debt: {fmt(me.debt)}</div>
       )}
     </div>
   )

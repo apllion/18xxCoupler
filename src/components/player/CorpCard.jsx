@@ -45,7 +45,7 @@ function hasPaidThisOR(game, corpSym) {
   })
 }
 
-export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, showActions }) {
+export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, showActions, isOR }) {
   const shareSize = game.title.shares?.[1] ?? 10
   const [revInput, setRevInput] = useState('')
   const [showAdvanced, setShowAdvanced] = useState(false)
@@ -142,13 +142,13 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
                 onClick={canPlace ? () => dispatch({ type: 'PLACE_TOKEN', corpSym: corp.sym, price: cost }) : undefined}
                 disabled={!canPlace}
                 className={`w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold transition-all ${
-                  placed ? 'border-white/20 bg-white/5 text-white/30 line-through'
-                  : canPlace ? 'border-broker-green bg-broker-green/20 text-broker-green cursor-pointer hover:bg-broker-green/30 ring-2 ring-broker-green/40'
+                  placed ? 'border-white/30 bg-white/10 text-white/60'
+                  : canPlace ? 'border-broker-green bg-broker-green/20 text-white cursor-pointer hover:bg-broker-green/30 ring-2 ring-broker-green/40'
                   : 'border-white/10 bg-white/5 text-broker-text-muted'
                 }`}
                 style={placed ? {} : { borderColor: canPlace ? undefined : corp.color + '40' }}
                 title={placed ? 'Placed' : canPlace ? `Place (${fmt(cost)})` : fmt(cost)}>
-                {placed ? '✓' : (cost > 0 ? fmt(cost) : '0')}
+                {placed ? '✓' : fmt(cost)}
               </button>
             )
           })}
@@ -194,7 +194,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
                   disabled={corp.cash < t.price}
                   className="text-xs bg-blue-800/60 hover:bg-blue-700 disabled:opacity-20 text-white px-2 py-1 rounded-lg min-h-[36px] border border-blue-700/30">
                   <span className="font-bold text-base">{t.name}</span> {fmt(t.price)}
-                  <span className="text-blue-300 ml-0.5">({remaining})</span>
+                  <span className="text-blue-300 ml-0.5">({remaining > 20 ? '∞' : remaining})</span>
                 </button>
               )
             })}
@@ -207,7 +207,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
               if (upcoming.length === 0) return null
               return upcoming.map(t => (
                 <span key={t.name} className="text-[10px] text-broker-text-muted bg-white/5 px-1.5 py-1 rounded">
-                  <span className="font-bold">{t.name}</span> {fmt(t.price)} ×{remainingCount(game.depot, t.name)}
+                  <span className="font-bold">{t.name}</span> {fmt(t.price)} {(() => { const r = remainingCount(game.depot, t.name); return r > 20 ? '∞' : `×${r}` })()}
                   {t.rustsOn && <span className="text-red-400 ml-0.5">⚡{t.rustsOn}</span>}
                 </span>
               ))
@@ -280,7 +280,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
             <span className="text-[10px] text-broker-text-muted w-10">Rev</span>
             {hasPhysicalKeyboard ? (
               <input ref={revRef} type="number" value={revInput} onChange={e => setRevInput(e.target.value)}
-                placeholder="0" className="w-20 bg-white/10 border border-white/10 rounded-lg px-2 py-2 text-white text-center text-lg min-h-[44px]" />
+                placeholder="0" className="w-20 bg-white/10 border border-white/10 rounded-lg px-2 py-2 text-white text-center text-lg min-h-[44px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
             ) : (
               <button onClick={openRevNumPad}
                 className="w-20 bg-white/10 border border-white/10 rounded-lg px-2 py-2 text-white text-center text-lg min-h-[44px]">
@@ -380,10 +380,10 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
       {/* ═══ FOOTER: status + done badge + president info ═══ */}
       <div className="px-3 py-2 flex items-center justify-between">
         <div className="text-xs text-broker-text-muted">
-          {pres && <><span className={isMyPres ? 'text-broker-gold' : 'text-white'}>{pres.name}</span> · {fmt(pres.cash)}</>}
+          {pres && <span className={isMyPres ? 'text-broker-gold' : 'text-white'}>{pres.name}</span>}
         </div>
         <div className="flex items-center gap-2">
-          {done && <span className="text-[10px] text-green-400 bg-green-900/40 px-1.5 py-0.5 rounded">done</span>}
+          {isOR && done && <span className="text-[10px] text-green-400 bg-green-900/40 px-1.5 py-0.5 rounded">done</span>}
           {showActions && (
             <button onClick={() => setShowAdvanced(v => !v)}
               className="text-[10px] text-broker-text-muted hover:text-white">
