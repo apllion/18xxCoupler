@@ -9,36 +9,34 @@ const saved = (() => {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {} } catch { return {} }
 })()
 
-export const useRoleStore = create((set) => ({
+function persist(state) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) } catch { /* no-op */ }
+}
+
+export const useRoleStore = create((set, get) => ({
   role: saved.role || null,       // 'umpire' | 'player' | 'kibitzer' | 'display' | null
   playerId: saved.playerId || null, // which player this device represents (for 'player' role)
   showRoleSwitches: saved.showRoleSwitches ?? false, // show umpire/player quick-switch buttons
 
   setRole: (role) => {
-    set((s) => {
-      const next = { role, playerId: role === 'player' ? s.playerId : null }
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch { /* no-op */ }
-      return next
-    })
+    const s = get()
+    const next = { role, playerId: role === 'player' ? s.playerId : null, showRoleSwitches: s.showRoleSwitches }
+    persist(next)
+    set(next)
   },
 
   setPlayerId: (id) => {
-    set((s) => {
-      const next = { ...s, playerId: id }
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ role: s.role, playerId: id })) } catch { /* no-op */ }
-      return { playerId: id }
-    })
+    const s = get()
+    const next = { role: s.role, playerId: id, showRoleSwitches: s.showRoleSwitches }
+    persist(next)
+    set({ playerId: id })
   },
 
   toggleRoleSwitches: () => {
-    set((s) => {
-      const next = !s.showRoleSwitches
-      try {
-        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, showRoleSwitches: next }))
-      } catch { /* no-op */ }
-      return { showRoleSwitches: next }
-    })
+    const s = get()
+    const next = { role: s.role, playerId: s.playerId, showRoleSwitches: !s.showRoleSwitches }
+    persist(next)
+    set({ showRoleSwitches: !s.showRoleSwitches })
   },
 
   reset: () => {
