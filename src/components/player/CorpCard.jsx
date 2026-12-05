@@ -7,7 +7,7 @@ import { nextAvailableTrains, remainingCount } from '../../engine/depot.js'
 import { corpPrice, parPrices } from '../../engine/stockMarket.js'
 import { regularSharePercent } from '../../engine/corporation.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
-import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
+// Icons removed — no more collapsible sections
 import { useNumPad, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
 import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
@@ -48,7 +48,6 @@ function hasPaidThisOR(game, corpSym) {
 export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres, showActions, isOR }) {
   const shareSize = game.title.shares?.[1] ?? 10
   const [revInput, setRevInput] = useState('')
-  const [showAdvanced, setShowAdvanced] = useState(false)
   const [trainBuyPrice, setTrainBuyPrice] = useState({})
   const revRef = useRef(null)
   const numPad = useNumPad()
@@ -60,7 +59,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
   const history = revenueHistory(game.actionLog, corp.sym, 5)
   const done = hasPaidThisOR(game, corp.sym)
 
-  useEffect(() => { setRevInput(''); setShowAdvanced(false) }, [corp.sym])
+  useEffect(() => { setRevInput('') }, [corp.sym])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -122,9 +121,12 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
               <span className="text-xs opacity-80 truncate max-w-[140px]">{corp.name}</span>
             )}
           </div>
-          <div className="text-right">
-            <div className="text-lg font-bold">{fmt(corp.cash)}</div>
-            <div className="text-[10px] opacity-70">{fmt(price)} mkt</div>
+          <div className="text-right flex items-center gap-2">
+            {isOR && done && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded">done</span>}
+            <div>
+              <div className="text-lg font-bold">{fmt(corp.cash)}</div>
+              <div className="text-[10px] opacity-70">{fmt(price)} mkt</div>
+            </div>
           </div>
         </div>
       </div>
@@ -377,60 +379,40 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
         )
       })()}
 
-      {/* ═══ FOOTER: status + done badge + president info ═══ */}
-      <div className="px-3 py-2 flex items-center justify-between">
-        <div className="text-xs text-broker-text-muted">
-          {pres && <span className={isMyPres ? 'text-broker-gold' : 'text-white'}>{pres.name}</span>}
-        </div>
-        <div className="flex items-center gap-2">
-          {isOR && done && <span className="text-[10px] text-green-400 bg-green-900/40 px-1.5 py-0.5 rounded">done</span>}
-          {showActions && (
-            <button onClick={() => setShowAdvanced(v => !v)}
-              className="text-[10px] text-broker-text-muted hover:text-white">
-              {showAdvanced ? '▾ less' : '▸ more'}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ═══ ADVANCED (collapsed by default) ═══ */}
-      {showActions && showAdvanced && (
-        <div className="px-3 py-2 border-t border-white/10 space-y-2">
-          {game.title.loans && game.title.loans.type !== '1880_player' && (() => {
-            const lc = game.title.loans
-            if (lc.type === '18rg_debt') {
-              const dt = corp.debtTokens || 0
-              if (dt <= 0) return null
-              const dp = game.debtMarketPrice || lc.debtStartPrice || 50
-              return (
-                <div className="flex gap-1">
-                  <span className="text-xs text-broker-text-muted">Debt: {dt}×{fmt(dp)}</span>
-                  <button onClick={() => dispatch({ type: 'PAY_DEBT_TOKEN', corpSym: corp.sym })}
-                    disabled={corp.cash < dp}
-                    className="text-[10px] bg-green-800/40 disabled:opacity-20 text-green-300 px-2 py-0.5 rounded">Pay</button>
-                </div>
-              )
-            }
-            const label = lc.type === '1849' ? 'Bond' : 'Loan'
-            return (
-              <div className="flex gap-1">
-                <button onClick={() => dispatch({ type: 'TAKE_LOAN', corpSym: corp.sym })}
-                  className="text-[10px] bg-red-800/40 text-red-300 px-2 py-0.5 rounded">Take {label}</button>
-                {corp.loans > 0 && (
-                  <>
-                    <button onClick={() => dispatch({ type: 'REPAY_LOAN', corpSym: corp.sym })}
-                      className="text-[10px] bg-green-800/40 text-green-300 px-2 py-0.5 rounded">Repay</button>
-                    <button onClick={() => dispatch({ type: 'PAY_INTEREST', corpSym: corp.sym })}
-                      className="text-[10px] bg-amber-800/40 text-amber-300 px-2 py-0.5 rounded">Interest</button>
-                  </>
-                )}
-              </div>
-            )
-          })()}
-          <button onClick={() => dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: 0 })}
-            className="text-[10px] bg-red-900/30 text-red-300 px-2 py-0.5 rounded">¥0 Withhold</button>
-        </div>
-      )}
+      {/* ═══ LOANS (title-specific, inline) ═══ */}
+      {showActions && game.title.loans && game.title.loans.type !== '1880_player' && (() => {
+        const lc = game.title.loans
+        if (lc.type === '18rg_debt') {
+          const dt = corp.debtTokens || 0
+          if (dt <= 0) return null
+          const dp = game.debtMarketPrice || lc.debtStartPrice || 50
+          return (
+            <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
+              <span className="text-[10px] text-broker-text-muted w-10">Debt</span>
+              <span className="text-xs text-broker-text-muted">{dt}×{fmt(dp)}</span>
+              <button onClick={() => dispatch({ type: 'PAY_DEBT_TOKEN', corpSym: corp.sym })}
+                disabled={corp.cash < dp}
+                className="text-[10px] bg-green-800/40 disabled:opacity-20 text-green-300 px-2 py-0.5 rounded">Pay</button>
+            </div>
+          )
+        }
+        const label = lc.type === '1849' ? 'Bond' : 'Loan'
+        return (
+          <div className="px-3 py-2 border-b border-white/10 flex items-center gap-2">
+            <span className="text-[10px] text-broker-text-muted w-10">Loan</span>
+            <button onClick={() => dispatch({ type: 'TAKE_LOAN', corpSym: corp.sym })}
+              className="text-[10px] bg-red-800/40 text-red-300 px-2 py-0.5 rounded">Take {label}</button>
+            {corp.loans > 0 && (
+              <>
+                <button onClick={() => dispatch({ type: 'REPAY_LOAN', corpSym: corp.sym })}
+                  className="text-[10px] bg-green-800/40 text-green-300 px-2 py-0.5 rounded">Repay</button>
+                <button onClick={() => dispatch({ type: 'PAY_INTEREST', corpSym: corp.sym })}
+                  className="text-[10px] bg-amber-800/40 text-amber-300 px-2 py-0.5 rounded">Interest</button>
+              </>
+            )}
+          </div>
+        )
+      })()}
     </div>
   )
 }
