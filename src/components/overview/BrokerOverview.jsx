@@ -5,6 +5,7 @@ import { useOverviewData, playerSharePercent, playerCertCount, isPresident } fro
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
 import { checkReminders } from '../../engine/reminders.js'
 import { useUIStore } from '../../store/uiStore.js'
+import { useRoleStore } from '../../store/roleStore.js'
 import { ActionPanel } from './ActionPanel.jsx'
 import { ContextBar } from './ContextBar.jsx'
 import { InlineEdit } from './InlineEdit.jsx'
@@ -90,6 +91,13 @@ export default function BrokerOverview() {
           <button onClick={() => canUndo() && undo()} className="text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center" title="Undo"><IconUndo className="w-4 h-4" /></button>
           <button onClick={() => canRedo() && redo()} className="text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center" title="Redo"><IconRedo className="w-4 h-4" /></button>
           <button onClick={() => setPanel(panel === 'settings' ? null : 'settings')} className="text-xs text-broker-text-muted hover:text-white bg-broker-surface-hover px-2 py-1 rounded min-h-[36px] flex items-center">Settings</button>
+          <span className="text-broker-border">│</span>
+          {game.players.map(p => (
+            <button key={p.id} onClick={() => { useRoleStore.getState().setRole('player'); useRoleStore.getState().setPlayerId(p.id) }}
+              className="text-[10px] text-broker-text-muted hover:text-white px-1 py-0.5 min-h-[28px]" title={`Switch to ${p.name}`}>
+              {p.name.slice(0, 4)}
+            </button>
+          ))}
         </div>
       </div>
 
