@@ -60,6 +60,12 @@ function PlayerShellInner() {
     // Game card: always first — the anchor
     list.push({ id: 'game', label: 'Game', color: '#6366f1', type: 'game' })
 
+    // Pregame card: auction, privates. Disappears after pregame.
+    const isPregame = !roundType || roundType === 'Pregame'
+    if (isPregame) {
+      list.push({ id: 'pregame', label: 'Pre', color: '#a855f7', type: 'pregame' })
+    }
+
     // Market card: always
     list.push({ id: 'market', label: 'Mkt', color: '#22c55e', type: 'market' })
 
@@ -110,6 +116,8 @@ function PlayerShellInner() {
     switch (activeCard.type) {
       case 'game':
         return <GameCard game={game} fmt={fmt} roundType={roundType} me={me} />
+      case 'pregame':
+        return <PregameCard game={game} fmt={fmt} me={me} />
       case 'market':
         return <MarketCard {...data} />
       case 'corp': {
@@ -401,6 +409,67 @@ function GameCard({ game, fmt, roundType, me }) {
 
       {/* Train roster — always expanded on Game card */}
       <TrainRoster game={game} fmt={fmt} startExpanded />
+    </div>
+  )
+}
+
+function PregameCard({ game, fmt, me }) {
+  const companies = (game.companies || []).filter(c => !c.closed)
+  const owned = companies.filter(c => c.ownerId)
+  const available = companies.filter(c => !c.ownerId)
+
+  return (
+    <div className="rounded-xl overflow-hidden border border-white/10 bg-purple-900/20">
+      {/* Header */}
+      <div className="px-3 py-2 bg-purple-900/40">
+        <span className="text-sm font-bold text-white">
+          {game.title.pregame?.[0]?.label || 'Private Auction'}
+        </span>
+      </div>
+
+      {/* Available privates */}
+      {available.length > 0 && (
+        <div className="px-3 py-2 border-b border-white/10">
+          <div className="text-[10px] text-broker-text-muted mb-1">Available</div>
+          <div className="space-y-1">
+            {available.map(c => (
+              <div key={c.sym} className="flex items-center justify-between text-xs">
+                <span className="font-bold text-white">{c.sym}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-broker-cash">{fmt(c.value)}</span>
+                  {c.revenue > 0 && <span className="text-broker-text-muted">+{fmt(c.revenue)}/OR</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sold privates */}
+      {owned.length > 0 && (
+        <div className="px-3 py-2">
+          <div className="text-[10px] text-broker-text-muted mb-1">Sold</div>
+          <div className="space-y-1">
+            {owned.map(c => {
+              const owner = game.players.find(p => p.id === c.ownerId)
+              return (
+                <div key={c.sym} className="flex items-center justify-between text-xs">
+                  <span className="text-white/60">{c.sym}</span>
+                  <span className="text-broker-text-muted">
+                    {owner?.name || c.ownerId} · {fmt(c.value)}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {available.length === 0 && owned.length > 0 && (
+        <div className="px-3 py-2 text-center text-xs text-broker-text-muted">
+          All privates sold
+        </div>
+      )}
     </div>
   )
 }
