@@ -7,7 +7,7 @@ import { nextAvailableTrains, remainingCount } from '../../engine/depot.js'
 import { corpPrice, parPrices } from '../../engine/stockMarket.js'
 import { regularSharePercent } from '../../engine/corporation.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
-// Icons removed — no more collapsible sections
+import ActionSheet, { ActionButton } from './ActionSheet.jsx'
 import { useNumPad, usePhysicalKeyboard } from '../input/NumPadContext.jsx'
 import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
@@ -49,6 +49,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
   const shareSize = game.title.shares?.[1] ?? 10
   const [revInput, setRevInput] = useState('')
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [showTrainSheet, setShowTrainSheet] = useState(false)
   const [trainBuyPrice, setTrainBuyPrice] = useState({})
   const revRef = useRef(null)
   const numPad = useNumPad()
@@ -60,7 +61,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
   const history = revenueHistory(game.actionLog, corp.sym, 5)
   const done = hasPaidThisOR(game, corp.sym)
 
-  useEffect(() => { setRevInput(''); setShowAdvanced(false) }, [corp.sym])
+  useEffect(() => { setRevInput(''); setShowAdvanced(false); setShowTrainSheet(false) }, [corp.sym])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -166,8 +167,9 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
         )}
       </div>
 
-      {/* ═══ TRAINS: big names on the charter ═══ */}
-      <div className="px-3 py-2 border-b border-white/10">
+      {/* ═══ TRAINS: big names on the charter, tap to buy ═══ */}
+      <div className={`px-3 py-2 border-b border-white/10 ${showActions && corp.trains.length < trainLimit ? 'cursor-pointer hover:bg-white/5' : ''}`}
+        onClick={showActions && corp.trains.length < trainLimit ? () => setShowTrainSheet(true) : undefined}>
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-broker-text-muted w-10">Trains</span>
           <div className="flex gap-1.5 flex-1 flex-wrap">
@@ -180,66 +182,8 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
             )}
           </div>
           <span className="text-[10px] text-broker-text-muted">{corp.trains.length}/{trainLimit}</span>
+          {showActions && corp.trains.length < trainLimit && <span className="text-broker-text-muted text-xs">▸</span>}
         </div>
-
-        {/* Buy train — inline, part of the train area */}
-        {showActions && corp.trains.length < trainLimit && (
-          <div className="mt-1.5 flex gap-1.5 flex-wrap">
-            {(game.depot ? nextAvailableTrains(game.depot) : []).map(t => {
-              const remaining = game.depot ? remainingCount(game.depot, t.name) : '?'
-              return (
-                <button key={t.name}
-                  onClick={() => dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price })}
-                  disabled={corp.cash < t.price}
-                  className="text-xs bg-blue-800/60 hover:bg-blue-700 disabled:opacity-20 text-white px-2 py-1 rounded-lg min-h-[36px] border border-blue-700/30">
-                  <span className="font-bold text-base">{t.name}</span> {fmt(t.price)}
-                  <span className="text-blue-300 ml-0.5">({remaining > 20 ? '∞' : remaining})</span>
-                </button>
-              )
-            })}
-            {/* Upcoming types */}
-            {game.depot && (() => {
-              const trainDefs = game.title.trains || []
-              const current = game.depot.upcoming[0]
-              const seen = new Set(); if (current) seen.add(current.name)
-              const upcoming = trainDefs.filter(t => !seen.has(t.name) && remainingCount(game.depot, t.name) > 0)
-              if (upcoming.length === 0) return null
-              return upcoming.map(t => (
-                <span key={t.name} className="text-[10px] text-broker-text-muted bg-white/5 px-1.5 py-1 rounded">
-                  <span className="font-bold">{t.name}</span> {fmt(t.price)} {(() => { const r = remainingCount(game.depot, t.name); return r > 20 ? '∞' : `×${r}` })()}
-                  {t.rustsOn && <span className="text-red-400 ml-0.5">⚡{t.rustsOn}</span>}
-                </span>
-              ))
-            })()}
-            {/* Inter-corp */}
-            {corps.filter(c => c.sym !== corp.sym && c.trains.length > 0).map(seller => (
-              seller.trains.map((t, i) => {
-                const key = `${seller.sym}-${t.name}`
-                const bp = trainBuyPrice[key]
-                return (
-                  <span key={`${seller.sym}-${i}`} className="inline-flex items-center gap-1">
-                    {hasPhysicalKeyboard ? (
-                      <input type="number" placeholder={`${t.name}@${seller.sym}`}
-                        className="w-20 bg-white/5 border border-white/10 rounded px-1 py-0.5 text-white text-center text-xs [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        onChange={e => setTrainBuyPrice(prev => ({ ...prev, [key]: parseInt(e.target.value) || 0 }))}
-                        onKeyDown={e => { if (e.key === 'Enter' && trainBuyPrice[key] > 0) dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: trainBuyPrice[key], fromCorpSym: seller.sym }) }} />
-                    ) : (
-                      <button onClick={() => openTrainPriceNumPad(seller.sym, t.name)}
-                        className="text-[10px] bg-white/5 border border-white/10 text-broker-text-muted px-1.5 py-0.5 rounded">
-                        {t.name}@<CorpBadge sym={seller.sym} color={seller.color} textColor={seller.textColor} /> {bp ? fmt(bp) : '?'}
-                      </button>
-                    )}
-                    {bp > 0 && (
-                      <button onClick={() => dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: bp, fromCorpSym: seller.sym })}
-                        disabled={corp.cash < bp}
-                        className="text-[10px] bg-blue-800/60 disabled:opacity-20 text-white px-1.5 py-0.5 rounded">Buy {fmt(bp)}</button>
-                    )}
-                  </span>
-                )
-              })
-            ))}
-          </div>
-        )}
       </div>
 
       {/* ═══ SHARE TABLE: ownership ═══ */}
@@ -433,6 +377,62 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
             </div>
           )}
         </div>
+      )}
+
+      {/* ═══ TRAIN ACTION SHEET ═══ */}
+      {showTrainSheet && (
+        <ActionSheet title={`Buy train for ${corp.sym}`} onClose={() => setShowTrainSheet(false)}>
+          {/* Depot trains */}
+          {(game.depot ? nextAvailableTrains(game.depot) : []).map(t => {
+            const remaining = game.depot ? remainingCount(game.depot, t.name) : '?'
+            return (
+              <ActionButton key={t.name} label={`${t.name}-train from depot`}
+                sublabel={`${fmt(t.price)} · ${remaining > 20 ? '∞' : remaining} left`}
+                variant="buy" disabled={corp.cash < t.price}
+                onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price }); setShowTrainSheet(false) }} />
+            )
+          })}
+          {/* Upcoming info */}
+          {game.depot && (() => {
+            const trainDefs = game.title.trains || []
+            const current = game.depot.upcoming[0]
+            const seen = new Set(); if (current) seen.add(current.name)
+            const upcoming = trainDefs.filter(t => !seen.has(t.name) && remainingCount(game.depot, t.name) > 0)
+            if (upcoming.length === 0) return null
+            return (
+              <div className="flex gap-2 flex-wrap px-1 py-1 text-[10px] text-broker-text-muted">
+                {upcoming.map(t => (
+                  <span key={t.name} className="bg-broker-bg px-1.5 py-0.5 rounded">
+                    <span className="font-bold">{t.name}</span> {fmt(t.price)} {(() => { const r = remainingCount(game.depot, t.name); return r > 20 ? '∞' : `×${r}` })()}
+                    {t.rustsOn && <span className="text-red-400 ml-0.5">⚡{t.rustsOn}</span>}
+                  </span>
+                ))}
+              </div>
+            )
+          })()}
+          {/* Inter-corp trains */}
+          {corps.filter(c => c.sym !== corp.sym && c.trains.length > 0).map(seller => (
+            seller.trains.map((t, i) => {
+              const key = `${seller.sym}-${t.name}`
+              return (
+                <ActionButton key={`${seller.sym}-${i}`}
+                  label={`${t.name}-train from ${seller.sym}`}
+                  sublabel="enter price"
+                  onClick={() => {
+                    setShowTrainSheet(false)
+                    if (hasPhysicalKeyboard) {
+                      const price = parseInt(window.prompt(`Price for ${t.name} from ${seller.sym}:`), 10)
+                      if (price > 0) dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price, fromCorpSym: seller.sym })
+                    } else if (numPad) {
+                      numPad.openNumPad(`Price for ${t.name} from ${seller.sym}`, '', (price) => {
+                        if (price > 0) dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price, fromCorpSym: seller.sym })
+                      })
+                    }
+                  }} />
+              )
+            })
+          ))}
+        </ActionSheet>
       )}
     </div>
   )
