@@ -74,7 +74,7 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
               <span className="text-sm font-bold text-broker-cash w-14 text-right">{fmt(pCash)}</span>
               <span className="text-xs text-broker-text-muted w-14 text-right">{fmt(pShares)}</span>
               <span className="text-xs font-bold text-white w-16 text-right">{fmt(nw)}</span>
-              <div className="flex gap-0.5 flex-1 min-w-0">
+              <div className="flex gap-0.5 flex-1 min-w-0 overflow-hidden">
                 {pCorps.map(sym => {
                   const c = corps.find(x => x.sym === sym)
                   return c ? <CorpBadge key={sym} sym={c.sym} color={c.color} textColor={c.textColor} /> : null

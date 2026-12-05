@@ -26,9 +26,6 @@ export default function PlayerShell() {
   )
 }
 
-// Module-level: persists across role switches and remounts
-let _hiddenCards = new Set()
-
 function PlayerShellInner() {
   const baseData = useGameData()
   const storedPlayerId = useRoleStore((s) => s.playerId)
@@ -36,7 +33,6 @@ function PlayerShellInner() {
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
   const [cardIdx, setCardIdx] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
-  const [hiddenCards, setHiddenCards] = useState(_hiddenCards)
 
   const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData || {}
   const me = game?.players?.find(p => p.id === playerId) || null
@@ -85,48 +81,20 @@ function PlayerShellInner() {
     return list
   }, [roundType, corpOrder.join(','), corps.length, game?.players?.length, me?.id])
 
-  // Determine which corp cards have actions for this player
-  const cardHasActions = useMemo(() => {
-    const set = new Set()
-    for (const card of cards) {
-      if (card.type !== 'corp') continue
-      const corp = (corps || []).find(c => c.sym === card.sym)
-      const isMyPres = me?.shares.some(s => s.corpSym === card.sym && s.isPresident)
-      if (isOR && isMyPres && corp?.floated) set.add(card.id)
-    }
-    return set
-  }, [cards, me?.shares, isOR])
-
-  // Auto-unhide cards that now have actions
-  useEffect(() => {
-    setHiddenCards(prev => {
-      const toUnhide = [...cardHasActions].filter(id => prev.has(id))
-      if (toUnhide.length === 0) return prev
-      const next = new Set(prev)
-      for (const id of toUnhide) next.delete(id)
-      _hiddenCards = next
-      return next
-    })
-  }, [cardHasActions])
-
-  // Filter visible cards
-  const visibleCards = cards.filter(c => !hiddenCards.has(c.id))
-  const hiddenCount = cards.length - visibleCards.length
-
-  // Arrow key navigation between visible cards
-  const visLen = visibleCards.length
+  // Arrow key navigation
+  const cardsLen = cards.length
   useEffect(() => {
     function onKey(e) {
       if (e.target.tagName === 'INPUT') return
       if (e.key === 'ArrowLeft') setCardIdx(i => Math.max(0, i - 1))
-      else if (e.key === 'ArrowRight') setCardIdx(i => Math.min(visLen - 1, i + 1))
+      else if (e.key === 'ArrowRight') setCardIdx(i => Math.min(cardsLen - 1, i + 1))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [visLen])
+  }, [cardsLen])
 
-  const safeIdx = Math.min(cardIdx, visibleCards.length - 1)
-  const activeCard = visibleCards[safeIdx]
+  const safeIdx = Math.min(cardIdx, cards.length - 1)
+  const activeCard = cards[safeIdx]
 
   // Swipe handling
   function onTouchStart(e) { setTouchStart(e.touches[0].clientX) }
@@ -134,7 +102,7 @@ function PlayerShellInner() {
     if (touchStart === null) return
     const diff = e.changedTouches[0].clientX - touchStart
     if (diff > 60 && safeIdx > 0) setCardIdx(safeIdx - 1)
-    else if (diff < -60 && safeIdx < visibleCards.length - 1) setCardIdx(safeIdx + 1)
+    else if (diff < -60 && safeIdx < cards.length - 1) setCardIdx(safeIdx + 1)
     setTouchStart(null)
   }
 
@@ -189,40 +157,10 @@ function PlayerShellInner() {
     )
   }
 
-  // Round indicator
-  let modeBorder, modeText, modeLabel
-  if (roundType === 'SR') {
-    modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = 'Stock Round'
-  } else if (roundType === 'OR') {
-    modeBorder = 'border-amber-500'; modeText = 'text-amber-300'; modeLabel = 'Operating Round'
-  } else {
-    modeBorder = 'border-broker-accent'; modeText = 'text-broker-accent'; modeLabel = roundType || 'Setup'
-  }
-
-  // Hide/show toggle: one button hides all no-action cards, another shows all
-  const noActionCards = cards.filter(c => c.type === 'corp' && !cardHasActions.has(c.id))
-  const isFiltered = hiddenCount > 0
-
-  function toggleFilter() {
-    if (isFiltered) {
-      // Show all
-      _hiddenCards = new Set()
-      setHiddenCards(new Set())
-    } else {
-      // Hide all no-action cards
-      const toHide = new Set(noActionCards.map(c => c.id))
-      _hiddenCards = toHide
-      setHiddenCards(toHide)
-      // Clamp card index to visible range
-      const newVisible = cards.filter(c => !toHide.has(c.id))
-      setCardIdx(i => Math.min(i, newVisible.length - 1))
-    }
-  }
-
   // Navigation dots
   const dots = (
     <div className="flex items-center justify-center gap-1 py-1.5 flex-shrink-0 flex-wrap">
-      {visibleCards.map((card, i) => {
+      {cards.map((card, i) => {
         const active = i === safeIdx
         const label = card.type === 'market' ? 'Mkt' : card.type === 'pregame' ? 'Pre' : card.label
         return (
@@ -240,15 +178,6 @@ function PlayerShellInner() {
           </button>
         )
       })}
-      {noActionCards.length > 0 && (
-        <button onClick={toggleFilter}
-          className={`rounded-full px-2 py-0.5 text-[9px] font-bold transition-colors ${
-            isFiltered ? 'bg-broker-accent text-white' : 'bg-broker-surface text-broker-text-muted hover:text-white'
-          }`}
-          title={isFiltered ? 'Show all cards' : 'Show only my corps'}>
-          {isFiltered ? `+${hiddenCount}` : '⚡'}
-        </button>
-      )}
     </div>
   )
 
@@ -264,9 +193,6 @@ function PlayerShellInner() {
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="max-w-2xl mx-auto">
         {/* Round + dots + card */}
-        <div className={`border-l-2 ${modeBorder} pl-3 mb-1`}>
-          <span className={`text-xs font-bold ${modeText}`}>{modeLabel}</span>
-        </div>
         {dots}
         {renderCard()}
         {/* Train roster at bottom */}
@@ -365,6 +291,11 @@ function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCert
           <div className="text-[10px] text-broker-text-muted mt-1 text-right">
             Shares {fmt(totalShareValue)} · Certs {certs}/{certLimit}
           </div>
+        </div>
+      )}
+      {holdings.length === 0 && (
+        <div className="px-3 py-2 border-b border-white/10">
+          <div className="text-[10px] text-broker-text-muted">Certs {certs}/{certLimit}</div>
         </div>
       )}
 
