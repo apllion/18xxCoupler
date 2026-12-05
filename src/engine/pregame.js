@@ -16,15 +16,9 @@ export function filterCorporations(title, playerCount) {
     return true
   })
 
-  // Handle random corp removal (1849: remove 1 at 3p or 4p-reduced)
-  if (title.removeCorps) {
-    const removeCount = title.removeCorps[playerCount] || 0
-    if (removeCount > 0) {
-      // Don't actually remove randomly here — that's a table decision.
-      // Mark them as "may be removed" so the UI can show a hint.
-      // The actual removal is done via action.
-    }
-  }
+  // Corp removal (1846: remove N from a group) is handled manually
+  // via REMOVE_CORP action in Open mode. The removeCorps config is
+  // used by the UI to show which corps can be removed and how many.
 
   return corps
 }

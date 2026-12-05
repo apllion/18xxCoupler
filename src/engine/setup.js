@@ -32,7 +32,11 @@ export function createGame(baseTitle, playerNames, userVariant = null) {
   const corpDefs = filterCorporations(title, playerCount)
   const companyDefs = filterCompanies(title, playerCount)
 
-  let corporations = corpDefs.map((def) => createCorporation(def, title))
+  const allCorps = corpDefs.map((def) => createCorporation(def, title))
+  // Minors stay in corporations array (so all 38 .find() calls work)
+  // but also tracked separately for operating order and display
+  let corporations = allCorps
+  const minorSyms = allCorps.filter(c => c.type === 'minor').map(c => c.sym)
   const companies = companyDefs.map((def) => createPrivateCompany(def))
 
   // Shuffle corp order for titles with sequential random founding (1849)
@@ -64,6 +68,7 @@ export function createGame(baseTitle, playerNames, userVariant = null) {
     playerOrder: players.map((p) => p.id),  // mutable turn order
     priorityDeal: players[0].id,            // who starts each SR
     corporations,
+    minorSyms,
     companies,
     stockMarket,
     depot,

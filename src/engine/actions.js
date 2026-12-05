@@ -165,6 +165,17 @@ export function applyAction(state, action) {
     case 'ADJUST_CASH':
       handleAdjustCash(state, action)
       break
+    case 'REMOVE_CORP': {
+      // Remove a corporation from the game (1846 setup)
+      state.corporations = state.corporations.filter(c => c.sym !== action.corpSym)
+      break
+    }
+    case 'REMOVE_PRIVATE': {
+      // Remove a private company from the game (1846 draft setup)
+      const co = state.companies.find(c => c.sym === action.companySym)
+      if (co) { co.closed = true; co.ownerId = null; co.ownerType = null }
+      break
+    }
     case 'SET_PRIORITY': {
       // Give priority deal marker to a player
       state.priorityDeal = action.playerId
@@ -1028,6 +1039,22 @@ function handlePayDividend(state, { corpSym, totalRevenue }) {
   const corp = state.corporations.find((c) => c.sym === corpSym)
   if (!corp) return
 
+  // Minors: split 50/50 (half to owner, half to treasury). No stock movement.
+  if (corp.type === 'minor') {
+    const ownerHalf = Math.floor(totalRevenue / 2)
+    const treasuryHalf = totalRevenue - ownerHalf
+    // Find owner — the player who owns the corresponding private company
+    const company = (state.companies || []).find(c => c.controlsMinor === corpSym)
+    const owner = company ? state.players.find(p => p.id === company.ownerId) : null
+    if (owner) {
+      owner.cash += ownerHalf
+      state.bank.cash -= ownerHalf
+    }
+    corp.cash += treasuryHalf
+    state.bank.cash -= treasuryHalf
+    return
+  }
+
   const regShare = regularSharePercent(state, corpSym)
   const numShares = 100 / regShare // e.g., 5 for 20% shares, 10 for 10%
   const perShare = Math.floor(totalRevenue / numShares)
@@ -1211,6 +1238,28 @@ function handleBuyPrivate(state, { playerId, companySym, price }) {
   state.bank.cash += price
   assignPrivate(company, playerId, 'player')
 
+  // Special: private controls a minor (e.g. 1846 MS, BIG4)
+  if (company.controlsMinor) {
+    const minor = state.corporations.find(c => c.sym === company.controlsMinor && c.type === 'minor')
+    if (minor) {
+      minor.owner = playerId
+      minor.floated = true
+      minor.ipoed = true
+      // Give starting cash from bank (= company value)
+      minor.cash = company.value
+      state.bank.cash -= company.value
+      // Give a 2-train from depot if available
+      const train = state.depot?.upcoming?.find(t => t.name === '2')
+      if (train) {
+        const idx = state.depot.upcoming.indexOf(train)
+        state.depot.upcoming.splice(idx, 1)
+        minor.trains.push(train)
+      }
+      // Place home token
+      minor.tokensPlaced = 1
+    }
+  }
+
   // Special: private grants a president's share (e.g. 1830 BO → B&O)
   if (company.grantsPresidentShare) {
     const corpSym = company.grantsPresidentShare
@@ -1236,6 +1285,22 @@ function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }
   fromPlayer.cash += price
   toCorp.cash -= price
   assignPrivate(company, toCorpSym, 'corporation')
+
+  // Special: corp acquires a minor by buying its private (1846 MS/BIG4)
+  if (company.controlsMinor) {
+    const minor = state.corporations.find(c => c.sym === company.controlsMinor && c.type === 'minor')
+    if (minor && minor.floated) {
+      // Transfer minor's cash to buyer
+      toCorp.cash += minor.cash
+      minor.cash = 0
+      // Transfer minor's trains to buyer
+      for (const train of minor.trains) toCorp.trains.push(train)
+      minor.trains = []
+      // Close the minor
+      minor.floated = false
+      minor.closed = true
+    }
+  }
 }
 
 function handleCollectRevenue(state, { companySym }) {

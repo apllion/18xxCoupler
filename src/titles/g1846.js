@@ -84,8 +84,12 @@ export const g1846 = {
     { sym: 'BIG4', name: 'Big 4', tokens: [0], color: '#00ffff', textColor: '#000', coordinates: 'G9', type: 'minor', floatPercent: 100 },
   ],
 
+  removeCorps: {
+    3: { from: ['C&O', 'ERIE', 'PRR'], count: 2 },
+    4: { from: ['C&O', 'ERIE', 'PRR'], count: 1 },
+  },
   setupNotes: {
-    3: 'Remove 2 random corps from C&O, ERIE, PRR. Draft 3 groups of 4 cards (remove 1 per group).',
+    3: 'Remove 2 corps from C&O/ERIE/PRR (random or manual). Draft 3 groups of 4 cards.',
     2: 'Use 2-player variant. Different draft distribution.',
   },
   pregame: [{ id: 'draft', label: 'Secret Draft', type: 'draft' }],
@@ -114,9 +118,9 @@ export const g1846 = {
   },
 
   companies: [
-    { sym: 'MS', name: 'Michigan Southern', value: 60, revenue: 0,
+    { sym: 'MS', name: 'Michigan Southern', value: 60, revenue: 0, controlsMinor: 'MS',
       desc: 'Starts with $60, a 2-train, and a token in Detroit (C15). Operates first. Splits dividends with owner.' },
-    { sym: 'BIG4', name: 'Big 4', value: 40, revenue: 0,
+    { sym: 'BIG4', name: 'Big 4', value: 40, revenue: 0, controlsMinor: 'BIG4',
       desc: 'Starts with $40, a 2-train, and a token in Indianapolis (G9). Operates after MS. Splits dividends with owner.' },
     { sym: 'C&WI', name: 'Chicago and Western Indiana', value: 60, revenue: 10,
       desc: 'Reserves a token slot in Chicago (D6). Owning corp may place an extra token there for free.' },
