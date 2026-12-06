@@ -386,7 +386,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
                 <ActionButton key={v.name} label={`${v.name}-train from depot`}
                   sublabel={`${fmt(v.price)} · variant of ${t.name}`}
                   variant="buy" disabled={corp.cash < v.price}
-                  onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: v.price }); setShowTrainSheet(false) }} />
+                  onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: v.price, displayName: v.name }); setShowTrainSheet(false) }} />
               ))
             ]
           })}

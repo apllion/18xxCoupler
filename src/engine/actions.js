@@ -1176,7 +1176,7 @@ function handleHalfDividend(state, { corpSym, totalRevenue }) {
   moveDividend(state.stockMarket, corpSym, perShare, state.title.dividendMovement, totalRevenue)
 }
 
-function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym }) {
+function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, displayName }) {
   const corp = state.corporations.find((c) => c.sym === corpSym)
   if (!corp) return
 
@@ -1198,6 +1198,9 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym }) {
   }
 
   addTrain(corp, train)
+
+  // Store variant display name (e.g. "3/5" instead of "4")
+  if (displayName && train) train.name = displayName
 
   // Check phase advancement
   const newPhase = phaseForTrain(state.phaseManager, trainName)

@@ -2,20 +2,15 @@
 
 export function createPrivateCompany(def) {
   return {
-    sym: def.sym,
-    name: def.name,
-    value: def.value,
-    revenue: def.revenue,
-    desc: def.desc,
-    ownerId: null,      // player id or corp sym
-    ownerType: null,     // 'player' or 'corporation'
+    // Spread all title-defined fields (controlsMinor, grantsPresidentShare, etc.)
+    ...def,
+    // Runtime state (overrides any title defaults)
+    ownerId: null,
+    ownerType: null,
     closed: false,
-
-    // Enriched fields (optional, from title def)
-    activeInPhase: def.activeInPhase || null,   // phase name when revenue activates (null = always)
-    canSellToCorp: def.canSellToCorp !== false,  // default true; false = player-only
-    sharesGranted: def.sharesGranted || null,     // [{ corpSym, percent }] — share-proxy privates
-    neverCloses: def.neverCloses || false,        // immune to close_companies events
+    // Defaults for optional fields
+    canSellToCorp: def.canSellToCorp !== false,
+    neverCloses: def.neverCloses || false,
   }
 }
 

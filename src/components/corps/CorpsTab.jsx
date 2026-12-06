@@ -230,8 +230,8 @@ function CorpDetail({ game, corp, dispatch, fmt, onNext, plusPlus }) {
     setRevenue('')
   }
 
-  function handleBuyTrain(trainName, trainPrice) {
-    dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName, price: trainPrice })
+  function handleBuyTrain(trainName, trainPrice, displayName) {
+    dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName, price: trainPrice, ...(displayName ? { displayName } : {}) })
   }
 
   function handleBuyFromCorp(fromCorpSym, trainName, negotiatedPrice) {
@@ -480,7 +480,7 @@ function CorpDetail({ game, corp, dispatch, fmt, onNext, plusPlus }) {
                 const vAfford = corp.cash >= v.price
                 return (
                   <button key={v.name}
-                    onClick={() => vAfford && handleBuyTrain(t.name, v.price)}
+                    onClick={() => vAfford && handleBuyTrain(t.name, v.price, v.name)}
                     disabled={!vAfford}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded text-sm ${
                       vAfford ? 'bg-broker-surface-hover hover:bg-broker-surface-hover text-white' : 'bg-broker-bg text-broker-text-muted cursor-not-allowed'
