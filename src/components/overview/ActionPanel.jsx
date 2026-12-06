@@ -246,14 +246,25 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
         <div className="mt-1 space-y-1">
           {available.length > 0 && (
             <div className="flex gap-1 flex-wrap">
-              {available.map(t => {
+              {available.flatMap(t => {
                 const ok = corp.cash >= t.price
-                return (
+                const trainDef = (game.title.trains || []).find(td => td.name === t.name)
+                const variants = trainDef?.variants || []
+                return [
                   <Btn key={t.name} v={ok ? 'green' : 'disabled'}
                     o={() => ok && doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price })}>
                     {t.name}-train {fmt(t.price)}{t.rustsOn ? ` (rusts on ${t.rustsOn})` : ''}
-                  </Btn>
-                )
+                  </Btn>,
+                  ...variants.map(v => {
+                    const vOk = corp.cash >= v.price
+                    return (
+                      <Btn key={v.name} v={vOk ? 'green' : 'disabled'}
+                        o={() => vOk && doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: v.price, displayName: v.name })}>
+                        {v.name} {fmt(v.price)} <span className="text-[9px] opacity-60">(variant)</span>
+                      </Btn>
+                    )
+                  })
+                ]
               })}
             </div>
           )}
@@ -366,6 +377,38 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
               )}
             </div>
         }
+      </div>
+    )
+  }
+
+  // Remove corp/private — setup action for 1846 etc.
+  if (panel === 'removecorp') {
+    const removal = game.title.removeCorps?.[game.playerCount]
+    const removable = removal ? game.corporations.filter(c => removal.from.includes(c.sym)) : []
+    const removablePrivates = game.companies.filter(c => !c.closed && !c.ownerId)
+    return (
+      <div>
+        <Title>Remove Corps / Privates</Title>
+        {removal && <div className="text-xs text-broker-text-muted mb-1">Remove {removal.count} from: {removal.from.join(', ')}</div>}
+        <div className="flex gap-1 flex-wrap mt-1">
+          {removable.map(c => (
+            <Btn key={c.sym} v="red" o={() => doAction({ type: 'REMOVE_CORP', corpSym: c.sym })}>
+              Remove <CB c={c} />
+            </Btn>
+          ))}
+        </div>
+        {removablePrivates.length > 0 && (
+          <>
+            <div className="text-xs text-broker-text-muted mt-2 mb-1">Remove privates</div>
+            <div className="flex gap-1 flex-wrap">
+              {removablePrivates.map(c => (
+                <Btn key={c.sym} v="red" o={() => doAction({ type: 'REMOVE_PRIVATE', companySym: c.sym })}>
+                  {c.sym}
+                </Btn>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     )
   }

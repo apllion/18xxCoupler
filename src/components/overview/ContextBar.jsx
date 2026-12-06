@@ -47,6 +47,7 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
     playerloan: () => setPanel('playerloan'),
     paybank: () => setPanel('paybank'),
     takecard: () => setPanel('takecard'),
+    removecorp: () => setPanel('removecorp'),
     reorder: () => setPanel('reorder'),
     collect: () => doAction({ type: 'COLLECT_ALL_REVENUE' }),
     soldout: () => doAction({ type: 'SOLD_OUT_ADJUST' }),

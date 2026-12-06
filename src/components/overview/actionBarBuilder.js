@@ -82,6 +82,15 @@ const ACTIONS = [
   // Strategy cards — PTG
   { id: 'takecard', label: 'Card', round: 'any', gate: (g) => !!g.title.strategyCards },
 
+  // Setup removal — 1846 and others with removeCorps config
+  { id: 'removecorp', label: 'Remove', round: 'any',
+    gate: (g) => !!g.title.removeCorps && g.corporations.some(c => {
+      const removal = g.title.removeCorps[g.playerCount]
+      return removal?.from?.includes(c.sym)
+    }),
+    category: 'round'
+  },
+
   // Player order
   { id: 'reorder', label: 'Reorder', round: 'any', always: true, category: 'round' },
 
