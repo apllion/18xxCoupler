@@ -84,10 +84,15 @@ const ACTIONS = [
 
   // Setup removal — 1846 and others with removeCorps config
   { id: 'removecorp', label: 'Remove', round: 'any',
-    gate: (g) => !!g.title.removeCorps && g.corporations.some(c => {
+    gate: (g) => {
+      if (!g.title.removeCorps) return false
       const removal = g.title.removeCorps[g.playerCount]
-      return removal?.from?.includes(c.sym)
-    }),
+      if (!removal?.from || !removal.count) return false
+      // Count how many from the group are already gone
+      const remaining = removal.from.filter(sym => g.corporations.some(c => c.sym === sym))
+      const removed = removal.from.length - remaining.length
+      return removed < removal.count && remaining.length > 0
+    },
     category: 'round'
   },
 

@@ -1299,9 +1299,8 @@ function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }
       // Transfer minor's trains to buyer
       for (const train of minor.trains) toCorp.trains.push(train)
       minor.trains = []
-      // Close the minor
-      minor.floated = false
-      minor.closed = true
+      // Remove minor from the game entirely
+      state.corporations = state.corporations.filter(c => c.sym !== minor.sym)
     }
   }
 }
