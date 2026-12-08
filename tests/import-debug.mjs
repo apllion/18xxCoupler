@@ -172,6 +172,39 @@ for (let i = 0; i < actions.length; i++) {
       case 'bankrupt':
         converted = { type: 'PLAYER_BANKRUPT', playerId: playerMap[a.entity] }
         break
+      case 'merge': {
+        // 1861/1867/18MEX: merge two corps
+        const target = a.corporation || a.target
+        if (target && a.entity) {
+          converted = { type: 'MERGE_CORPS', acquirerCorpSym: a.entity, targetCorpSym: target,
+            mergerType: 'merge', topCorpSym: a.entity, bottomCorpSym: target,
+            survivorSym: a.entity, nonsurvivorSym: target }
+        }
+        break
+      }
+      case 'convert': {
+        // 1861/1867: convert minor to major or 5→10 share
+        converted = { type: 'CONVERT_CORP', corpSym: a.entity }
+        break
+      }
+      case 'take_loan': {
+        if (typeof a.entity === 'string' || (a.entity_type === 'corporation')) {
+          converted = { type: 'TAKE_LOAN', corpSym: a.entity }
+        } else {
+          converted = { type: 'TAKE_PLAYER_LOAN', playerId: playerMap[a.entity], amount: a.loan?.amount || 100 }
+        }
+        break
+      }
+      case 'payoff_loan': {
+        converted = { type: 'REPAY_LOAN', corpSym: a.entity }
+        break
+      }
+      case 'short': {
+        const shares = a.shares || []
+        const sym = shares[0]?.split('_')[0] || a.corporation
+        if (sym) converted = { type: 'SHORT_SELL', playerId: playerMap[a.entity], corpSym: sym, percent: 10 }
+        break
+      }
       default:
         break // skip non-financial
     }
