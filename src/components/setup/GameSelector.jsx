@@ -412,13 +412,12 @@ function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
         if (errors.length > 0) console.warn('18xx.games import had errors:', errors)
         // Save via the game store
         const { useGameStore } = await import('../../store/gameStore.js')
-        const store = useGameStore.getState()
         const saveKey = `${game.title.titleId}_${game.createdAt}`
-        store.set({ game, saveKey })
+        useGameStore.setState({ game, saveKey })
         const { saveGame } = await import('../../utils/persistence.js')
         saveGame(game)
         navigate('/')
-      } catch (err) { console.error('Failed to import 18xx.games JSON:', err); alert('Import failed: ' + err.message) }
+      } catch (err) { console.error('Failed to import 18xx.games JSON:', err) }
     }
     reader.readAsText(file)
     e.target.value = ''
