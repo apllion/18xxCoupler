@@ -31,7 +31,9 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
   const allParPricesArr = parPrices(game.stockMarket)
   const unfloated = game.corporations.filter(c => !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national')
 
-  const marketList = corps
+  // Show ALL corps (floated + unfloated) in the market list
+  const allCorps = game.corporations.filter(c => c.type !== 'minor' && c.type !== 'national')
+  const marketList = allCorps
     .map(c => {
       const price = corpPrice(game.stockMarket, c.sym) || 0
       const pct = me.shares.filter(s => s.corpSym === c.sym && !s.isShort).reduce((s, x) => s + x.percent, 0)
@@ -39,8 +41,8 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
       const run = lastRun(game.actionLog, c.sym)
       const regShare = regularSharePercent(game, c.sym)
       const perShare = run ? Math.floor(run.revenue / (100 / regShare)) : null
-      const canBuyIPO = ipoHasCerts(c)
-      const canBuyMkt = marketHasCerts(c)
+      const canBuyIPO = c.ipo ? ipoHasCerts(c) : false
+      const canBuyMkt = c.market ? marketHasCerts(c) : false
       const sellable = me.shares.filter(s => s.corpSym === c.sym && !s.isPresident).reduce((s, x) => s + x.percent, 0)
       return { corp: c, price, pct, pres, run, perShare, canBuyIPO, canBuyMkt, sellable }
     })
@@ -52,6 +54,8 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
   // Can this row be tapped for actions?
   function hasActions(m) {
     if (!isSR) return false
+    // Unfloated corps can be parred
+    if (!m.corp.ipoed && !m.corp.floated) return true
     return m.canBuyIPO || m.canBuyMkt || m.sellable > 0
   }
 
@@ -124,20 +128,7 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
         })}
       </div>
 
-      {/* Unfloated corps — par buttons (SR only) */}
-      {isSR && unfloated.length > 0 && (
-        <div>
-          <div className="text-xs text-broker-text-muted mb-1">Par</div>
-          <div className="flex gap-2 flex-wrap">
-            {unfloated.map(c => (
-              <button key={c.sym} onClick={() => setParCorpSym(c.sym)}
-                className="bg-broker-surface/60 hover:bg-broker-surface border border-broker-border/40 px-3 py-2 rounded-lg min-h-[44px]">
-                <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Unfloated corps par section removed — they're in the main list now */}
 
       {/* ═══ ACTION SHEET — opens on corp row tap ═══ */}
       {actionTarget && (
@@ -148,6 +139,12 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
             {actionTarget.pct > 0 && <span className="text-broker-text-muted">You hold {actionTarget.pct}%{actionTarget.pres ? 'P' : ''}</span>}
           </span>}
           onClose={() => setActionCorpSym(null)}>
+
+          {/* Par — for unfloated corps */}
+          {!actionTarget.corp.ipoed && !actionTarget.corp.floated && (
+            <ActionButton label="Par this corporation" sublabel="Pick a par price" variant="buy"
+              onClick={() => { setActionCorpSym(null); setParCorpSym(actionTarget.corp.sym) }} />
+          )}
 
           {/* Buy */}
           {actionTarget.canBuyIPO && (
