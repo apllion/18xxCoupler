@@ -1359,6 +1359,22 @@ function handleBuyPrivate(state, { playerId, companySym, price }) {
       }
     }
   }
+
+  // Special: private grants a random president's share (18Chesapeake CV)
+  if (company.grantsRandomPresidentShare) {
+    // Pick a random unfloated, un-IPO'd major corp
+    const eligible = state.corporations.filter(c =>
+      !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national'
+    )
+    if (eligible.length > 0) {
+      const pick = eligible[Math.floor(Math.random() * eligible.length)]
+      const cert = takeCert(pick.ipo, pick.sym, { isPresident: true })
+      if (cert) {
+        player.shares.push(cert)
+        pick.ipoed = true
+      }
+    }
+  }
 }
 
 function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }) {

@@ -78,9 +78,11 @@ export const g18chesapeake = {
     { sym: 'C&OC', name: 'Chesapeake and Ohio Canal', value: 80, revenue: 15,
       desc: 'Owning corporation may place a tile and free token in hex D2.' },
     { sym: 'B&OR', name: 'Baltimore & Ohio Railroad', value: 100, revenue: 0,
-      desc: 'Purchasing player immediately takes a 10% share of the B&O.' },
+      desc: 'Purchasing player immediately takes a 10% share of the B&O.',
+      grantsShare: { corpSym: 'B&O', percent: 10 } },
     { sym: 'CV', name: 'Cornelius Vanderbilt', value: 200, revenue: 30,
-      desc: 'Owner receives a random President\'s certificate. Closes when that corporation buys its first train. Cannot be bought by a corporation.' },
+      desc: 'Owner receives a random President\'s certificate. Closes when that corporation buys its first train. Cannot be bought by a corporation.',
+      grantsRandomPresidentShare: true, canSellToCorp: false },
   ],
 
   // Variants
