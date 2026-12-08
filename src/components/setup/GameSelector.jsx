@@ -380,6 +380,7 @@ function TitlesView({ titles, navigate, onBack, showLegend, setShowLegend, showI
 // ===== DEPOT VIEW (saved games, load/save/import/export) =====
 function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
   const fileRef = useRef(null)
+  const file18xxRef = useRef(null)
   const savedList = Object.entries(savedGames)
     .map(([key, game]) => ({ key, game }))
     .sort((a, b) => (b.game.createdAt || 0) - (a.game.createdAt || 0))
@@ -394,6 +395,30 @@ function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
         loadGame(data)
         navigate('/')
       } catch (err) { console.error('Failed to import game:', err) }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  function handle18xxImport(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = async () => {
+      try {
+        const { import18xxGame } = await import('../../utils/import18xxGames.js')
+        const gameJson = JSON.parse(reader.result)
+        const { game, errors } = import18xxGame(gameJson)
+        if (errors.length > 0) console.warn('18xx.games import had errors:', errors)
+        // Save via the game store
+        const { useGameStore } = await import('../../store/gameStore.js')
+        const store = useGameStore.getState()
+        const saveKey = `${game.title.titleId}_${game.createdAt}`
+        store.set({ game, saveKey })
+        const { saveGame } = await import('../../utils/persistence.js')
+        saveGame(game)
+        navigate('/')
+      } catch (err) { console.error('Failed to import 18xx.games JSON:', err); alert('Import failed: ' + err.message) }
     }
     reader.readAsText(file)
     e.target.value = ''
@@ -452,6 +477,12 @@ function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
           Load from JSON file
         </button>
         <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
+
+        <button onClick={() => file18xxRef.current?.click()}
+          className="w-full bg-broker-surface hover:bg-broker-surface-hover border border-dashed border-broker-gold/30 rounded-lg py-3 text-sm text-broker-gold/70 hover:text-broker-gold transition-colors mb-2">
+          Import from 18xx.games JSON
+        </button>
+        <input ref={file18xxRef} type="file" accept=".json,.json.gz" onChange={handle18xxImport} className="hidden" />
 
         <button onClick={onBack} className="mt-4 text-xs text-broker-text-muted hover:text-white w-full text-center"><IconBack className="w-3 h-3 inline" /> Back</button>
       </div>
