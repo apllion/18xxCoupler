@@ -1302,7 +1302,8 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
   }
 }
 
-function handleBuyPrivate(state, { playerId, companySym, price }) {
+function handleBuyPrivate(state, action) {
+  const { playerId, companySym, price } = action
   const player = state.players.find((p) => p.id === playerId)
   const company = state.companies.find((c) => c.sym === companySym)
   if (!player || !company) return
@@ -1361,17 +1362,26 @@ function handleBuyPrivate(state, { playerId, companySym, price }) {
   }
 
   // Special: private grants a random president's share (18Chesapeake CV)
+  // The choice is saved in the action so replays are deterministic.
   if (company.grantsRandomPresidentShare) {
-    // Pick a random unfloated, un-IPO'd major corp
-    const eligible = state.corporations.filter(c =>
-      !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national'
-    )
-    if (eligible.length > 0) {
-      const pick = eligible[Math.floor(Math.random() * eligible.length)]
-      const cert = takeCert(pick.ipo, pick.sym, { isPresident: true })
-      if (cert) {
-        player.shares.push(cert)
-        pick.ipoed = true
+    let corpSym = action.grantedCorpSym // saved from first dispatch
+    if (!corpSym) {
+      const eligible = state.corporations.filter(c =>
+        !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national'
+      )
+      if (eligible.length > 0) {
+        corpSym = eligible[Math.floor(Math.random() * eligible.length)].sym
+        action.grantedCorpSym = corpSym // saved to action log for replay
+      }
+    }
+    if (corpSym) {
+      const corp = state.corporations.find(c => c.sym === corpSym)
+      if (corp) {
+        const cert = takeCert(corp.ipo, corpSym, { isPresident: true })
+        if (cert) {
+          player.shares.push(cert)
+          corp.ipoed = true
+        }
       }
     }
   }
