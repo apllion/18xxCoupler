@@ -1033,6 +1033,57 @@ function handleSellShares(state, { playerId, corpSym, percent = 10 }) {
     const baseShare = regularSharePercent(state, corpSym)
     moveSell(state.stockMarket, corpSym, actualSold, sellMovement, baseShare)
   }
+  // Auto-swap presidency if seller dropped below another player
+  autoSwapPresident(state, corpSym)
+}
+
+function autoSwapPresident(state, corpSym) {
+  const shareSize = state.title.shares?.[1] ?? 10
+  const presPercent = state.title.shares?.[0] ?? 20
+  const certsNeeded = Math.floor(presPercent / shareSize)
+
+  // Find current president
+  const currentPres = state.players.find(p => p.shares.some(s => s.corpSym === corpSym && s.isPresident))
+  if (!currentPres) return
+
+  const currentHolding = currentPres.shares.filter(s => s.corpSym === corpSym).reduce((s, x) => s + x.percent, 0)
+
+  // Find the player with the most shares who could take over
+  let bestCandidate = null
+  let bestHolding = 0
+  for (const p of state.players) {
+    if (p.id === currentPres.id) continue
+    const holding = p.shares.filter(s => s.corpSym === corpSym).reduce((s, x) => s + x.percent, 0)
+    const regularCerts = p.shares.filter(s => s.corpSym === corpSym && !s.isPresident).length
+    if (holding > bestHolding && holding > currentHolding && regularCerts >= certsNeeded) {
+      bestCandidate = p
+      bestHolding = holding
+    }
+  }
+
+  if (!bestCandidate) return
+
+  // Swap: take president cert from current, give regular certs; give president cert to new, take regular certs
+  const presCert = currentPres.shares.find(s => s.corpSym === corpSym && s.isPresident)
+  if (!presCert) return
+
+  // Remove president cert from old president
+  currentPres.shares = currentPres.shares.filter(s => s !== presCert)
+
+  // Remove certsNeeded regular certs from new president
+  let removed = 0
+  const removedCerts = []
+  bestCandidate.shares = bestCandidate.shares.filter(s => {
+    if (removed >= certsNeeded) return true
+    if (s.corpSym === corpSym && !s.isPresident) { removed++; removedCerts.push(s); return false }
+    return true
+  })
+
+  // Give president cert to new president
+  bestCandidate.shares.push(presCert)
+
+  // Give removed regular certs to old president
+  for (const cert of removedCerts) currentPres.shares.push(cert)
 }
 
 function handlePayDividend(state, { corpSym, totalRevenue }) {

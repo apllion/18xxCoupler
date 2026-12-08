@@ -9,7 +9,9 @@ import { getTitle } from '../src/titles/index.js'
 
 const TITLE_MAP = {
   '1830': 'g1830', '1889': 'g1889', '18Chesapeake': 'g18chesapeake',
-  '1846': 'g1846', '18MS': 'g18ms',
+  '1846': 'g1846', '18MS': 'g18ms', '1849': 'g1849',
+  '1861': 'g1861', '1867': 'g1867', '1880': 'g1880',
+  '18MEX': 'g18mex', '1817': 'g1817', '21Moon': 'g21moon',
 }
 
 function totalCash(state) {
