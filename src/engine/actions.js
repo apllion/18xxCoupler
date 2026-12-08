@@ -1243,7 +1243,7 @@ function handleHalfDividend(state, { corpSym, totalRevenue }) {
   state.bank.cash -= treasuryHalf
 
   // Half pay price movement: use the half-pay perShare for the movement strategy.
-  moveDividend(state.stockMarket, corpSym, perShare, state.title.dividendMovement, totalRevenue)
+  moveDividend(state.stockMarket, corpSym, perShare, state.title.dividendMovement, totalRevenue, true)
 }
 
 function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, displayName }) {
@@ -1382,6 +1382,32 @@ function handleBuyPrivate(state, action) {
           player.shares.push(cert)
           corp.ipoed = true
         }
+      }
+    }
+  }
+
+  // Special: private grants a random share from a specified group (1871 RA, RF)
+  // Deterministic: saved in action.grantedShareCorpSym
+  if (company.grantsRandomShare) {
+    const { fromCorps, percent } = company.grantsRandomShare
+    let corpSym = action.grantedShareCorpSym
+    if (!corpSym) {
+      const eligible = fromCorps.filter(sym => {
+        const c = state.corporations.find(x => x.sym === sym)
+        return c && c.ipo && c.ipo.length > 0
+      })
+      if (eligible.length > 0) {
+        corpSym = eligible[Math.floor(Math.random() * eligible.length)]
+        action.grantedShareCorpSym = corpSym
+      }
+    }
+    if (corpSym) {
+      const corp = state.corporations.find(c => c.sym === corpSym)
+      if (corp) {
+        const cert = takeCert(corp.ipo, corpSym, { percent })
+          || takeCert(corp.ipo, corpSym, { isPresident: false })
+          || takeCert(corp.ipo, corpSym)
+        if (cert) player.shares.push(cert)
       }
     }
   }

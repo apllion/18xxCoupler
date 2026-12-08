@@ -82,9 +82,9 @@ export const dividendStrategies = {
     return 0
   },
 
-  // 1871: full payout right1
-  '1871': (market, pos, perShare, price, totalRevenue, h) =>
-    perShare > 0 ? h.doRight(1) : h.doLeft(),
+  // 1871: full payout right1, half pay stays, withhold left1
+  '1871': (market, pos, perShare, price, totalRevenue, h, isHalfPay) =>
+    perShare <= 0 ? h.doLeft() : isHalfPay ? 0 : h.doRight(1),
 
   // TRG triple jump (18DO)
   'trg_triple_jump': regional.dividendMovementTRG,

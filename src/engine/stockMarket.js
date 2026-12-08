@@ -169,7 +169,7 @@ export function moveUp(market, corpSym, steps = 1) {
 // --- Dividend-based movement ---
 // dividendMovement config: dispatches to family strategy functions.
 // Returns positive for right moves, -1 for left
-export function moveDividend(market, corpSym, perShare, dividendMovement, totalRevenue) {
+export function moveDividend(market, corpSym, perShare, dividendMovement, totalRevenue, isHalfPay = false) {
   const pos = market.corpPositions[corpSym]
   if (!pos) return 0
   const price = priceAt(market, pos.row, pos.col)
@@ -189,7 +189,7 @@ export function moveDividend(market, corpSym, perShare, dividendMovement, totalR
   // Look up the strategy function for this title's dividend movement type.
   // Falls back to classic (standard double-jump) if the key is not found.
   const strategy = dividendStrategies[dividendMovement] || dividendStrategies['standard']
-  return strategy(market, pos, perShare, price, totalRevenue, helpers)
+  return strategy(market, pos, perShare, price, totalRevenue, helpers, isHalfPay)
 }
 
 // --- Sell movement (title-aware) ---

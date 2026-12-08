@@ -471,7 +471,7 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
               {priceTarget?.type === 'buypriv' && (
                 <PriceInput label={`Buy ${priceTarget.companySym} for`}
                   value={priceValue} onChange={setPriceValue}
-                  onConfirm={() => { const pr = parseInt(priceValue); if (pr > 0) doAction({ type: 'BUY_PRIVATE', playerId: priceTarget.playerId, companySym: priceTarget.companySym, price: pr }) }}
+                  onConfirm={() => { const pr = parseInt(priceValue); if (pr >= 0 && !isNaN(pr)) doAction({ type: 'BUY_PRIVATE', playerId: priceTarget.playerId, companySym: priceTarget.companySym, price: pr }) }}
                   onCancel={() => setPriceTarget(null)} />
               )}
             </div>
