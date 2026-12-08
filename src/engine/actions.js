@@ -915,6 +915,25 @@ function handlePar(state, { playerId, corpSym, parPrice, row, col }) {
   corp.ipoed = true
   placeCorpOnMarket(state.stockMarket, corpSym, row, col)
 
+  // If president cert is already held (e.g. 1830 BO private granted it),
+  // just set the par price and market position — don't take cert or charge money.
+  const presAlreadyHeld = state.players.some(p => p.shares.some(s => s.corpSym === corpSym && s.isPresident))
+  if (presAlreadyHeld) {
+    // Check float
+    const soldPercent = 100 - poolPercent(corp.ipo)
+    if (soldPercent >= corp.floatPercent) {
+      corp.floated = true
+      if (state.title.capitalization !== 'incremental') {
+        const shares = getCorpShares(state, corpSym)
+        const totalShares = shares.reduce((s, p) => s + p, 0) / (shares[1] ?? shares[0] ?? 10)
+        const capitalization = parPrice * totalShares
+        corp.cash += capitalization
+        state.bank.cash -= capitalization
+      }
+    }
+    return
+  }
+
   const corpShares = getCorpShares(state, corpSym)
   const presPercent = corpShares[0] ?? 20
   const baseShare = corpShares[1] ?? corpShares[0] ?? 10
@@ -1322,8 +1341,21 @@ function handleBuyPrivate(state, { playerId, companySym, price }) {
       const cert = takeCert(corp.ipo, corpSym, { isPresident: true })
       if (cert) {
         player.shares.push(cert)
-        // IPO the corp if not already
         if (!corp.ipoed) corp.ipoed = true
+      }
+    }
+  }
+
+  // Special: private grants a regular share (e.g. 1830 CA → 10% PRR)
+  if (company.grantsShare) {
+    const { corpSym, percent } = company.grantsShare
+    const corp = state.corporations.find(c => c.sym === corpSym)
+    if (corp) {
+      const cert = takeCert(corp.ipo, corpSym, { percent })
+        || takeCert(corp.ipo, corpSym, { isPresident: false })
+        || takeCert(corp.ipo, corpSym)
+      if (cert) {
+        player.shares.push(cert)
       }
     }
   }

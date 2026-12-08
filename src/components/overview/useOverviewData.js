@@ -70,7 +70,13 @@ export function useOverviewData() {
   }, [game?.corporations, game?.stockMarket])
 
   const unfloated = useMemo(() =>
-    game ? game.corporations.filter(c => !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national') : [],
+    game ? game.corporations.filter(c => {
+      if (c.type === 'minor' || c.type === 'national') return false
+      if (c.floated) return false
+      // Include corps with no par price even if ipoed (e.g. 1830 B&O after BO private grant)
+      if (c.ipoed && c.parPrice) return false
+      return true
+    }) : [],
     [game?.corporations]
   )
 
