@@ -119,12 +119,12 @@ export default function BrokerOverview() {
           }`}>{activeReminder.message}</span>
           <div className="flex gap-2">
             {activeReminder.action && (
-              <button onClick={() => { doAction({ type: activeReminder.action.type }); dismissReminder() }}
-                className="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-0.5 rounded font-medium">
+              <button onClick={(e) => { e.stopPropagation(); doAction({ type: activeReminder.action.type }); dismissReminder() }}
+                className="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-1 rounded font-medium min-h-[28px]">
                 {activeReminder.action.label}
               </button>
             )}
-            <button onClick={dismissReminder} className="text-xs text-white/60 hover:text-white px-1">&times;</button>
+            <button onClick={(e) => { e.stopPropagation(); e.preventDefault(); dismissReminder() }} className="text-xs text-white/60 hover:text-white px-1 min-w-[28px] min-h-[28px]">&times;</button>
           </div>
         </div>
       )}
