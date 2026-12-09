@@ -13,6 +13,7 @@ const TITLE_MAP = {
   '1861': 'g1861', '1867': 'g1867', '1880': 'g1880',
   '18MEX': 'g18mex', '1817': 'g1817', '21Moon': 'g21moon',
   'The Old Prince 1871': 'g1871',
+  '18GA': 'g18ga', '18AL': 'g18al', '18 India': 'g18india', '1862': 'g1862',
 }
 
 function totalCash(state) {
