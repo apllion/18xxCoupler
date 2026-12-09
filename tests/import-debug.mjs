@@ -12,6 +12,7 @@ const TITLE_MAP = {
   '1846': 'g1846', '18MS': 'g18ms', '1849': 'g1849',
   '1861': 'g1861', '1867': 'g1867', '1880': 'g1880',
   '18MEX': 'g18mex', '1817': 'g1817', '21Moon': 'g21moon',
+  'The Old Prince 1871': 'g1871',
 }
 
 function totalCash(state) {
@@ -77,7 +78,7 @@ for (let i = 0; i < actions.length; i++) {
   if (a.type === 'run_routes') {
     const rev = (a.routes || []).reduce((s, r) => s + (r.revenue || 0), 0) + (a.subsidy || 0) + (a.extra_revenue || 0)
     for (let j = i + 1; j < actions.length; j++) {
-      if (actions[j].type === 'dividend' && actions[j].entity === a.entity) { revenueMap[actions[j].id] = rev; break }
+      if ((actions[j].type === 'dividend' || actions[j].type === 'split') && actions[j].entity === a.entity) { revenueMap[actions[j].id] = rev; break }
       if (actions[j].type === 'run_routes' && actions[j].entity === a.entity) break
     }
   }
@@ -183,8 +184,41 @@ for (let i = 0; i < actions.length; i++) {
         break
       }
       case 'convert': {
-        // 1861/1867: convert minor to major or 5→10 share
         converted = { type: 'CONVERT_CORP', corpSym: a.entity }
+        break
+      }
+      case 'offer': {
+        // 1871 English auction: offer starts the auction, bid raises
+        // The winning bid is tracked via later 'bid' actions. Skip offers.
+        break
+      }
+      case 'split': {
+        // 1871 half-pay (same as dividend kind='half')
+        const rev2 = revenueMap[a.id] ?? 0
+        converted = { type: 'HALF_DIVIDEND', corpSym: a.entity, totalRevenue: rev2 }
+        break
+      }
+      case 'purchase_train': {
+        // 1871: alternate train buy format
+        const vn2 = a.variant || (a.train ? a.train.split('-')[0] : '?')
+        const tn2 = variantToBase[vn2] || vn2
+        let fromCorp2 = null
+        if (a.price != null) {
+          for (const c of state.corporations) {
+            if (c.sym !== a.entity && c.trains.some(t => t.name === tn2)) {
+              fromCorp2 = c.sym; break
+            }
+          }
+          if (!fromCorp2) {
+            const inDepot = state.depot.upcoming.some(t => t.name === tn2)
+            if (!inDepot) {
+              for (const c of state.corporations) {
+                if (c.sym !== a.entity && c.trains.some(t => t.name === tn2)) { fromCorp2 = c.sym; break }
+              }
+            }
+          }
+        }
+        converted = { type: 'BUY_TRAIN', corpSym: a.entity, trainName: tn2, price: a.price ?? 0, ...(fromCorp2 ? { fromCorpSym: fromCorp2 } : {}) }
         break
       }
       case 'take_loan': {

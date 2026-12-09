@@ -13,6 +13,7 @@ const TITLE_MAP = {
   '1846': 'g1846', '18MS': 'g18ms', '1849': 'g1849',
   '1861': 'g1861', '1867': 'g1867', '1880': 'g1880',
   '18MEX': 'g18mex', '1817': 'g1817', '21Moon': 'g21moon',
+  'The Old Prince 1871': 'g1871',
 }
 
 const GAMES_BASE = '../18AI/data/games'
@@ -77,7 +78,7 @@ function replayGame(filePath) {
     if (a.type === 'run_routes') {
       const rev = (a.routes || []).reduce((s, r) => s + (r.revenue || 0), 0) + (a.subsidy || 0) + (a.extra_revenue || 0)
       for (let j = i + 1; j < actions.length; j++) {
-        if (actions[j].type === 'dividend' && actions[j].entity === a.entity) { revenueMap[actions[j].id] = rev; break }
+        if ((actions[j].type === 'dividend' || actions[j].type === 'split') && actions[j].entity === a.entity) { revenueMap[actions[j].id] = rev; break }
         if (actions[j].type === 'run_routes' && actions[j].entity === a.entity) break
       }
     }
@@ -188,6 +189,24 @@ function replayGame(filePath) {
           if (sym) converted = { type: 'SHORT_SELL', playerId: playerMap[a.entity], corpSym: sym, percent: 10 }
           break
         }
+        case 'split': {
+          const rev2 = revenueMap[a.id] ?? 0
+          converted = { type: 'HALF_DIVIDEND', corpSym: a.entity, totalRevenue: rev2 }
+          break
+        }
+        case 'purchase_train': {
+          const vn2 = a.variant || (a.train ? a.train.split('-')[0] : null)
+          if (vn2) {
+            const tn2 = variantToBase[vn2] || vn2
+            let fromCorp2 = null
+            for (const c of state.corporations) {
+              if (c.sym !== a.entity && c.trains.some(t => t.name === tn2)) { fromCorp2 = c.sym; break }
+            }
+            converted = { type: 'BUY_TRAIN', corpSym: a.entity, trainName: tn2, price: a.price ?? 0, ...(fromCorp2 ? { fromCorpSym: fromCorp2 } : {}) }
+          }
+          break
+        }
+        case 'offer': break // auction start — skip
         default: break
       }
     } catch { errors++; continue }

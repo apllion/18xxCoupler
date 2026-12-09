@@ -2,7 +2,18 @@
 
 Testing at https://localhost:5173/laytrack/
 
-No game data available. Test manually.
+Import `1871-271756.json` — a completed 3-player game (829 actions) with half-pay (split), English auction, and multiple train phases.
+
+Engine verified: 0 errors, $99,999 cash invariant.
+
+## Steps
+
+1. Go to Depot → Import from 18xx.games JSON
+2. Pick `1871-271756.json`
+3. Game loads — check state in Umpire view
+4. Switch to Player view — check cards
+5. Try entering an action on top of imported state
+6. Undo — verify it works
 
 ## Special mechanics to verify in imported state
 
