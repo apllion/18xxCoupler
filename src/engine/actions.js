@@ -1313,24 +1313,24 @@ function handleBuyPrivate(state, action) {
   assignPrivate(company, playerId, 'player')
 
   // Special: private controls a minor (e.g. 1846 MS, BIG4)
+  // Only activate once — if already floated, just update owner
   if (company.controlsMinor) {
     const minor = state.corporations.find(c => c.sym === company.controlsMinor && c.type === 'minor')
     if (minor) {
       minor.owner = playerId
-      minor.floated = true
-      minor.ipoed = true
-      // Give starting cash from bank (= company value)
-      minor.cash = company.value
-      state.bank.cash -= company.value
-      // Give a 2-train from depot if available
-      const train = state.depot?.upcoming?.find(t => t.name === '2')
-      if (train) {
-        const idx = state.depot.upcoming.indexOf(train)
-        state.depot.upcoming.splice(idx, 1)
-        minor.trains.push(train)
+      if (!minor.floated) {
+        minor.floated = true
+        minor.ipoed = true
+        minor.cash = company.value
+        state.bank.cash -= company.value
+        const train = state.depot?.upcoming?.find(t => t.name === '2')
+        if (train) {
+          const idx = state.depot.upcoming.indexOf(train)
+          state.depot.upcoming.splice(idx, 1)
+          minor.trains.push(train)
+        }
+        minor.tokensPlaced = 1
       }
-      // Place home token
-      minor.tokensPlaced = 1
     }
   }
 
