@@ -118,7 +118,7 @@ describe('1846 minors', () => {
 
   it('half-pay pays unsold IPO shares to corp', () => {
     const g = makeGame('g1846')
-    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'GT', parPrice: 90, row: 0, col: 12 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'GT', parPrice: 90, row: 0, col: 9 })
     const gt = g.corporations.find(c => c.sym === 'GT')
     const treasuryBefore = gt.cash
     // Half pay $100: half=$50, perShare=$5, IPO 80% → $40 to GT
@@ -220,7 +220,7 @@ describe('President auto-swap on sell', () => {
 describe('Train variant displayName', () => {
   it('buying 3/5 variant stores displayName', () => {
     const g = makeGame('g1846')
-    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'GT', parPrice: 90, row: 0, col: 12 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'GT', parPrice: 90, row: 0, col: 9 })
     // Buy all 2-trains to reach 4-trains
     for (let i = 0; i < 7; i++) {
       applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '2', price: 80 })

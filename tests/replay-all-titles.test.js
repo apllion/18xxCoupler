@@ -205,18 +205,11 @@ function replayGame(filePath) {
   return { state, initialCash, finalCash: totalCash(state), errors }
 }
 
-// Get 10 evenly spaced game files for a title
+// Get ALL game files for a title
 function getGameFiles(titleDir) {
   const dir = `${GAMES_BASE}/${titleDir}`
   if (!existsSync(dir)) return []
-  const files = readdirSync(dir).filter(f => f.endsWith('.json.gz')).sort()
-  if (files.length === 0) return []
-  const step = Math.max(1, Math.floor(files.length / 10))
-  const sampled = []
-  for (let i = 0; i < files.length && sampled.length < 10; i += step) {
-    sampled.push(`${dir}/${files[i]}`)
-  }
-  return sampled
+  return readdirSync(dir).filter(f => f.endsWith('.json.gz')).sort().map(f => `${dir}/${f}`)
 }
 
 // Run tests for each title
