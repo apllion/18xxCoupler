@@ -1366,8 +1366,10 @@ function handleBuyPrivate(state, action) {
   if (company.grantsRandomPresidentShare) {
     let corpSym = action.grantedCorpSym // saved from first dispatch
     if (!corpSym) {
+      const filter = company.presidentCorpFilter
       const eligible = state.corporations.filter(c =>
         !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national'
+        && (!filter || filter.includes(c.sym))
       )
       if (eligible.length > 0) {
         corpSym = eligible[Math.floor(Math.random() * eligible.length)].sym
@@ -1408,6 +1410,31 @@ function handleBuyPrivate(state, action) {
           || takeCert(corp.ipo, corpSym, { isPresident: false })
           || takeCert(corp.ipo, corpSym)
         if (cert) player.shares.push(cert)
+      }
+    }
+  }
+
+  // Special: second random share (1871 UB — 1 mainline + 1 random)
+  if (company.grantsSecondRandomShare) {
+    const { fromCorps: fc2, percent: pct2 } = company.grantsSecondRandomShare
+    let sym2 = action.grantedSecondShareCorpSym
+    if (!sym2) {
+      const eligible2 = fc2.filter(sym => {
+        const c = state.corporations.find(x => x.sym === sym)
+        return c && c.ipo && c.ipo.length > 0
+      })
+      if (eligible2.length > 0) {
+        sym2 = eligible2[Math.floor(Math.random() * eligible2.length)]
+        action.grantedSecondShareCorpSym = sym2
+      }
+    }
+    if (sym2) {
+      const corp2 = state.corporations.find(c => c.sym === sym2)
+      if (corp2) {
+        const cert2 = takeCert(corp2.ipo, sym2, { percent: pct2 })
+          || takeCert(corp2.ipo, sym2, { isPresident: false })
+          || takeCert(corp2.ipo, sym2)
+        if (cert2) player.shares.push(cert2)
       }
     }
   }
