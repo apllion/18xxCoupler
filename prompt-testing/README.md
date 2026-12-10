@@ -1,81 +1,89 @@
-# Laytrack Browser Test Prompts
+# Prompt Testing
 
-Test prompts for 14 titles, covering Umpire mode, Player mode, and imported game state.
-Each prompt targets the title's specific mechanics. Run them one at a time to control token usage.
+Browser test prompts derived from real 18xx.games data.
 
-## Structure
+## Process for each title
 
-Each title has up to 4 files:
-- `{title}-umpire.md` — Umpire mode: setup, par, float, trains, dividends, title-specific actions
-- `{title}-player.md` — Player view: card sequence, action sheets, title-specific display
-- `{title}-import.md` — Import a real 18xx.games game and verify the state
-- `{title}-game-{id}.md` — Step-by-step replay of a specific game (legacy, less detailed)
+### 1. Find a good game file
 
-## Test results
+Pick a finished game that covers the title's specialties:
+- All (or most) train types bought
+- Sells, withholds, payouts
+- Private sales to corps
+- Train discards
+- Multiple corps parred
+- Title-specific actions (mergers, conversions, loans, etc.)
 
-Save results in `results/` using `results/TEMPLATE.md` as a starting point.
-Name: `results/{title}-{mode}-{date}.md` (e.g. `results/1889-umpire-2026-12-09.md`)
+Use this script pattern to score games:
+```bash
+node tests/import-debug.mjs path/to/game.json.gz
+```
 
-## Priority order
+### 2. Verify it replays with zero errors
 
-Test these first (most played, most mechanics):
-1. **1889** — reference classic title
-2. **1846** — incremental + minors + variants
-3. **PTG** — exotic, 20% shares, Thursday game night
-4. **1830** — share grants, the original
-5. **18Chesapeake** — CV random president
+```bash
+node tests/import-debug.mjs path/to/game.json.gz
+# Should show: Done. 0 errors found. Final cash: XXXX (initial: XXXX)
+```
 
-Then these (engine-verified but not browser-tested):
-6. **1849** — incremental, sequential founding
-7. **1861** — mergers, conversions, minors
-8. **1867** — mergers, nationalization
-9. **18MEX** — NdM merge
-10. **1880** — building permits, player loans
+### 3. Find points of interest
 
-Then these (less common):
-11. **18MS** — player loans, salvage
-12. **1871** — branch/mainline, PEIR
-13. **21Moon** — corporate round
-14. **1817** — loans, shorts, bankruptcy (incomplete)
+Identify the action indices where interesting mechanics happen:
+- First par, first float
+- First sell (president swap?)
+- First payout, first withhold, first half-pay
+- First private sale to corp
+- Each new train type (phase changes, rusting)
+- Train discard
+- Title-specific: mergers, conversions, loans, etc.
 
-## Title mechanics coverage
+### 4. Get verified state at each point
 
-| Title | Family | Key mechanics to test |
-|-------|--------|----------------------|
-| 1889 | classic | 50% float, full cap, standard dividends |
-| 1830 | classic | BO→B&O pres, CA→PRR share, par-after-grant, no half-pay |
-| 18Ches | classic | CV random pres (deterministic), B&OR→B&O share, terrain $40/$80 |
-| 1846 | incremental | 20% float, minors, issue/redeem, half-pay+IPO, 3/5 variants, corp removal |
-| 18MS | classic | Draft, player loans, salvage, multiplier D-trains |
-| PTG | exotic | 20% shares, CEO salary, corp trading, strategy cards, tax, mergers |
-| 1871 | classic | Branch/mainline, PEIR 5×20%, concessions, salvage, half-pay stays |
-| 1849 | incremental | Sequential founding, par gates, bonds |
-| 1861 | 1822 | 16 minors→8 majors→RSR, mergers, conversions, loans |
-| 1867 | 1822 | Minors→majors→CN, merger rounds, multiplier trains |
-| 1880 | exotic | Building permits, variable float, player loans |
-| 18MEX | exotic | NdM national merge, minors close phase 3.5 |
-| 1817 | exotic | Loans, shorts, corp sizing, bankruptcy |
-| 21Moon | incremental | Corporate round, minerals, corp trading |
+Run the replay and capture player cash, corp treasuries, prices, trains at each checkpoint. These become the expected values in the test.
 
-## Game data files
+### 5. Write tests
 
-JSON files for import testing (decompressed from ../18AI/data/games/):
+For each point of interest, write tests that:
 
-| File | Title | Players | Actions | Engine status |
-|------|-------|---------|---------|---------------|
-| 1889-220058.json | 1889 | 3p | 730 | ✅ 0 errors |
-| 1830-219976.json | 1830 | 3p | 562 | ✅ 0 errors |
-| 18chesapeake-200124.json | 18Ches | 3p | 780 | ✅ 0 errors |
-| 18ms-199508.json | 18MS | 3p | 9 | ✅ 0 errors |
-| 1846-232436.json | 1846 | 3p | 731 | ✅ 0 errors |
-| 1849-202408.json | 1849 | 3p | 553 | ✅ 0 errors |
-| 1861-213627.json | 1861 | 3p | 743 | ✅ 0 errors |
-| 1867-205753.json | 1867 | 3p | 744 | ✅ 0 errors |
-| 1880-203140.json | 1880 | 3p | 962 | ✅ 0 errors |
-| 18mex-204902.json | 18MEX | 3p | 596 | ✅ 0 errors |
-| 1817-210766.json | 1817 | 5p | 1945 | ⚠️ bankruptcy |
-| 21moon-213621.json | 21Moon | 3p | 837 | ✅ 0 errors |
+**Umpire tests** (`stopAtAction` to reach the point, then verify):
+- Cash invariant holds
+- Corp treasury matches expected value
+- Share price at expected position
+- Trains on the right corps
+- Phase is correct
 
-## Automated test coverage
+**Player view tests** (import the game, switch to Player):
+- Card sequence shows the right corps
+- Corp card shows correct trains, tokens, treasury
+- Market card shows correct prices and holdings
+- Action sheets offer the right options for the current round
 
-Before running browser prompts, verify: `npx vitest run` — 15,828 tests should pass.
+### 6. Store game file
+
+Decompress and save as `{title}-{gameid}.json` in this folder.
+
+## Files
+
+### Game data (JSON, for import)
+- `1889-221865.json` — 3p, 528 actions, all train types, sells, withholds, discards
+- `1846-232436.json` — 3p, 731 actions, minors, incremental cap, variants
+- `1871-271756.json` — 3p, 829 actions, half-pay (split), English auction
+- `1830-219976.json` — 3p, 562 actions, BO/CA share grants
+- `18chesapeake-200124.json` — 3p, 780 actions, CV random president
+- Plus: 18ms, 1849, 1861, 1867, 1880, 18mex, 1817, 21moon, 18ga, 18al, 18india
+
+### Results
+Save test results in `results/` using the template.
+
+## Title status
+
+| Title | Game file | Engine verified | Points of interest | Tests written |
+|-------|-----------|-----------------|-------------------|---------------|
+| 1889 | ✅ 221865 | ✅ 0 errors | ✅ 12 checkpoints | TODO |
+| 1846 | ✅ 232436 | ✅ 0 errors | Partial | — |
+| 1871 | ✅ 271756 | ✅ 0 errors | Partial | — |
+| 1830 | ✅ 219976 | ✅ 0 errors | — | — |
+| 18Ches | ✅ 200124 | ✅ 0 errors | — | — |
+| 18MS | ✅ 199508 | ✅ 0 errors | — | — |
+| PTG | — (manual) | — | — | — |
+| Others | ✅ various | ✅ 0 errors | — | — |
