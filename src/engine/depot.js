@@ -82,6 +82,16 @@ export function rustTrains(state, triggerTrainName) {
   return rusted
 }
 
+// Obsolete trains: remove trains with obsoleteOn matching the trigger.
+// Unlike rusting, obsolete trains pay no salvage value.
+export function obsoleteTrains(state, triggerTrainName) {
+  for (const corp of state.corporations) {
+    corp.trains = corp.trains.filter((t) => t.obsoleteOn !== triggerTrainName)
+  }
+  // Remove obsolete trains from depot too
+  state.depot.upcoming = state.depot.upcoming.filter(t => t.obsoleteOn !== triggerTrainName)
+}
+
 export function nextAvailableTrains(depot) {
   // Only the first train in the queue is available from the depot,
   // plus any trains whose availableOn phase has been reached.

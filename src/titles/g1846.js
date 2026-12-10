@@ -8,7 +8,7 @@ export const g1846 = {
   issueRedeemRule: '1846', // Issue at price-1, redeem at price+1, no stock movement
   gameInfo: '• Incremental capitalization, 20% float (president share only) • Secret draft replaces auction: privates, minors, and pass cards • 7 majors + 2 minors (MS, BIG4), half pay dividends allowed • 1D single-row market, sell moves left (blocked by president) • Corp can issue shares to raise emergency train funds • 4 phases (I/II/III/IV) with train variants (3/5, 4/6, 7/8) • Cert limit varies by player AND corp count • Bank varies by player count ($7,000-$9,000), ends on bank break or bankruptcy • Best at 3-5 players, sweet spot 4p',
   specialties: 'Secret draft • Issue/redeem shares • Minors (MS, BIG4) • Train variants 3/5 4/6 7/8',
-  implemented: 'Shares • Half pay • Auto stock movement (1D) • Issue/redeem shares • Cert limits • Privates',
+  implemented: 'Shares • Half pay • Auto stock movement (1D) • Issue/redeem shares • Cert limits • Privates • Minors (MS/BIG4) • Minor dividends • Minor acquisition • IC subsidy • MAIL never closes • Train obsolescence • Corp removal • Operating order',
   title: '1846',
   subtitle: 'The Race for the Midwest',
   designer: 'Thomas Lehmann',
@@ -78,6 +78,7 @@ export const g1846 = {
     { sym: 'ERIE', name: 'Erie Railroad', tokens: [0,80,80,80], color: '#FFF500', textColor: '#000', coordinates: 'E21', floatPercent: 20 },
     { sym: 'GT', name: 'Grand Trunk Railway', tokens: [0,80,80], color: '#f58121', coordinates: 'B16', floatPercent: 20 },
     { sym: 'IC', name: 'Illinois Central Railroad', tokens: [0,80,80,80], color: '#32763f', coordinates: 'K3', floatPercent: 20,
+      floatSubsidy: 'par',
       desc: 'Receives initial subsidy of 1x par value on float.' },
     // Minors
     { sym: 'MS', name: 'Michigan Southern', tokens: [0], color: '#ffc0cb', textColor: '#000', coordinates: 'C15', type: 'minor', floatPercent: 100 },
@@ -124,7 +125,7 @@ export const g1846 = {
       desc: 'Starts with $40, a 2-train, and a token in Indianapolis (G9). Operates after MS. Splits dividends with owner.' },
     { sym: 'C&WI', name: 'Chicago and Western Indiana', value: 60, revenue: 10,
       desc: 'Reserves a token slot in Chicago (D6). Owning corp may place an extra token there for free.' },
-    { sym: 'MAIL', name: 'Mail Contract', value: 80, revenue: 0,
+    { sym: 'MAIL', name: 'Mail Contract', value: 80, revenue: 0, neverCloses: true,
       desc: 'Adds $10 bonus for each city visited by a single train of the owning corp. Never closes once purchased by a corp.' },
     { sym: 'TBC', name: 'Tunnel Blasting Company', value: 60, revenue: 20,
       desc: 'Reduces mountain tile cost by $20 for owning corp.' },

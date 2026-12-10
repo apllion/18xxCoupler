@@ -53,6 +53,11 @@ export function buyShareFromIPO(state, playerId, corpSym, percent = 10) {
       corp.cash += capitalization
       state.bank.cash -= capitalization
     }
+    // Float subsidy: corp receives extra cash from bank (1846 IC)
+    if (corp.floatSubsidy === 'par') {
+      corp.cash += corp.parPrice
+      state.bank.cash -= corp.parPrice
+    }
   }
 }
 

@@ -3,7 +3,7 @@
 
 import { buyShareFromIPO, buyShareFromMarket, sellShares, corpBuyShareFromIPO, corpBuyShareFromMarket, corpSellShares } from './sharePool.js'
 import { placeCorpOnMarket, moveDividend, moveSell, moveRight, moveLeft, moveDown, moveSoldOutCorps, corpPrice } from './stockMarket.js'
-import { buyAvailableTrain, rustTrains } from './depot.js'
+import { buyAvailableTrain, rustTrains, obsoleteTrains } from './depot.js'
 import { addTrain, getCorpShares, regularSharePercent } from './corporation.js'
 import { takeCert, takeCertsForPercent, poolPercent, createCert } from './certificate.js'
 import { advanceToPhase, phaseForTrain } from './phase.js'
@@ -1000,6 +1000,11 @@ function handlePar(state, { playerId, corpSym, parPrice, row, col }) {
       state.bank.cash -= capitalization
     }
     // Incremental: no lump sum — corp already received the share payment
+    // Float subsidy: corp receives extra cash from bank (1846 IC)
+    if (corp.floatSubsidy === 'par') {
+      corp.cash += parPrice
+      state.bank.cash -= parPrice
+    }
   }
 
   // Sequential founding: advance nextToPar to next corp (1849)
@@ -1363,8 +1368,9 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
   if (newPhase && state.phaseManager.currentIndex < state.phaseManager.phases.indexOf(newPhase)) {
     advanceToPhase(state.phaseManager, newPhase.name)
 
-    // Handle train rusting
+    // Handle train rusting and obsolescence
     rustTrains(state, trainName)
+    obsoleteTrains(state, trainName)
 
     // Close privates that close on this phase (1871 KM closes on 4+)
     const phaseName = newPhase.name

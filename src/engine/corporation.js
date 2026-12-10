@@ -37,6 +37,9 @@ export function createCorporation(def, title) {
     totalShares: shares.length,
     corpSize: def.corpSize || null,  // '2share' | '5share' | '10share' | null (standard)
 
+    // Float subsidy (1846 IC): 'par' = receives 1× par from bank on float
+    floatSubsidy: def.floatSubsidy || null,
+
     // Loans (1817, 1867)
     loans: 0,
 

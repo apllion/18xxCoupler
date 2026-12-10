@@ -96,4 +96,13 @@ export function closeAllCompanies(state) {
       closePrivate(company)
     }
   }
+  // Also close minors (1846 MS/BIG4): remove from corporations array
+  const minorsToClose = state.corporations.filter(c => c.type === 'minor' && c.floated)
+  for (const minor of minorsToClose) {
+    // Transfer any remaining cash to the bank
+    state.bank.cash += minor.cash
+    minor.cash = 0
+    minor.trains = []
+    state.corporations = state.corporations.filter(c => c.sym !== minor.sym)
+  }
 }

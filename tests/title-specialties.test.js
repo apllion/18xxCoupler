@@ -579,6 +579,97 @@ describe('1846: dividend movement', () => {
   })
 })
 
+describe('1846: IC float subsidy', () => {
+  it('IC receives 1× par value from bank on float', () => {
+    const g = makeGame('g1846')
+    const par = parPrices(g.stockMarket)[0]
+    const bankBefore = g.bank.cash
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'IC', parPrice: par.price, row: par.row, col: par.col })
+    const ic = g.corporations.find(c => c.sym === 'IC')
+    // IC gets: 2× par from president cert (incremental) + 1× par subsidy
+    expect(ic.cash).toBe(par.price * 2 + par.price)
+    // Bank paid 1× par for the subsidy
+    expect(g.bank.cash).toBe(bankBefore - par.price)
+  })
+
+  it('non-IC corps do not get float subsidy', () => {
+    const g = makeGame('g1846')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'GT', parPrice: par.price, row: par.row, col: par.col })
+    const gt = g.corporations.find(c => c.sym === 'GT')
+    // GT gets only 2× par from president cert (incremental)
+    expect(gt.cash).toBe(par.price * 2)
+  })
+})
+
+describe('1846: MAIL never closes', () => {
+  it('MAIL has neverCloses flag', () => {
+    const g = makeGame('g1846')
+    const mail = g.companies.find(c => c.sym === 'MAIL')
+    expect(mail.neverCloses).toBe(true)
+  })
+})
+
+describe('1846: minor close on Phase III', () => {
+  it('minors are removed when close_companies fires', () => {
+    const g = makeGame('g1846')
+    // Activate MS minor
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'MS', price: 60 })
+    expect(g.corporations.find(c => c.sym === 'MS')).toBeTruthy()
+    // Par a corp and buy trains through to 5-train (Phase III → close_companies)
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'GT', parPrice: 40, row: 0, col: 4 })
+    const gt = g.corporations.find(c => c.sym === 'GT')
+    gt.cash = 50000
+    // Buy all 2-trains then all 4-trains to get to 5-train
+    const trainCounts = g.depot.upcoming.filter(t => t.name === '2').length
+    for (let i = 0; i < trainCounts; i++) {
+      applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '2', price: null })
+    }
+    const fourCounts = g.depot.upcoming.filter(t => t.name === '4').length
+    for (let i = 0; i < fourCounts; i++) {
+      applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '4', price: null })
+    }
+    // Buy 5-train → triggers close_companies
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '5', price: null })
+    // MS minor should be gone
+    expect(g.corporations.find(c => c.sym === 'MS')).toBeUndefined()
+    // MS's cash went to bank
+  })
+})
+
+describe('1846: train obsolescence', () => {
+  it('obsoleteTrains removes trains with matching obsoleteOn from corps and depot', () => {
+    const g = makeGame('g1846')
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'GT', parPrice: 40, row: 0, col: 4 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'NYC', parPrice: 40, row: 0, col: 4 })
+    const nyc = g.corporations.find(c => c.sym === 'NYC')
+    // Manually give NYC a train with obsoleteOn (avoids shared-state issues with title.trains)
+    nyc.trains.push({ id: 'test_obs', name: '2', distance: 2, price: 80, obsoleteOn: '5', rustsOn: null })
+    expect(nyc.trains.length).toBe(1)
+    // Also add one to depot with obsoleteOn to verify depot cleanup
+    g.depot.upcoming.push({ id: 'depot_obs', name: '2', distance: 2, price: 80, obsoleteOn: '5', rustsOn: null })
+    const depotBefore = g.depot.upcoming.length
+    // Trigger obsolescence via BUY_TRAIN that advances phase to '5'
+    // Need to reach the 5-train in the depot first — buy through 2s and 4s
+    const gt = g.corporations.find(c => c.sym === 'GT')
+    gt.cash = 50000
+    const twos = g.depot.upcoming.filter(t => t.name === '2' && !t.obsoleteOn).length
+    for (let i = 0; i < twos; i++) {
+      applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '2', price: null })
+    }
+    const fours = g.depot.upcoming.filter(t => t.name === '4').length
+    for (let i = 0; i < fours; i++) {
+      applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '4', price: null })
+    }
+    // Now buy 5-train → triggers phase III → obsoleteTrains('5')
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'GT', trainName: '5', price: null })
+    // NYC's manually-added 2-train with obsoleteOn:'5' should be gone
+    expect(nyc.trains.some(t => t.id === 'test_obs')).toBe(false)
+    // The depot obsolete train should also be removed
+    expect(g.depot.upcoming.some(t => t.id === 'depot_obs')).toBe(false)
+  })
+})
+
 // ═══════════════════════════════════════════════════════════════════
 // PTG — Power, Trains, Glory
 // ═══════════════════════════════════════════════════════════════════
