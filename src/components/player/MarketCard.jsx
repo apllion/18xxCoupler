@@ -146,8 +146,8 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
               onClick={() => { setActionCorpSym(null); setParCorpSym(actionTarget.corp.sym) }} />
           )}
 
-          {/* Buy */}
-          {actionTarget.canBuyIPO && (
+          {/* Buy — only if corp is parred (has a par price) */}
+          {actionTarget.canBuyIPO && actionTarget.corp.parPrice > 0 && (
             <ActionButton label={`Buy from IPO`} sublabel={fmt(actionTarget.corp.parPrice || actionTarget.price)} variant="buy"
               disabled={me.cash < (actionTarget.corp.parPrice || actionTarget.price)}
               onClick={() => { dispatch({ type: 'BUY_SHARE', playerId: myPlayerId, corpSym: actionCorpSym, source: 'ipo', percent: shareSize }); setActionCorpSym(null) }} />
