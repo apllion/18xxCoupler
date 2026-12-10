@@ -17,6 +17,26 @@ import { shortSell, closeShort } from './shorts.js'
 
 let actionSeq = 0
 
+// Pay dividends to entity treasuries (privates with shares, e.g. 1871 UB)
+function payEntityTreasuries(state, corpSym, perShare, regShare) {
+  for (const company of (state.companies || [])) {
+    if (!company.entityShares || company.entityShares.length === 0) continue
+    const pct = company.entityShares
+      .filter(s => s.corpSym === corpSym)
+      .reduce((sum, s) => sum + s.percent, 0)
+    if (pct > 0) {
+      const payout = perShare * (pct / regShare)
+      company.entityCash += payout
+      state.bank.cash -= payout
+    }
+  }
+}
+
+// Get all entity treasuries that hold shares (for sold-out checks, etc.)
+export function getEntityShareholders(state) {
+  return (state.companies || []).filter(c => c.entityShares && c.entityShares.length > 0)
+}
+
 // Build operating order for OR turn queue.
 // Default: highest price → rightmost col → top row → first placed in cell → name
 // Title overrides: '1846_first_reverse', 'minors_first'
@@ -161,6 +181,18 @@ export function applyAction(state, action) {
       break
     case 'SOLD_OUT_ADJUST':
       handleSoldOutAdjust(state, action)
+      break
+    case 'EXCHANGE_PRIVATE':
+      handleExchangePrivate(state, action)
+      break
+    case 'ENTITY_BUY_SHARE':
+      handleEntityBuyShare(state, action)
+      break
+    case 'ENTITY_PAR_SHARE':
+      handleEntityPar(state, action)
+      break
+    case 'SPLIT_COMPANY':
+      handleSplitCompany(state, action)
       break
     case 'ADJUST_CASH':
       handleAdjustCash(state, action)
@@ -1125,6 +1157,26 @@ function handlePayDividend(state, { corpSym, totalRevenue }) {
     return
   }
 
+  // PEIR / nationals with peirDividend style: divide by shares in player hands (rounded up per share)
+  if (corp.type === 'national' && state.title.dividendMovement === '1871') {
+    const holders = []
+    for (const player of state.players) {
+      const count = player.shares.filter(s => s.corpSym === corpSym).length
+      if (count > 0) holders.push({ player, count })
+    }
+    const totalSharesHeld = holders.reduce((s, h) => s + h.count, 0)
+    if (totalSharesHeld > 0) {
+      const perShare = Math.ceil(totalRevenue / totalSharesHeld)
+      for (const { player, count } of holders) {
+        const payout = perShare * count
+        player.cash += payout
+        state.bank.cash -= payout
+      }
+    }
+    // No stock price movement for PEIR
+    return
+  }
+
   const regShare = regularSharePercent(state, corpSym)
   const numShares = 100 / regShare // e.g., 5 for 20% shares, 10 for 10%
   const perShare = Math.floor(totalRevenue / numShares)
@@ -1156,6 +1208,9 @@ function handlePayDividend(state, { corpSym, totalRevenue }) {
     }
   }
 
+  // Pay entity treasuries (1871 UB, 1880 Foreign Investors, etc.)
+  payEntityTreasuries(state, corpSym, perShare, regShare)
+
   // Unsold share dividends: title-configurable
   const unsoldRule = state.title.unsoldShareDividends || 'market'
   const ipoPct = poolPercent(corp.ipo)
@@ -1183,6 +1238,9 @@ function handleWithholdDividend(state, { corpSym, totalRevenue }) {
   corp.cash += totalRevenue
   state.bank.cash -= totalRevenue
 
+  // PEIR/nationals: no stock price movement
+  if (corp.type === 'national') return
+
   // Price movement: use title-specific rules (perShare=0 triggers withhold path)
   moveDividend(state.stockMarket, corpSym, 0, state.title.dividendMovement, totalRevenue)
 }
@@ -1191,6 +1249,31 @@ function handleHalfDividend(state, { corpSym, totalRevenue }) {
   // Half to shareholders, half to treasury
   const corp = state.corporations.find((c) => c.sym === corpSym)
   if (!corp) return
+
+  // PEIR half-pay: half to treasury (rounded up), other half split among PEIR shareholders (rounded up)
+  if (corp.type === 'national' && state.title.dividendMovement === '1871') {
+    const treasuryHalf = Math.ceil(totalRevenue / 2)
+    const playerHalf = totalRevenue - treasuryHalf
+    corp.cash += treasuryHalf
+    state.bank.cash -= treasuryHalf
+    if (playerHalf > 0) {
+      const holders = []
+      for (const player of state.players) {
+        const count = player.shares.filter(s => s.corpSym === corpSym).length
+        if (count > 0) holders.push({ player, count })
+      }
+      const totalSharesHeld = holders.reduce((s, h) => s + h.count, 0)
+      if (totalSharesHeld > 0) {
+        const perShare = Math.ceil(playerHalf / totalSharesHeld)
+        for (const { player, count } of holders) {
+          player.cash += perShare * count
+          state.bank.cash -= perShare * count
+        }
+      }
+    }
+    // No stock price movement for PEIR
+    return
+  }
 
   const regShare = regularSharePercent(state, corpSym)
   const numShares = 100 / regShare
@@ -1221,6 +1304,9 @@ function handleHalfDividend(state, { corpSym, totalRevenue }) {
       state.bank.cash -= payout
     }
   }
+
+  // Pay entity treasuries (half-pay shares)
+  payEntityTreasuries(state, corpSym, perShare, regShare)
 
   // Unsold share dividends (same logic as full pay — IPO/market shares)
   const unsoldRule = state.title.unsoldShareDividends || 'market'
@@ -1279,6 +1365,16 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
 
     // Handle train rusting
     rustTrains(state, trainName)
+
+    // Close privates that close on this phase (1871 KM closes on 4+)
+    const phaseName = newPhase.name
+    for (const co of (state.companies || [])) {
+      if (co.closesOnPhase === phaseName && !co.closed) {
+        co.closed = true
+        co.ownerId = null
+        co.ownerType = null
+      }
+    }
 
     // Handle events
     const triggered = []
@@ -1438,6 +1534,36 @@ function handleBuyPrivate(state, action) {
       }
     }
   }
+
+  // Special: entity treasury setup shares (1871 UB — shares go to entity, not player)
+  // Deterministic: saved in action.treasuryGrantedCorps
+  if (company.treasurySetupShares && company.entityShares) {
+    const saved = action.treasuryGrantedCorps || []
+    const grants = []
+    company.treasurySetupShares.forEach((grant, idx) => {
+      let corpSym = saved[idx]
+      if (!corpSym) {
+        const eligible = grant.fromCorps.filter(sym => {
+          const c = state.corporations.find(x => x.sym === sym)
+          return c && c.ipo && c.ipo.length > 0
+        })
+        if (eligible.length > 0) {
+          corpSym = eligible[Math.floor(Math.random() * eligible.length)]
+        }
+      }
+      grants.push(corpSym || null)
+      if (corpSym) {
+        const corp = state.corporations.find(c => c.sym === corpSym)
+        if (corp) {
+          const cert = takeCert(corp.ipo, corpSym, { percent: grant.percent })
+            || takeCert(corp.ipo, corpSym, { isPresident: false })
+            || takeCert(corp.ipo, corpSym)
+          if (cert) company.entityShares.push(cert)
+        }
+      }
+    })
+    action.treasuryGrantedCorps = grants
+  }
 }
 
 function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }) {
@@ -1446,6 +1572,7 @@ function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }
   const toCorp = state.corporations.find((c) => c.sym === toCorpSym)
   if (!company || !fromPlayer || !toCorp) return
   if (company.canSellToCorp === false) return // cannot sell to corp
+  if (company.cantBuyCorps && company.cantBuyCorps.includes(toCorpSym)) return
 
   fromPlayer.cash += price
   toCorp.cash -= price
@@ -1478,6 +1605,94 @@ function handleCollectAllRevenue(state) {
 function handleSoldOutAdjust(state) {
   // Move all sold-out corps up one space (called at end of OR set)
   moveSoldOutCorps(state.stockMarket, state.corporations)
+}
+
+// --- Exchange private for share (1871 MC/VR/SB/IB) ---
+
+function handleExchangePrivate(state, { playerId, companySym, corpSym }) {
+  const player = state.players.find(p => p.id === playerId)
+  const company = state.companies.find(c => c.sym === companySym)
+  if (!player || !company || company.closed) return
+  if (company.ownerId !== playerId) return
+
+  const exchange = company.exchangeForShare
+  if (!exchange) return
+  if (!exchange.fromCorps.includes(corpSym)) return
+
+  const corp = state.corporations.find(c => c.sym === corpSym)
+  if (!corp) return
+
+  // Take cert from source (IPO or market)
+  const pool = exchange.source === 'ipo' ? corp.ipo : corp.market
+  const cert = takeCert(pool, corpSym, { percent: exchange.percent, isPresident: false })
+    || takeCert(pool, corpSym, { percent: exchange.percent })
+  if (!cert) return
+
+  player.shares.push(cert)
+
+  // Close the private (exchange consumes it)
+  company.closed = true
+  company.ownerId = null
+  company.ownerType = null
+}
+
+// --- Entity treasury actions (1871 UB, 1880 Foreign Investors) ---
+
+function handleEntityBuyShare(state, { entitySym, corpSym, source, ownerPlayerId }) {
+  const entity = state.companies.find(c => c.sym === entitySym)
+  const corp = state.corporations.find(c => c.sym === corpSym)
+  const owner = state.players.find(p => p.id === ownerPlayerId)
+  if (!entity || !corp || !owner || !entity.entityShares) return
+
+  const price = corpPrice(state.stockMarket, corpSym) || 0
+  if (price <= 0) return
+
+  // Take cert from source
+  const pool = source === 'ipo' ? corp.ipo : corp.market
+  const cert = takeCert(pool, corpSym, { isPresident: false })
+    || takeCert(pool, corpSym)
+  if (!cert) return
+
+  // Entity pays what it can, owner covers the rest
+  const entityPays = Math.min(entity.entityCash, price)
+  const ownerPays = price - entityPays
+  entity.entityCash -= entityPays
+  owner.cash -= ownerPays
+
+  // Money goes to bank (market buy) or corp treasury (IPO buy)
+  if (source === 'ipo') {
+    corp.cash += price
+  } else {
+    state.bank.cash += price
+  }
+
+  entity.entityShares.push(cert)
+}
+
+function handleEntityPar(state, action) {
+  const { entitySym, corpSym, parPrice, ownerPlayerId } = action
+  const entity = state.companies.find(c => c.sym === entitySym)
+  const corp = state.corporations.find(c => c.sym === corpSym)
+  const owner = state.players.find(p => p.id === ownerPlayerId)
+  if (!entity || !corp || !owner || !entity.entityShares) return
+  if (corp.ipoed || corp.floated) return
+
+  // Par and take president cert
+  const presidentCert = takeCert(corp.ipo, corpSym, { isPresident: true })
+  if (!presidentCert) return
+
+  const cost = presidentCert.percent / 10 * parPrice  // e.g. 20% at $80 = $160
+  const entityPays = Math.min(entity.entityCash, cost)
+  const ownerPays = cost - entityPays
+  entity.entityCash -= entityPays
+  owner.cash -= ownerPays
+  state.bank.cash += cost
+
+  entity.entityShares.push(presidentCert)
+  corp.ipoed = true
+
+  // Place on market
+  placeCorpOnMarket(state.stockMarket, corpSym, parPrice, state.title.market)
 }
 
 // --- Beer market handlers (HSB) ---
@@ -1525,6 +1740,119 @@ function handleRemoveNoDemand(state, { segmentId }) {
 function handlePlaceNoDemand(state, { segmentId }) {
   if (!state.beerMarket) return
   placeNoDemand(state.beerMarket, segmentId)
+}
+
+// --- Company split (1871 §6.7.4) ---
+// Parent corp splits into child branch. All holders exchange half parent shares for child shares.
+// The splitting player's exchange always includes the 20%P child cert.
+
+function handleSplitCompany(state, action) {
+  const { parentSym, childSym, splitPlayerId, childParPrice } = action
+  const parent = state.corporations.find(c => c.sym === parentSym)
+  const child = state.corporations.find(c => c.sym === childSym)
+  if (!parent || !child) return
+
+  // Child starts on market
+  placeCorpOnMarket(state.stockMarket, childSym, childParPrice, state.title.market)
+  child.ipoed = true
+  child.parPrice = childParPrice
+
+  const regShare = 10 // 10% per share in 1871
+  const presPercent = 20 // child president cert is 20%
+
+  // Build list of all holders and their parent share count
+  const holders = []
+
+  // Player holders
+  for (const player of state.players) {
+    const parentShares = player.shares.filter(s => s.corpSym === parentSym)
+    if (parentShares.length > 0) {
+      holders.push({ type: 'player', entity: player, shares: parentShares })
+    }
+  }
+
+  // Entity (UB) holders
+  for (const company of (state.companies || [])) {
+    if (company.entityShares) {
+      const parentShares = company.entityShares.filter(s => s.corpSym === parentSym)
+      if (parentShares.length > 0) {
+        holders.push({ type: 'entity', entity: company, shares: parentShares })
+      }
+    }
+  }
+
+  // Process each holder: exchange floor(count/2) parent shares → child shares
+  // Splitting player: always exchanges 2 shares (gets president cert)
+  for (const holder of holders) {
+    const isSplitter = holder.type === 'player' && holder.entity.id === splitPlayerId
+    const shareCount = holder.shares.length
+    const exchangeCount = isSplitter ? Math.max(2, Math.floor(shareCount / 2)) : Math.floor(shareCount / 2)
+    if (exchangeCount === 0) continue
+
+    // Remove exchangeCount parent shares from holder, return to parent treasury
+    let removed = 0
+    const sharesArray = holder.type === 'player' ? holder.entity.shares : holder.entity.entityShares
+    const toRemove = []
+
+    // Splitter gets president cert — take non-president shares first for other holders
+    if (isSplitter) {
+      // Take 2 shares (will get president cert for child)
+      for (let i = sharesArray.length - 1; i >= 0 && removed < exchangeCount; i--) {
+        if (sharesArray[i].corpSym === parentSym) {
+          toRemove.push(sharesArray.splice(i, 1)[0])
+          removed++
+        }
+      }
+      // Give splitter the 20%P child cert
+      const presChildCert = takeCert(child.ipo, childSym, { isPresident: true })
+      if (presChildCert) sharesArray.push(presChildCert)
+      // Give remaining child certs for extra shares beyond the 2
+      for (let i = 2; i < exchangeCount; i++) {
+        const childCert = takeCert(child.ipo, childSym, { isPresident: false })
+        if (childCert) sharesArray.push(childCert)
+      }
+    } else {
+      // Non-splitter: take floor(count/2) parent shares
+      for (let i = sharesArray.length - 1; i >= 0 && removed < exchangeCount; i--) {
+        if (sharesArray[i].corpSym === parentSym && !sharesArray[i].isPresident) {
+          toRemove.push(sharesArray.splice(i, 1)[0])
+          removed++
+        }
+      }
+      // Give equal number of child certs
+      for (let i = 0; i < removed; i++) {
+        const childCert = takeCert(child.ipo, childSym, { isPresident: false })
+        if (childCert) sharesArray.push(childCert)
+      }
+    }
+
+    // Return removed parent shares to parent treasury (sharesHeld)
+    for (const cert of toRemove) {
+      cert.isPresident = false
+      parent.sharesHeld.push(cert)
+    }
+  }
+
+  // Half of bank (pool) parent shares → parent treasury
+  const poolShares = [...parent.market]
+  const poolToTransfer = Math.floor(poolShares.length / 2)
+  for (let i = 0; i < poolToTransfer; i++) {
+    const cert = takeCert(parent.market, parentSym)
+    if (cert) { cert.isPresident = false; parent.sharesHeld.push(cert) }
+  }
+
+  // Capitalize child: count child shares remaining in bank (IPO) × starting price
+  const childIPOCount = child.ipo.filter(s => !s.isPresident).length
+  const childCapitalization = childIPOCount * childParPrice
+  child.cash = childCapitalization
+  state.bank.cash -= childCapitalization
+
+  // Child is not floated until 60% leaves the bank (IPO)
+  // Check float condition
+  const childIPOPct = child.ipo.reduce((s, c) => s + c.percent, 0)
+  if (childIPOPct <= 40) { // 60%+ sold (out of 100%)
+    child.floated = true
+  }
 }
 
 // --- Merger handlers ---
@@ -1672,8 +2000,20 @@ function describeAction(state, action) {
       return `${action.corpSym} half-pays ${fmt(action.totalRevenue)}`
     case 'BUY_TRAIN':
       return `${action.corpSym} buys ${action.trainName}-train${action.fromCorpSym ? ` from ${action.fromCorpSym}` : ''} for ${fmt(action.price ?? 0)}`
-    case 'BUY_PRIVATE':
-      return `${playerName(action.playerId)} buys ${action.companySym} for ${fmt(action.price)}`
+    case 'BUY_PRIVATE': {
+      let desc = `${playerName(action.playerId)} buys ${action.companySym} for ${fmt(action.price)}`
+      const grants = []
+      if (action.grantedCorpSym) grants.push(`20%P ${action.grantedCorpSym}`)
+      if (action.grantedShareCorpSym) grants.push(`10% ${action.grantedShareCorpSym}`)
+      if (action.grantedSecondShareCorpSym) grants.push(`10% ${action.grantedSecondShareCorpSym}`)
+      if (action.treasuryGrantedCorps) {
+        for (const sym of action.treasuryGrantedCorps) {
+          if (sym) grants.push(`10% ${sym} → ${action.companySym}`)
+        }
+      }
+      if (grants.length) desc += ` → ${grants.join(', ')}`
+      return desc
+    }
     case 'SELL_PRIVATE':
       return `${playerName(action.fromPlayerId)} sells ${action.companySym} to ${action.toCorpSym} for ${fmt(action.price)}`
     case 'RETURN_PRIVATE':
@@ -1688,6 +2028,14 @@ function describeAction(state, action) {
       return 'All private revenue collected'
     case 'SOLD_OUT_ADJUST':
       return 'Sold-out corporations move up'
+    case 'EXCHANGE_PRIVATE':
+      return `${playerName(action.playerId)} exchanges ${action.companySym} for 10% ${action.corpSym}`
+    case 'ENTITY_BUY_SHARE':
+      return `${action.entitySym} buys ${action.percent ?? 10}% ${action.corpSym} from ${action.source}${action.ownerPlayerId ? ` (${playerName(action.ownerPlayerId)} acts)` : ''}`
+    case 'ENTITY_PAR_SHARE':
+      return `${action.entitySym} starts ${action.corpSym} at ${fmt(action.parPrice)} (${playerName(action.ownerPlayerId)} acts)`
+    case 'SPLIT_COMPANY':
+      return `${action.parentSym} splits → ${action.childSym} at ${fmt(action.childParPrice)} (${playerName(action.splitPlayerId)})`
     case 'MERGE_CORPS':
       return `${action.topCorpSym || action.survivorSym} merges with ${action.bottomCorpSym || action.nonsurvivorSym}`
     case 'ACQUIRE_MINOR':

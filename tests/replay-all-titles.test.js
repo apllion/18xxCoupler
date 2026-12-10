@@ -23,6 +23,7 @@ function totalCash(state) {
   return state.players.reduce((s, p) => s + p.cash, 0)
     + state.corporations.reduce((s, c) => s + c.cash, 0)
     + state.bank.cash
+    + (state.companies || []).reduce((s, c) => s + (c.entityCash || 0), 0)
 }
 
 function totalSharePercent(state, corpSym) {
@@ -30,9 +31,10 @@ function totalSharePercent(state, corpSym) {
   if (!corp || !corp.ipoed) return null
   const ph = state.players.reduce((s, p) => s + p.shares.filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
   const ch = state.corporations.reduce((s, c) => s + (c.sharesHeld || []).filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
+  const eh = (state.companies || []).reduce((s, c) => s + (c.entityShares || []).filter(sh => sh.corpSym === corpSym).reduce((s2, sh) => s2 + sh.percent, 0), 0)
   const ipoPct = (corp.ipo || []).reduce((s, c) => s + c.percent, 0)
   const mktPct = (corp.market || []).reduce((s, c) => s + c.percent, 0)
-  return ipoPct + mktPct + ph + ch
+  return ipoPct + mktPct + ph + ch + eh
 }
 
 function buildVariantToBaseMap(title) {

@@ -5,13 +5,15 @@ export const g1871 = {
   maturity: 2, testQuality: 1, tier: 1, family: 'classic', titleId: 'g1871',
   gameInfo: '• 7 mainline corps + 6 branch lines + PEIR national railway • Full capitalization, 60% float, unlimited bank, half pay allowed • English auction for 12 privates including concessions and share grants • Salvage value on 2+/3+/4+ trains ($20/$30/$60 returned on rust) • 2D grid market (7x15), sell moves down per share, first-to-pass SR order • 10 phases (2H through D), many train tiers with rapid rusting • PEIR has 5x20% shares and starts with $200 from King\'s Mail private • 3-4 players only, Prince Edward Island setting',
   specialties: 'Prince Edward Island • Branch/mainline routes',
-  implemented: 'Shares • Dividends • Branch corps • PEIR national • Train salvage',
+  implemented: 'Shares • Dividends • Branch corps • PEIR national • Train salvage • Entity treasury (UB) • Exchange privates • HSE/KM • PEIR dividends',
   title: '1871', subtitle: 'The Old Prince', designer: 'Lucas Boyd',
   location: 'Prince Edward Island', minPlayers: 3, maxPlayers: 4,
   bankCash: 99999, startingCash: { 3: 580, 4: 480 }, certLimit: { 3: 20, 4: 16 },
   currencyFormat: '$', capitalization: 'full', floatPercent: 60, sellBuyOrder: 'sell_buy', sellMovement: 'down_block', halfPay: true, nextSRPlayerOrder: 'first_to_pass',
   emergencyBuy: 'president_pays',  // President contributes cash; bankruptcy ends game
+  corpStartingCash: { PEIR: 200 },  // KM setup: PEIR starts with $200
   dividendMovement: '1871',        // full payout right1; half pay nothing; withhold left1
+  splitCompany: true,              // 1871: mainline corps can split into branch corps
   market: [
     ['','','111','122','136','152','170','190','215','240','270','300','330','360','400B'],
     ['88','92','100','110','121','133','146','160','180','200','225','250','280'],
@@ -62,26 +64,48 @@ export const g1871 = {
     { sym: 'HRB', name: 'Hunter River Branch', tokens: [0,80,80,80], color: '#008f4f', type: 'branch' },
   ],
 
+  setupNotes: [
+    'Random 2 of 7 PEIR shares → remove. Remaining 5 PEIR shares placed on map.',
+    'Random 1 PEIR share → Mainline. Associated corp starts at $92 with $920. 1 share → UB.',
+    'Random 1 PEIR share → Shortline. Associated branch corp starts at $86.',
+    'ML/SLC/RA/RF sold in auction. MC/VR/SB are shortline exchange shares.',
+    '4p: shuffle PEIR shares + 11 privates → deal 4 each. 3p: remove IB, deal 5 each.',
+    'Par prices: $80/$74/$65/$58. After 5H: no $80. After 3+: only $65/$58. After 7: only $58.',
+    'Tranche chart: Main(1) → One(1) → Two(2) → Three(3). Max 8 companies on market.',
+  ],
+
   pregame: [{ id: 'auction', label: 'Private Auction', type: 'english' }],
 
   companies: [
-    { sym: 'MC', name: 'Merchants and Co.', value: 40, revenue: 5, desc: 'Exchange for Shortline exchange share during SR.' },
-    { sym: 'VR', name: 'Vernon River Bridge Company', value: 40, revenue: 5, desc: 'Blocks N18. Exchange for Shortline exchange share.' },
-    { sym: 'IB', name: 'Ice Boat Shipping', value: 40, revenue: 5, minPlayers: 4, desc: 'Exchange for market share of any non-ML/SL corp.' },
+    { sym: 'MC', name: 'Merchants and Co.', value: 40, revenue: 5, desc: 'Exchange for Shortline exchange share during SR.',
+      exchangeForShare: { fromCorps: ['CB','SB','MB','BB','WB','HRB'], percent: 10, source: 'ipo' } },
+    { sym: 'VR', name: 'Vernon River Bridge Company', value: 40, revenue: 5, desc: 'Blocks N18. Exchange for Shortline exchange share.',
+      exchangeForShare: { fromCorps: ['CB','SB','MB','BB','WB','HRB'], percent: 10, source: 'ipo' } },
+    { sym: 'IB', name: 'Ice Boat Shipping', value: 40, revenue: 5, minPlayers: 4, desc: 'Exchange for market share of any non-ML/SL corp.',
+      exchangeForShare: { fromCorps: ['So','A','MS','MR','S','Gt','C','PEIR'], percent: 10, source: 'market' } },
     { sym: 'RA', name: 'Royal Agricultural Society', value: 110, revenue: 10, desc: 'Comes with a Mainline share.',
       grantsRandomShare: { fromCorps: ['So','A','MS','MR','S','Gt','C'], percent: 10 } },
     { sym: 'RF', name: 'Railcar Ferry', value: 120, revenue: 15, desc: 'Comes with a Mainline share.',
       grantsRandomShare: { fromCorps: ['So','A','MS','MR','S','Gt','C'], percent: 10 } },
-    { sym: 'SB', name: 'Shipbuilding', value: 90, revenue: 15, desc: 'Exchange for Shortline exchange share.' },
-    { sym: 'HSE', name: 'Hunslet Steam Engine', value: 110, revenue: 20, desc: 'Sell to corp for $1-$200. Close to buy train from supply.' },
+    { sym: 'SB', name: 'Shipbuilding', value: 90, revenue: 15, desc: 'Exchange for Shortline exchange share.',
+      exchangeForShare: { fromCorps: ['CB','SB','MB','BB','WB','HRB'], percent: 10, source: 'ipo' } },
+    { sym: 'HSE', name: 'Hunslet Steam Engine', value: 110, revenue: 20,
+      desc: 'Sell to corp for $1-$200 (phase 4H+). Close HSE → corp buys next train from supply. PEIR cannot buy.',
+      cantBuyCorps: ['PEIR'] },
     { sym: 'ML', name: 'Mainline Concession', value: 160, revenue: 20, desc: 'Comes with 20% president cert. Closes when Mainline operates.',
       grantsRandomPresidentShare: true, presidentCorpFilter: ['So','A','MS','MR','S','Gt','C'] },
     { sym: 'SBC', name: 'Schreiber and Burpee Construction', value: 100, revenue: 30, desc: 'Comes with yellow straight tile.' },
     { sym: 'SLC', name: 'Short Line Concession', value: 160, revenue: 30, desc: 'Comes with 20% president cert of Shortline.',
       grantsRandomPresidentShare: true, presidentCorpFilter: ['CB','SB','MB','BB','WB','HRB'] },
-    { sym: 'UB', name: 'Union Bank', value: 120, revenue: 0, desc: 'Comes with 1 Mainline + 1 Random share. Owner may buy 1 share per SR.',
-      grantsRandomShare: { fromCorps: ['So','A','MS','MR','S','Gt','C'], percent: 10 },
-      grantsSecondRandomShare: { fromCorps: ['So','A','MS','MR','S','Gt','C','CB','SB','MB','BB','WB','HRB'], percent: 10 } },
-    { sym: 'KM', name: "The King's Mail", value: 0, revenue: 80, desc: 'Always assigned to PEIR. PEIR starts with $200. Closes on 4+.' },
+    { sym: 'UB', name: 'Union Bank', value: 120, revenue: 0,
+      desc: 'Has own charter with cash + shares. Owner acts for UB once per SR (buy/start). UB pays first, owner covers difference. UB cannot sell. Shares in UB count as sold for sold-out. UB net worth → owner at game end.',
+      treasury: true,
+      treasurySetupShares: [
+        { fromCorps: ['So','A','MS','MR','S','Gt','C'], percent: 10 },            // 1 Mainline share
+        { fromCorps: ['So','A','MS','MR','S','Gt','C','CB','SB','MB','BB','WB','HRB'], percent: 10 },  // 1 random share
+      ] },
+    { sym: 'KM', name: "The King's Mail", value: 0, revenue: 60,
+      desc: 'Always in PEIR treasury. Pays $60/OR to PEIR. Closes on 4+.',
+      autoAssignTo: 'PEIR', closesOnPhase: '4+', canSellToCorp: false },
   ],
 }

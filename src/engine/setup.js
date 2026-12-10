@@ -59,6 +59,28 @@ export function createGame(baseTitle, playerNames, userVariant = null) {
   // Setup hints for the UI
   const setupHints = getSetupHints(title, playerCount)
 
+  // Auto-assign privates to corporations at setup (1871 KM → PEIR)
+  for (const company of companies) {
+    if (company.autoAssignTo) {
+      const corp = corporations.find(c => c.sym === company.autoAssignTo)
+      if (corp) {
+        company.ownerId = corp.sym
+        company.ownerType = 'corporation'
+      }
+    }
+  }
+
+  // Title-specific corp starting cash (1871 PEIR gets $200 from KM setup)
+  if (title.corpStartingCash) {
+    for (const [sym, amount] of Object.entries(title.corpStartingCash)) {
+      const corp = corporations.find(c => c.sym === sym)
+      if (corp) {
+        corp.cash = amount
+        bank.cash -= amount
+      }
+    }
+  }
+
   return {
     title,
     playerCount,

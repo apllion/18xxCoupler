@@ -26,6 +26,14 @@ const ACTIONS = [
   },
   { id: 'short', label: 'Short', key: 'o', round: 'sr', gate: (g) => !!g.title.shorts },
   { id: 'closeshort', label: 'Close Short', key: 'j', round: 'sr', gate: (g) => !!g.title.shorts },
+  { id: 'entity', label: 'Entity', key: 'e', round: 'sr',
+    gate: (g) => (g.companies || []).some(c => c.entityShares && !c.closed) },
+  { id: 'exchange', label: 'Exchange', key: 'x', round: 'sr',
+    gate: (g, rt, player) => {
+      if (!player) return false
+      return (g.companies || []).some(c => c.exchangeForShare && !c.closed && c.ownerId === player.id)
+    }
+  },
 
   // Private actions — context-dependent
   { id: 'buyprivate', label: 'Priv Buy', key: 'p', round: 'any',
@@ -109,6 +117,17 @@ const ACTIONS = [
 
   // Merger actions — title and round specific
   { id: 'merge', label: 'Merge', round: 'any', gate: (g) => !!g.title.merger },
+  { id: 'split', label: 'Split', round: 'sr',
+    gate: (g, rt, player) => {
+      if (!g.title.splitCompany) return false
+      if (!player) return false
+      // Player must be president of a floated mainline with ≥4 shares held and ≥2 stations
+      return g.corporations.some(c =>
+        c.type !== 'branch' && c.type !== 'national' && c.floated &&
+        player.shares.some(s => s.corpSym === c.sym && s.isPresident)
+      ) && g.corporations.some(c => c.type === 'branch' && !c.ipoed)
+    }
+  },
 
   // Round management — always
   { id: 'collect', label: 'Collect', key: 'c', round: 'or', category: 'round' },

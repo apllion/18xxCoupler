@@ -1,7 +1,7 @@
 // PrivateCompany — ownership, revenue, closing.
 
 export function createPrivateCompany(def) {
-  return {
+  const company = {
     // Spread all title-defined fields (controlsMinor, grantsPresidentShare, etc.)
     ...def,
     // Runtime state (overrides any title defaults)
@@ -12,6 +12,12 @@ export function createPrivateCompany(def) {
     canSellToCorp: def.canSellToCorp !== false,
     neverCloses: def.neverCloses || false,
   }
+  // Entity treasury: private companies that act as quasi-players (1871 UB, 1880 Foreign Investors)
+  if (def.treasury) {
+    company.entityCash = 0
+    company.entityShares = []
+  }
+  return company
 }
 
 export function assignPrivate(company, ownerId, ownerType) {

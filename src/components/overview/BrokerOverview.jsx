@@ -264,6 +264,34 @@ export default function BrokerOverview() {
               )
             })}
 
+            {/* Entity treasury rows (1871 UB, 1880 Foreign Investors) */}
+            {(game.companies || []).filter(c => c.entityShares && !c.closed && c.ownerId).map(entity => {
+              const eOwner = game.players.find(p => p.id === entity.ownerId)
+              return (
+                <tr key={`entity-${entity.sym}`} className="border-t border-broker-border/30 bg-amber-900/10">
+                  <td className="px-2 py-1 sticky left-0 z-10 bg-broker-bg">
+                    <div className="text-xs font-bold text-amber-400">{entity.sym}</div>
+                    <div className="text-[9px] text-broker-text-muted">{eOwner?.name}</div>
+                  </td>
+                  <td className="px-2 text-right font-bold text-amber-400 text-xs">{fmt(entity.entityCash)}</td>
+                  <td className="px-2" />
+                  <td className="px-2" />
+                  {game.title.taxThresholds && <td />}
+                  {corps.map((c, ci) => {
+                    const epct = entity.entityShares
+                      .filter(s => s.corpSym === c.sym)
+                      .reduce((sum, s) => sum + s.percent, 0)
+                    const ePres = entity.entityShares.some(s => s.corpSym === c.sym && s.isPresident)
+                    return (
+                      <td key={ci} className={`px-2 text-center text-xs ${ci === curCol ? 'bg-broker-surface-hover/30' : ''}`}>
+                        {epct > 0 && <span className={`font-bold ${ePres ? 'text-amber-300' : 'text-amber-400/70'}`}>{ePres ? 'P' : ''}{epct}%</span>}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
+
             {/* Separator */}
             <tr><td colSpan={4 + (game.title.taxThresholds ? 1 : 0) + corps.length} className="h-px bg-broker-border"></td></tr>
 

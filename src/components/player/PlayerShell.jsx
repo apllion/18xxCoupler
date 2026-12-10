@@ -479,12 +479,34 @@ function PregameCard({ game, fmt, me }) {
                 e.action.type === 'BUY_PRIVATE' && e.action.companySym === c.sym
               )
               const paidPrice = buyAction?.action?.price || c.value
+              const ba = buyAction?.action
+              const grants = []
+              if (ba?.grantedCorpSym) grants.push(`20%P ${ba.grantedCorpSym}`)
+              if (ba?.grantedShareCorpSym) grants.push(`10% ${ba.grantedShareCorpSym}`)
+              if (ba?.grantedSecondShareCorpSym) grants.push(`10% ${ba.grantedSecondShareCorpSym}`)
+              if (ba?.treasuryGrantedCorps) {
+                for (const sym of ba.treasuryGrantedCorps) {
+                  if (sym) grants.push(`10% ${sym} → ${c.sym}`)
+                }
+              }
+              // Entity treasury summary
+              const hasEntity = c.entityShares && c.entityShares.length > 0
               return (
-                <div key={c.sym} className="flex items-center justify-between text-xs">
-                  <span className="text-white/60">{c.sym}</span>
-                  <span className="text-broker-text-muted">
-                    {owner?.name || c.ownerId} · {fmt(paidPrice)}
-                  </span>
+                <div key={c.sym} className="text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white/60">{c.sym}</span>
+                    <span className="text-broker-text-muted">
+                      {owner?.name || c.ownerId} · {fmt(paidPrice)}
+                    </span>
+                  </div>
+                  {grants.length > 0 && (
+                    <div className="text-[10px] text-broker-cash pl-2">→ {grants.join(', ')}</div>
+                  )}
+                  {hasEntity && (
+                    <div className="text-[10px] text-amber-400 pl-2">
+                      Treasury: {fmt(c.entityCash)} · {c.entityShares.map(s => `${s.percent}% ${s.corpSym}`).join(', ')}
+                    </div>
+                  )}
                 </div>
               )
             })}

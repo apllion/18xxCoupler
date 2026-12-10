@@ -46,6 +46,7 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
     : null
   )
   const [payTo, setPayTo] = useState({ type: 'bank', label: 'Bank' })
+  const [splitStep, setSplitStep] = useState(null) // { parentSym } or { parentSym, childSym }
 
   // Par: two-step — pick corp, then pick price
   if (panel === 'par' && player) {
@@ -421,6 +422,168 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
               ))}
             </div>
           </>
+        )}
+      </div>
+    )
+  }
+
+  // Company split (1871 §6.7.4)
+  if (panel === 'split' && player) {
+    const presidentCorps = game.corporations.filter(c =>
+      c.type !== 'branch' && c.type !== 'national' && c.floated &&
+      player.shares.some(s => s.corpSym === c.sym && s.isPresident)
+    )
+    const unstarted = game.corporations.filter(c => c.type === 'branch' && !c.ipoed)
+    const parOptions = parPrices(game).filter(p => p <= 80) // 1871 split par prices
+
+    if (!splitStep) {
+      return (
+        <div>
+          <Title>Split — Select Parent Corp</Title>
+          <div className="flex gap-1 flex-wrap">
+            {presidentCorps.map(c => (
+              <Btn key={c.sym} o={() => setSplitStep({ parentSym: c.sym })}>
+                <CB c={c} />
+              </Btn>
+            ))}
+          </div>
+        </div>
+      )
+    }
+    if (!splitStep.childSym) {
+      return (
+        <div>
+          <Title>Split {splitStep.parentSym} → Select Child Branch</Title>
+          <div className="flex gap-1 flex-wrap">
+            {unstarted.map(c => (
+              <Btn key={c.sym} o={() => setSplitStep({ ...splitStep, childSym: c.sym })}>
+                <CB c={c} />
+              </Btn>
+            ))}
+            <Btn v="gray" o={() => setSplitStep(null)}>Back</Btn>
+          </div>
+        </div>
+      )
+    }
+    return (
+      <div>
+        <Title>Split {splitStep.parentSym} → {splitStep.childSym} at price</Title>
+        <div className="flex gap-1 flex-wrap">
+          {parOptions.map(p => (
+            <Btn key={p} o={() => {
+              doAction({ type: 'SPLIT_COMPANY', parentSym: splitStep.parentSym, childSym: splitStep.childSym, splitPlayerId: player.id, childParPrice: p })
+              setSplitStep(null)
+            }}>
+              {fmt(p)}
+            </Btn>
+          ))}
+          <Btn v="gray" o={() => setSplitStep({ parentSym: splitStep.parentSym })}>Back</Btn>
+        </div>
+        <div className="text-[10px] text-broker-text-muted mt-1">After split: manually adjust cash/trains/stations between {splitStep.parentSym} and {splitStep.childSym}</div>
+      </div>
+    )
+  }
+
+  // Exchange private for share (1871 MC/VR/SB/IB)
+  if (panel === 'exchange' && player) {
+    const exchangeables = (game.companies || []).filter(c =>
+      c.exchangeForShare && !c.closed && c.ownerId === player.id
+    )
+    return (
+      <div>
+        <Title>Exchange Private for Share</Title>
+        {exchangeables.map(company => (
+          <div key={company.sym} className="mb-2">
+            <div className="text-xs font-bold text-white mb-1">{company.sym} — {company.name}</div>
+            <div className="text-[10px] text-broker-text-muted mb-1">
+              {company.exchangeForShare.source === 'ipo' ? 'From IPO' : 'From Market'}: {company.exchangeForShare.fromCorps.join(', ')}
+            </div>
+            <div className="flex gap-1 flex-wrap">
+              {company.exchangeForShare.fromCorps.map(sym => {
+                const c = game.corporations.find(x => x.sym === sym)
+                if (!c) return null
+                const pool = company.exchangeForShare.source === 'ipo' ? c.ipo : c.market
+                const hasCert = pool && pool.some(s => !s.isPresident && s.percent === company.exchangeForShare.percent)
+                return (
+                  <Btn key={sym} disabled={!hasCert} o={() => doAction({
+                    type: 'EXCHANGE_PRIVATE', playerId: player.id,
+                    companySym: company.sym, corpSym: sym
+                  })}>
+                    <CB c={c} />
+                  </Btn>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+        {exchangeables.length === 0 && (
+          <div className="text-xs text-broker-text-muted">No exchangeable privates</div>
+        )}
+      </div>
+    )
+  }
+
+  // Entity treasury actions (1871 UB, 1880 Foreign Investors)
+  if (panel === 'entity' && player) {
+    const entities = (game.companies || []).filter(c => c.entityShares && !c.closed && c.ownerId)
+    return (
+      <div>
+        <Title>Act for Entity</Title>
+        {entities.map(entity => {
+          const owner = game.players.find(p => p.id === entity.ownerId)
+          const entitySharePct = entity.entityShares.reduce((s, c) => {
+            const key = c.corpSym
+            s[key] = (s[key] || 0) + c.percent
+            return s
+          }, {})
+          return (
+            <div key={entity.sym} className="mb-2">
+              <div className="text-xs font-bold text-white mb-1">
+                {entity.sym} · {fmt(entity.entityCash)} · Owner: {owner?.name}
+              </div>
+              <div className="text-[10px] text-broker-text-muted mb-1">
+                {Object.entries(entitySharePct).map(([sym, pct]) => `${pct}% ${sym}`).join(', ') || 'No shares'}
+              </div>
+              <div className="flex gap-1 flex-wrap">
+                {/* Buy from IPO for each corp that has IPO shares */}
+                {game.corporations.filter(c => c.ipoed && c.ipo.length > 0 && c.ipo.some(s => !s.isPresident)).map(c => {
+                  const p = corpPrice(game.stockMarket, c.sym) || 0
+                  return (
+                    <Btn key={`ipo-${c.sym}`} o={() => doAction({
+                      type: 'ENTITY_BUY_SHARE', entitySym: entity.sym, corpSym: c.sym,
+                      source: 'ipo', ownerPlayerId: entity.ownerId, percent: 10
+                    })}>
+                      Buy <CB c={c} /> IPO {fmt(p)}
+                    </Btn>
+                  )
+                })}
+                {/* Buy from market */}
+                {game.corporations.filter(c => c.market && c.market.length > 0).map(c => {
+                  const p = corpPrice(game.stockMarket, c.sym) || 0
+                  return (
+                    <Btn key={`mkt-${c.sym}`} o={() => doAction({
+                      type: 'ENTITY_BUY_SHARE', entitySym: entity.sym, corpSym: c.sym,
+                      source: 'market', ownerPlayerId: entity.ownerId, percent: 10
+                    })}>
+                      Buy <CB c={c} /> Mkt {fmt(p)}
+                    </Btn>
+                  )
+                })}
+                {/* Par a new corp */}
+                {game.corporations.filter(c => !c.ipoed && !c.floated && c.type !== 'minor' && c.type !== 'national').length > 0 && (
+                  <Btn v="green" o={() => {
+                    // For now: open par panel context — reuse par flow
+                    // The umpire picks corp + price, then we dispatch ENTITY_PAR_SHARE
+                  }}>
+                    Start Corp
+                  </Btn>
+                )}
+              </div>
+            </div>
+          )
+        })}
+        {entities.length === 0 && (
+          <div className="text-xs text-broker-text-muted">No entities with treasuries</div>
         )}
       </div>
     )

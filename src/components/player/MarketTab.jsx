@@ -311,6 +311,55 @@ export default function MarketTab({ game, fmt, me, myPlayerId, corps, dispatch, 
               </button>
             ))}
 
+            {/* Exchange private for share */}
+            {(game.companies || []).filter(c => c.exchangeForShare && !c.closed && c.ownerId === myPlayerId).map(company => (
+              <div key={`ex-${company.sym}`}>
+                <div className="text-xs text-broker-text-muted mb-1">Exchange {company.sym}</div>
+                <div className="flex gap-1 flex-wrap">
+                  {company.exchangeForShare.fromCorps.map(sym => {
+                    const c = corps.find(x => x.sym === sym)
+                    if (!c) return null
+                    const pool = company.exchangeForShare.source === 'ipo' ? c.ipo : c.market
+                    const hasCert = pool && pool.some(s => !s.isPresident && s.percent === company.exchangeForShare.percent)
+                    return (
+                      <button key={sym} disabled={!hasCert}
+                        onClick={() => dispatch({ type: 'EXCHANGE_PRIVATE', playerId: myPlayerId, companySym: company.sym, corpSym: sym })}
+                        className="text-xs bg-purple-900/40 disabled:opacity-30 text-purple-300 px-2 py-1.5 rounded min-h-[36px]">
+                        <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {/* Entity actions (1871 UB — Act on behalf) */}
+            {(game.companies || []).filter(c => c.entityShares && !c.closed && c.ownerId === myPlayerId).map(entity => (
+              <div key={entity.sym}>
+                <div className="text-xs text-amber-400 font-bold mb-1">{entity.sym} · {fmt(entity.entityCash)}</div>
+                <div className="text-[10px] text-broker-text-muted mb-1">
+                  {entity.entityShares.map(s => `${s.percent}% ${s.corpSym}`).join(', ') || 'No shares'}
+                </div>
+                <div className="flex gap-1 flex-wrap">
+                  {corps.filter(c => c.ipoed && c.ipo.some(s => !s.isPresident)).map(c => {
+                    const p = game.stockMarket.corpPositions[c.sym]
+                    const price = p ? (game.stockMarket.grid[p.row]?.[p.col] || 0) : 0
+                    const numPrice = typeof price === 'string' ? parseInt(price) : price
+                    return (
+                      <button key={c.sym} onClick={() => dispatch({
+                        type: 'ENTITY_BUY_SHARE', entitySym: entity.sym, corpSym: c.sym,
+                        source: 'ipo', ownerPlayerId: myPlayerId, percent: 10
+                      })}
+                        disabled={entity.entityCash + me.cash < numPrice}
+                        className="text-xs bg-amber-900/40 disabled:opacity-30 text-amber-300 px-2 py-1.5 rounded min-h-[36px]">
+                        <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} /> {fmt(numPrice)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+
             {/* Short sell */}
             {game.title.shorts && (
               <div>
