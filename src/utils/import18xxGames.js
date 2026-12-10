@@ -109,17 +109,14 @@ export function import18xxGame(gameJson, stopAtAction = Infinity) {
         case 'buy_train': {
           const vn = a.variant || a.train.split('-')[0]
           const tn = variantToBase[vn] || vn
+          // Prefer depot. Only look at other corps if depot doesn't have this train.
           let fromCorpSym = null
-          for (const c of state.corporations) {
-            if (c.sym !== a.entity && c.trains.some(t => t.id === a.train || t.name === tn)) {
-              fromCorpSym = c.sym; break
-            }
-          }
-          if (!fromCorpSym) {
-            const inDepot = state.depot.upcoming.some(t => t.name === tn)
-            if (!inDepot) {
-              for (const c of state.corporations) {
-                if (c.sym !== a.entity && c.trains.some(t => t.name === tn)) { fromCorpSym = c.sym; break }
+          const inDepot = state.depot.upcoming.some(t => t.name === tn)
+          if (!inDepot) {
+            // Inter-corp purchase — find a corp that has this train
+            for (const c of state.corporations) {
+              if (c.sym !== a.entity && c.trains.some(t => t.name === tn)) {
+                fromCorpSym = c.sym; break
               }
             }
           }
@@ -136,6 +133,13 @@ export function import18xxGame(gameJson, stopAtAction = Infinity) {
           break
         }
         case 'bid': {
+          // Only process the WINNING bid — check if the next bid/offer action is for a different company
+          const isWinning = !actions.slice(i + 1).some((next, idx) => {
+            if (idx > 20) return false // don't look too far ahead
+            if (next.type === 'bid' && next.company === a.company) return true // outbid
+            return false
+          })
+          if (!isWinning) break // skip losing bids
           converted = { type: 'BUY_PRIVATE', playerId: playerMap[a.entity], companySym: a.company, price: a.price }
           break
         }
@@ -212,6 +216,16 @@ export function import18xxGame(gameJson, stopAtAction = Infinity) {
     } catch (err) {
       errors.push({ step: i, type: a.type, error: err.message })
     }
+  }
+
+  // Detect round type from the last actions: if we saw pars/buys → SR, if dividends/trains → OR
+  const lastTypes = actions.slice(Math.max(0, limit - 20), limit).map(a => a.type)
+  const hasOR = lastTypes.some(t => ['dividend', 'split', 'buy_train', 'purchase_train', 'run_routes'].includes(t))
+  const hasSR = lastTypes.some(t => ['par', 'buy_shares', 'sell_shares'].includes(t))
+  if (hasOR && !hasSR) {
+    try { applyAction(state, { type: 'SET_ROUND', roundType: 'OR' }) } catch {}
+  } else if (hasSR || limit > 0) {
+    try { applyAction(state, { type: 'SET_ROUND', roundType: 'SR' }) } catch {}
   }
 
   return { game: state, errors, actionCount: limit, totalActions: actions.length }
