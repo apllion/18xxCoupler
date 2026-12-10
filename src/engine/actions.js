@@ -99,7 +99,7 @@ function buildOperatingOrder(state) {
 }
 
 // Actions that mutate state but shouldn't be logged (turn navigation)
-const SILENT_ACTIONS = new Set(['NEXT_TURN', 'PREV_TURN', 'SET_TURN_QUEUE', 'SET_OR_STEP', 'OR_NEXT_CORP'])
+const SILENT_ACTIONS = new Set(['NEXT_TURN', 'PREV_TURN', 'SR_PASS', 'SR_ACTED', 'SET_TURN_QUEUE', 'SET_OR_STEP', 'OR_NEXT_CORP'])
 
 export function applyAction(state, action) {
   const silent = SILENT_ACTIONS.has(action.type)
