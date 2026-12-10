@@ -43,6 +43,22 @@ Import the complete game and walk through every UI element:
 - Player cards, action sheets, navigation, portrait layout
 - These catch display bugs, missing data, layout issues
 
+## Directive: Use checkpoints for every prompt
+
+Every browser test prompt MUST use the checkpoint data from real games:
+
+1. **Import to a specific step** using `stopAtAction` — don't start from scratch
+2. **State the expected values BEFORE the action** — player cash, corp treasury, price, trains
+3. **Perform ONE action** through the UI — click a specific button, enter a specific number
+4. **State the expected values AFTER the action** — exact numbers, not "should change"
+5. **Verify in BOTH Umpire and Player views** — matrix AND cards
+6. **Check undo** — does it reverse the action exactly?
+
+Bad: "Buy a train and check it works"
+Good: "Import to step 22. IR treasury is ¥650. Tap train area → action sheet. Tap '2-train ¥80 (5 left)'. IR treasury should now be ¥570. Big '2' appears in train area. Depot count drops to 4."
+
+The expected values come from the automated checkpoint tests (`tests/1889-game-checkpoints.test.js`). Every number in a prompt must match a verified engine value.
+
 ## Requirements for Layer 2
 
 To make this work, we need:
