@@ -250,11 +250,24 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
                 const ok = corp.cash >= t.price
                 const trainDef = (game.title.trains || []).find(td => td.name === t.name)
                 const variants = trainDef?.variants || []
+                const discounts = trainDef?.discount || {}
+                const tradeIns = Object.entries(discounts)
+                  .filter(([tradeName]) => corp.trains.some(ct => ct.name === tradeName))
+                  .map(([tradeName, amount]) => ({ tradeName, dp: t.price - amount }))
                 return [
                   <Btn key={t.name} v={ok ? 'green' : 'disabled'}
                     o={() => ok && doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price })}>
                     {t.name}-train {fmt(t.price)}{t.rustsOn ? ` (rusts on ${t.rustsOn})` : ''}
                   </Btn>,
+                  ...tradeIns.map(ti => {
+                    const tiOk = corp.cash >= ti.dp
+                    return (
+                      <Btn key={`${t.name}-ti-${ti.tradeName}`} v={tiOk ? 'green' : 'disabled'}
+                        o={() => tiOk && (doAction({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: ti.tradeName }), doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: ti.dp }))}>
+                        {t.name} trade {ti.tradeName} {fmt(ti.dp)}
+                      </Btn>
+                    )
+                  }),
                   ...variants.map(v => {
                     const vOk = corp.cash >= v.price
                     return (

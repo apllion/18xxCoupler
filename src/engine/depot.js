@@ -76,6 +76,9 @@ export function rustTrains(state, triggerTrainName) {
       rusted.push(...toRust.map((t) => ({ ...t, corpSym: corp.sym })))
     }
   }
+  // Also remove rusted train types from the depot (they can't be bought anymore)
+  state.depot.upcoming = state.depot.upcoming.filter(t => t.rustsOn !== triggerTrainName)
+
   return rusted
 }
 

@@ -377,11 +377,26 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
             const remaining = game.depot ? remainingCount(game.depot, t.name) : '?'
             const trainDef = (game.title.trains || []).find(td => td.name === t.name)
             const variants = trainDef?.variants || []
+            const discounts = trainDef?.discount || {}
+            const tradeIns = Object.entries(discounts)
+              .filter(([tradeName]) => corp.trains.some(ct => ct.name === tradeName))
+              .map(([tradeName, amount]) => ({ tradeName, discountedPrice: t.price - amount }))
             return [
               <ActionButton key={t.name} label={`${t.name}-train from depot`}
                 sublabel={`${fmt(t.price)} · ${remaining > 20 ? '∞' : remaining} left`}
                 variant="buy" disabled={corp.cash < t.price}
                 onClick={() => { dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price }); setShowTrainSheet(false) }} />,
+              ...tradeIns.map(ti => (
+                <ActionButton key={`${t.name}-trade-${ti.tradeName}`}
+                  label={`${t.name}-train (trade in ${ti.tradeName})`}
+                  sublabel={`${fmt(ti.discountedPrice)} · saves ${fmt(t.price - ti.discountedPrice)}`}
+                  variant="buy" disabled={corp.cash < ti.discountedPrice}
+                  onClick={() => {
+                    dispatch({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: ti.tradeName })
+                    dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: ti.discountedPrice })
+                    setShowTrainSheet(false)
+                  }} />
+              )),
               ...variants.map(v => (
                 <ActionButton key={v.name} label={`${v.name}-train from depot`}
                   sublabel={`${fmt(v.price)} · variant of ${t.name}`}
