@@ -110,7 +110,7 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
               } ${tappable ? 'hover:bg-broker-surface-hover cursor-pointer' : ''}`}>
               <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor}
                 stripeColor={c.stripeColor} stripeTextColor={c.stripeTextColor} />
-              <span className="text-sm font-bold text-white w-12 text-right">{fmt(price)}</span>
+              <span className="text-sm font-bold text-white w-12 text-right">{price > 0 ? fmt(price) : '—'}</span>
               <span className="text-xs text-broker-text-muted flex-1 min-w-0 truncate">
                 {run
                   ? <>{fmt(run.revenue)} <span className={run.type === 'W' ? 'text-red-400' : run.type === 'H' ? 'text-amber-400' : 'text-green-400'}>({run.type})</span>{run.type !== 'W' && perShare > 0 && <span className="text-broker-text-muted/60"> {fmt(perShare)}/sh</span>}</>
@@ -121,6 +121,9 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
                 <span className="text-xs font-medium text-white w-10 text-right">{pct}%{pres ? 'P' : ''}</span>
               ) : (
                 <span className="w-10" />
+              )}
+              {c.market && marketPercent(c) > 0 && (
+                <span className="text-[9px] text-amber-400 w-8 text-right">{marketPercent(c)}%</span>
               )}
               {tappable && <span className="text-broker-text-muted text-xs">▸</span>}
             </button>
@@ -164,7 +167,7 @@ export default function MarketCard({ game, fmt, me, myPlayerId, corps, dispatch,
             return Array.from({ length: steps }, (_, i) => {
               const pct = (i + 1) * shareSize
               return (
-                <ActionButton key={pct} label={`Sell ${pct}%`} sublabel={fmt(actionTarget.price * (pct / shareSize))} variant="sell"
+                <ActionButton key={pct} label={`Sell ${pct}%`} sublabel={`at ${fmt(actionTarget.price)}/share`} variant="sell"
                   onClick={() => { dispatch({ type: 'SELL_SHARES', playerId: myPlayerId, corpSym: actionCorpSym, percent: pct }); setActionCorpSym(null) }} />
               )
             })

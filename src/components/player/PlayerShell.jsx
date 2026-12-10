@@ -339,7 +339,7 @@ function PlayerCard({ game, fmt, player, corps, shareSize, certLimit, playerCert
           {Array.from({ length: Math.floor(actionTarget.sellable / shareSize) }, (_, i) => {
             const pct = (i + 1) * shareSize
             return (
-              <ActionButton key={pct} label={`Sell ${pct}%`} sublabel={fmt(actionTarget.price * (pct / shareSize))} variant="sell"
+              <ActionButton key={pct} label={`Sell ${pct}%`} sublabel={`at ${fmt(actionTarget.price)}/share`} variant="sell"
                 onClick={() => { dispatch({ type: 'SELL_SHARES', playerId: player.id, corpSym: actionCorpSym, percent: pct }); setActionCorpSym(null) }} />
             )
           })}
