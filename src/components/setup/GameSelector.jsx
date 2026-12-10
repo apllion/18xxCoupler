@@ -381,6 +381,7 @@ function TitlesView({ titles, navigate, onBack, showLegend, setShowLegend, showI
 function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
   const fileRef = useRef(null)
   const file18xxRef = useRef(null)
+  const [stopAtAction, setStopAtAction] = useState('')
   const savedList = Object.entries(savedGames)
     .map(([key, game]) => ({ key, game }))
     .sort((a, b) => (b.game.createdAt || 0) - (a.game.createdAt || 0))
@@ -408,7 +409,9 @@ function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
       try {
         const { import18xxGame } = await import('../../utils/import18xxGames.js')
         const gameJson = JSON.parse(reader.result)
-        const { game, errors } = import18xxGame(gameJson)
+        const stop = parseInt(stopAtAction, 10)
+        const { game, errors, actionCount, totalActions } = import18xxGame(gameJson, isNaN(stop) ? Infinity : stop)
+        console.log(`Imported ${actionCount}/${totalActions} actions${isNaN(stop) ? '' : ` (stopped at ${stop})`}`)
         if (errors.length > 0) console.warn('18xx.games import had errors:', errors)
         // Save via the game store
         const { useGameStore } = await import('../../store/gameStore.js')
@@ -477,10 +480,15 @@ function DepotView({ navigate, onBack, loadGame, savedGames, setSavedGames }) {
         </button>
         <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
 
-        <button onClick={() => file18xxRef.current?.click()}
-          className="w-full bg-broker-surface hover:bg-broker-surface-hover border border-dashed border-broker-gold/30 rounded-lg py-3 text-sm text-broker-gold/70 hover:text-broker-gold transition-colors mb-2">
-          Import from 18xx.games JSON
-        </button>
+        <div className="flex gap-2 mb-2">
+          <button onClick={() => file18xxRef.current?.click()}
+            className="flex-1 bg-broker-surface hover:bg-broker-surface-hover border border-dashed border-broker-gold/30 rounded-lg py-3 text-sm text-broker-gold/70 hover:text-broker-gold transition-colors">
+            Import from 18xx.games JSON
+          </button>
+          <input type="number" value={stopAtAction} onChange={e => setStopAtAction(e.target.value)}
+            placeholder="Stop at action #"
+            className="w-32 bg-broker-bg border border-broker-border rounded-lg px-2 py-1 text-xs text-white placeholder-broker-text-muted/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+        </div>
         <input ref={file18xxRef} type="file" accept=".json,.json.gz" onChange={handle18xxImport} className="hidden" />
 
         <button onClick={onBack} className="mt-4 text-xs text-broker-text-muted hover:text-white w-full text-center"><IconBack className="w-3 h-3 inline" /> Back</button>
