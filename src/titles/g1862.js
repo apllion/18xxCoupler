@@ -96,6 +96,14 @@ export const g1862 = {
         { name: 'H', distance: 99, price: 800, num: 99, events: ['lner_trigger'] },
       ],
     },
+    'solo': {
+      label: 'Solo (18EA)',
+      desc: 'Solitaire variant. No director shares — all 10% certs shuffled into tableau. Start with £600. No cert limit. Chartered vs non-chartered companies. Draw 4 random companies out of game. Train removal via player order cards after each OR.',
+    },
+  },
+
+  setupNotes: {
+    solo: 'Solo (18EA): Discard director certs. Shuffle all 10% shares into draw pile. Deal 9 columns of 6 cards as tableau. Draw 4 company tokens from cup — those companies are out. Start with £600, no cert limit. Use long game train counts.',
   },
 
   // Merger: two peer corps, pick survivor. During OR.

@@ -11,7 +11,7 @@ export const g18mag = {
   subtitle: 'Magyarország',
   designer: 'Leonhard Orgler',
   location: 'Hungary',
-  minPlayers: 3,
+  minPlayers: 2,
   maxPlayers: 6,
 
   bankCash: 99999, // unlimited
@@ -126,6 +126,7 @@ export const g18mag = {
 
   // Starting package varies by player count
   setupNotes: {
+    2: '2-player: 7 minors (#1-4,6,7,11) + 1 share of each of 4 majors. Each picks up to 3 minors + 1 share. Solo: name player 2 "István".',
     3: '13 minors + 1 share of each major (20 items). Limit: 4 minors, 3 shares per player. Snake draft.',
     4: '13 minors + 1 share of each major (20 items). Limit: 3 minors, 2 shares per player. Snake draft.',
     5: '13 minors + 2 shares of each major (27 items). Limit: 2 minors, 2 shares per player. Snake draft.',
@@ -141,9 +142,8 @@ export const g18mag = {
     },
     'solo': {
       label: 'Solo Variant (vs István)',
-      desc: 'Play against virtual opponent István. 2-player rules with solo-specific card draws and AI decisions.',
-      autoForPlayers: [1],
-      certLimit: { 1: 8 },
+      desc: 'Create game with 2 players: you and "István". Use 2-player rules. Draw István cards and execute his moves via umpire. Cert limit 10.',
+      certLimit: { 2: 10 },
     },
   },
 }
