@@ -419,6 +419,13 @@ function GameCard({ game, fmt, roundType, me }) {
         </div>
       )}
 
+      {/* Variant advice (shown when a variant is active) */}
+      {game.title.activeVariant?.id && game.title.variants?.[game.title.activeVariant.id]?.advice && (
+        <div className="px-3 py-2 border-b border-purple-500/30 bg-purple-900/20">
+          <span className="text-[10px] text-purple-300">{game.title.activeVariant.label}: {game.title.variants[game.title.activeVariant.id].advice}</span>
+        </div>
+      )}
+
       {/* Train roster — always expanded on Game card */}
       <TrainRoster game={game} fmt={fmt} startExpanded />
 

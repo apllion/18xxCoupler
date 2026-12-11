@@ -99,6 +99,7 @@ export const g1862 = {
     'solo': {
       label: 'Solo (18EA)',
       desc: 'Solitaire variant. No director shares — all 10% certs shuffled into tableau. Start with £600. No cert limit. Chartered vs non-chartered companies. Draw 4 random companies out of game. Train removal via player order cards after each OR.',
+      advice: 'Create 2 players: your name + "Solo Bank". Discard director certs. Shuffle all 10% shares into draw pile. Deal 9 columns of 6 as tableau. Draw 4 company tokens — those are out. Start with £600, no cert limit. After each OR: discard next player order card, remove that many trains. Chartered corps get 10× par on float; non-chartered get 5×.',
     },
   },
 

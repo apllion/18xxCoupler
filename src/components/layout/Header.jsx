@@ -163,6 +163,13 @@ export default function Header() {
       {game.pendingEvents?.length > 0 && (
         <EventBanner events={game.pendingEvents} dispatch={dispatch} />
       )}
+
+      {/* Variant advice (solo setup instructions etc.) */}
+      {game.title.activeVariant?.id && game.title.variants?.[game.title.activeVariant.id]?.advice && (
+        <div className="bg-purple-900/30 border-b border-purple-500/30 px-3 py-1.5">
+          <span className="text-xs text-purple-300">{game.title.activeVariant.label}: {game.title.variants[game.title.activeVariant.id].advice}</span>
+        </div>
+      )}
     </>
   )
 }

@@ -144,6 +144,7 @@ export const g18mag = {
       label: 'Solo Variant (vs István)',
       desc: 'Create game with 2 players: you and "István". Use 2-player rules. Draw István cards and execute his moves via umpire. Cert limit 10.',
       certLimit: { 2: 10 },
+      advice: 'Create 2 players: your name + "István". Use 2p rules (7 minors, 4 majors). Draw István cards each SR — execute his actions via umpire. Each OR: lay track/buy trains for your minors, then place tokens/pay dividends for majors. István gets priority deal.',
     },
   },
 }
