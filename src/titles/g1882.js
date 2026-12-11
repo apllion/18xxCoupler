@@ -3,10 +3,10 @@ import { classicTemplate } from './families.js'
 export const g1882 = {
   ...classicTemplate,
 
-  maturity: 0, testQuality: 0, tier: 1, family: 'classic', titleId: 'g1882',
+  maturity: 1, testQuality: 1, tier: 1, family: 'classic', titleId: 'g1882',
   gameInfo: '• 1889 variant set in Canadian prairies • Full capitalization, 60% float (harsher than 1889) • 7 corps with neutral station mechanics • Brutal train rush: fewer mid-range trains • 5 privates including Saskatchewan Central (converts to corp president) • $9,000 bank, 2-6 players',
   specialties: '1889 variant • Neutral stations • Saskatchewan Central conversion • Brutal train rush',
-  implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market',
+  implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market • SC→SCR president • CP→CPR president • TB random share',
   title: '1882',
   subtitle: 'Assiniboia',
   designer: 'Marc Voyer',
@@ -71,9 +71,15 @@ export const g1882 = {
 
   companies: [
     { sym: 'HB', name: 'Hudson Bay Company', value: 20, revenue: 5, desc: 'Blocks C11 while owned by a player. Closes at phase 5.' },
-    { sym: 'SC', name: 'Saskatchewan Central Company', value: 50, revenue: 10, desc: 'Can convert to SCR president certificate during a stock round.' },
+    { sym: 'SC', name: 'Saskatchewan Central Company', value: 50, revenue: 10,
+      grantsPresidentShare: 'SCR', canSellToCorp: false,
+      desc: 'Can convert to SCR president certificate during a stock round.' },
     { sym: 'NWR', name: 'North-West Rebellion Company', value: 80, revenue: 15, desc: 'Can move a station marker to the NWR hex once per game.' },
-    { sym: 'TB', name: 'Trestle Bridge Company', value: 140, revenue: 10, desc: 'Earns $10 per river crossing. Includes a random 10% share.' },
-    { sym: 'CP', name: 'Canadian Pacific Company', value: 180, revenue: 25, desc: 'Includes CPR president certificate. Closes at phase 5.' },
+    { sym: 'TB', name: 'Trestle Bridge Company', value: 140, revenue: 10,
+      grantsRandomShare: { fromCorps: ['CN', 'CNoR', 'CPR', 'GTP', 'HBR', 'QL', 'SCR'], percent: 10 },
+      desc: 'Earns $10 per river crossing. Includes a random 10% share.' },
+    { sym: 'CP', name: 'Canadian Pacific Company', value: 180, revenue: 25,
+      grantsPresidentShare: 'CPR', canSellToCorp: false,
+      desc: 'Includes CPR president certificate. Closes at phase 5.' },
   ],
 }

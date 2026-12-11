@@ -1342,6 +1342,17 @@ describe('1880: communist takeover event', () => {
   })
 })
 
+describe('1880: P6 grants BCR president share', () => {
+  it('buying P6 grants BCR president certificate', () => {
+    const g = makeGame('g1880')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'P6', price: 160 })
+    const pres = g.players[0].shares.find(s => s.corpSym === 'BCR' && s.isPresident)
+    expect(pres).toBeTruthy()
+    const bcr = g.corporations.find(c => c.sym === 'BCR')
+    expect(bcr.ipoed).toBe(true)
+  })
+})
+
 // ═══════════════════════════════════════════════════════════════════
 // 1882
 // ═══════════════════════════════════════════════════════════════════
@@ -1358,6 +1369,35 @@ describe('1882: no double dividend movement', () => {
   it('uses no_double movement', () => {
     const title = getTitle('g1882')
     expect(title.dividendMovement).toBe('no_double')
+  })
+})
+
+describe('1882: share grants', () => {
+  it('CP grants CPR president share', () => {
+    const g = makeGame('g1882')
+    const action = { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'CP', price: 180 }
+    applyAction(g, action)
+    const pres = g.players[0].shares.find(s => s.corpSym === 'CPR' && s.isPresident)
+    expect(pres).toBeTruthy()
+    const cpr = g.corporations.find(c => c.sym === 'CPR')
+    expect(cpr.ipoed).toBe(true)
+  })
+
+  it('SC grants SCR president share', () => {
+    const g = makeGame('g1882')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'SC', price: 50 })
+    const pres = g.players[0].shares.find(s => s.corpSym === 'SCR' && s.isPresident)
+    expect(pres).toBeTruthy()
+  })
+
+  it('TB grants random 10% share', () => {
+    const g = makeGame('g1882')
+    const action = { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'TB', price: 140 }
+    applyAction(g, action)
+    expect(action.grantedShareCorpSym).toBeTruthy()
+    const corps = ['CN', 'CNoR', 'CPR', 'GTP', 'HBR', 'QL', 'SCR']
+    const granted = g.players[0].shares.filter(s => corps.includes(s.corpSym) && s.percent === 10)
+    expect(granted.length).toBe(1)
   })
 })
 
@@ -1425,6 +1465,16 @@ describe('18GA: no D-train (uses 8)', () => {
     const trainNames = title.trains.map(t => t.name)
     expect(trainNames).not.toContain('D')
     expect(trainNames).toContain('8')
+  })
+})
+
+describe('18GA: M&BR grants CoG share', () => {
+  it('buying M&BR grants 10% CoG share', () => {
+    const g = makeGame('g18ga')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'M&BR', price: 150 })
+    const cogShares = g.players[0].shares.filter(s => s.corpSym === 'CoG')
+    expect(cogShares.length).toBe(1)
+    expect(cogShares[0].percent).toBe(10)
   })
 })
 

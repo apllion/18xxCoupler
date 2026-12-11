@@ -3,10 +3,10 @@ import { classicTemplate } from './families.js'
 export const g18ga = {
   ...classicTemplate,
 
-  maturity: 0, testQuality: 0, tier: 1, family: 'classic', titleId: 'g18ga',
+  maturity: 1, testQuality: 1, tier: 1, family: 'classic', titleId: 'g18ga',
   gameInfo: '• Classic 1830-family set in Georgia, part of the Deep South trilogy • Full capitalization, 60% float • 6 corps, 5 privates with special abilities (free train, free token, share grant) • 6 phases with 8-train (no D-train) • $8,000 bank, 3-5 players',
   specialties: 'Deep South trilogy • Free 2-train private • 8-trains',
-  implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market',
+  implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market • M&BR→CoG share',
   title: '18GA',
   subtitle: 'The Railroads Come to Georgia',
   designer: 'Mark Derrick',
@@ -67,6 +67,8 @@ export const g18ga = {
     { sym: 'MRC', name: 'Midland Railroad Company', value: 40, revenue: 10, desc: 'Free tile lay in F12 (once). No terrain cost for swamp.' },
     { sym: 'W&SR', name: 'Waycross & Southern Railroad', value: 70, revenue: 15, desc: 'Can place station token in Waycross (I9) at no cost.' },
     { sym: 'OSR', name: 'Ocilla Southern Railroad', value: 100, revenue: 20, desc: 'Comes with a free 2-train that cannot be sold.' },
-    { sym: 'M&BR', name: 'Macon & Birmingham Railroad', value: 150, revenue: 25, desc: 'Buyer immediately receives a 10% share of CoG.' },
+    { sym: 'M&BR', name: 'Macon & Birmingham Railroad', value: 150, revenue: 25,
+      grantsShare: { corpSym: 'CoG', percent: 10 },
+      desc: 'Buyer immediately receives a 10% share of CoG.' },
   ],
 }

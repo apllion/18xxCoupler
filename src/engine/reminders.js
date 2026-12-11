@@ -229,9 +229,10 @@ export function checkReminders(state, fromRound, toRound, enabled) {
         'bankruptcy': 'bankruptcy if cannot afford',
         'none': 'no forced purchase',
       }[rule] || rule
+      const issueFirst = title.ebuyMustIssueBefore ? ' (must issue shares before president pays)' : ''
       reminders.push({
         id: 'emergencyBuy',
-        message: `Emergency train: ${trainless.map(c => c.sym).join(', ')} — ${ruleDesc}`,
+        message: `Emergency train: ${trainless.map(c => c.sym).join(', ')} — ${ruleDesc}${issueFirst}`,
         severity: 'warning',
       })
     }
