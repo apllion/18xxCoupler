@@ -86,6 +86,17 @@ export const dividendStrategies = {
   '1871': (market, pos, perShare, price, totalRevenue, h, isHalfPay) =>
     perShare <= 0 ? h.doLeft() : isHalfPay ? 0 : h.doRight(1),
 
+  // 18Mag: tiered by TOTAL dividend paid (not per-share)
+  // 0→left1, 10-20→stay, 30-50→right1, 60-100→right2, 110-200→right3, >200→right4
+  '18mag': (market, pos, perShare, price, totalRevenue, h) => {
+    if (totalRevenue <= 0) return h.doLeft()
+    if (totalRevenue <= 20) return 0
+    if (totalRevenue <= 50) return h.doRight(1)
+    if (totalRevenue <= 100) return h.doRight(2)
+    if (totalRevenue <= 200) return h.doRight(3)
+    return h.doRight(4)
+  },
+
   // TRG triple jump (18DO)
   'trg_triple_jump': regional.dividendMovementTRG,
 
