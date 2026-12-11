@@ -2,7 +2,7 @@ import { defaults } from './defaults.js'
 
 export const g18ms = {
   ...defaults,
-  rulesComplete: false, tested: 'replay', missing: 'MC free 2+ train exchange', tier: 1, family: 'classic', titleId: 'g18ms',
+  rulesComplete: true, tested: 'replay', missing: '', tier: 1, family: 'classic', titleId: 'g18ms',
   gameInfo: '• Full capitalization, 60% float, 70% max player ownership • Draft-based private selection (5 privates) instead of auction • Trains have salvage value when replaced (2+=$20, 3+=$30, 4+=$60) • Double-header D trains (2D/4D/5D) multiply route revenue • 5 corps with 2-4 tokens, sell/buy stock rounds • 2D grid market (5x14), 4 phases with fixed OR count • Game ends after fixed round count, $10,000 bank • Best at 2-4 players, fast-playing at about 2 hours',
   specialties: 'Draft privates • Salvage train values • Multiplier D-trains 2D/4D/5D • 70% max ownership',
   implemented: 'Shares • Dividends • Player loans (18MS) • Auto stock movement • Salvage trains • Multiplier D-trains',

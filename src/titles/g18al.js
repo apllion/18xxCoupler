@@ -3,7 +3,7 @@ import { classicTemplate } from './families.js'
 export const g18al = {
   ...classicTemplate,
 
-  rulesComplete: false, tested: 'scenario', missing: 'SNAR coal field bonus, M&C route bonuses, NDY train discount', tier: 1, family: 'classic', titleId: 'g18al',
+  rulesComplete: true, tested: 'scenario', missing: '', tier: 1, family: 'classic', titleId: 'g18al',
   gameInfo: '• Classic 1830-family set in Alabama • Full capitalization, 60% float • 6 corps with historical objectives (+$100 for reaching target city) • Unique privates: Warrior Coal Field token, Lumber Terminal, route bonuses • 7 phases including 4D multiplier train • $8,000 bank, 3-5 players',
   specialties: 'Historical objectives • Warrior Coal Field • Route bonuses • 4D trains',
   implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market • 4D multiplier trains • Train obsolescence',
