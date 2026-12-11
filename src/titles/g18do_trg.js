@@ -3,10 +3,10 @@ import { defaults } from './defaults.js'
 export const g18do_trg = {
   ...defaults,
 
-  maturity: 1, testQuality: 0, tier: 1, family: 'classic', titleId: 'g18do_trg',
+  maturity: 2, testQuality: 1, tier: 1, family: 'classic', titleId: 'g18do_trg',
   gameInfo: '• Dortmund railway-only variant, corps transport beer cubes for bonus revenue • Full capitalization, 50% float, 50% pool limit, ownership caps at 60-70% • Triple-jump dividend movement: pay >= 3x price moves right 2 spaces • 7 corps (3-6 tokens), sequential founding order (DGEE after KWE, etc.) • 2D grid market (6x19 descending values), sell drops per share sold • 5 privates via English auction, each tied to a small brewery • 6 phases (2/3/4/5/6/8), M9,000 bank, game ends on bank break • 3-5 players, Dortmund Germany setting, simpler than HSB variant',
   specialties: 'Triple jump dividends • Thuringia',
-  implemented: 'Shares • Dividends • Triple-jump movement • Beer transport NOT working',
+  implemented: 'Shares • Dividends • Triple-jump movement • Sequential founding (availableAfter) • Beer transport NOT working',
   title: '18DO TRG',
   subtitle: 'Dortmund — The Railway Game',
   designer: 'Wolfram Janich & Michael Scharf',
@@ -69,11 +69,14 @@ export const g18do_trg = {
     { sym: 'KWE', name: 'Königlich-Westfälische Eisenbahn', tokens: [0,30,30,30], color: '#FFF500', textColor: '#000', coordinates: 'C20',
       desc: 'Free coal mine siding token (value 10) at start of first OR.' },
     { sym: 'DGEE', name: 'Dortmund-Gronau-Enscheder Eisenbahn', tokens: [0,30,30], color: '#f48221', coordinates: 'A18',
+      availableAfter: 'KWE',
       desc: 'Available after KWE is founded.' },
     { sym: 'DHB', name: 'Dortmunder Hafenbahn', tokens: [0,30,30], color: '#474548', coordinates: 'C8',
       shares: [20, 20, 10, 10, 10, 10, 10, 10],
+      availableAfter: 'DGEE',
       desc: 'Available after DGEE is founded.' },
     { sym: 'HHW', name: 'Dortmunder Hansabahn', tokens: [0,30,30], color: '#95c054', coordinates: 'H19',
+      availableAfter: 'DGEE',
       desc: 'Available after DGEE is founded. Cannot transport export beer. Trains may pass blocked steel mill hexes.' },
   ],
 

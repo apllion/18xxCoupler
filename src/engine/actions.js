@@ -943,6 +943,12 @@ function handlePar(state, { playerId, corpSym, parPrice, row, col }) {
   const player = state.players.find((p) => p.id === playerId)
   if (!corp || !player) return
 
+  // Sequential founding: reject if prerequisite corp hasn't been IPO'd yet (18DO TRG)
+  if (corp.availableAfter) {
+    const prereq = state.corporations.find(c => c.sym === corp.availableAfter)
+    if (!prereq || !prereq.ipoed) return
+  }
+
   corp.parPrice = parPrice
   corp.ipoed = true
   placeCorpOnMarket(state.stockMarket, corpSym, row, col)
@@ -1388,6 +1394,27 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
       if (event === 'close_companies' || event === 'nationalize_companies') {
         closeAllCompanies(state)
       }
+      // Float percent changes (1880: 20→30→40→60)
+      if (event === 'float_30' || event === 'float_40' || event === 'float_60') {
+        const newFloat = parseInt(event.split('_')[1], 10)
+        for (const c of state.corporations) {
+          if (!c.floated) c.floatPercent = newFloat
+        }
+      }
+      // Communist takeover: close the stock market (1880 phase B3)
+      if (event === 'communist_takeover') {
+        state.marketClosed = true
+      }
+      // Stock exchange reopens (1880 phase C2)
+      if (event === 'stock_exchange_reopens') {
+        state.marketClosed = false
+      }
+      // Building permits — track active permit level for UI
+      if (event === 'permit_b') state.buildingPermit = 'B'
+      if (event === 'permit_c') state.buildingPermit = 'C'
+      if (event === 'permit_d') state.buildingPermit = 'D'
+      // Token cost doubled (1880 phase D1)
+      if (event === 'token_cost_doubled') state.tokenCostDoubled = true
       triggered.push(event)
     }
     // Store triggered events for UI prompts

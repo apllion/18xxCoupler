@@ -40,6 +40,9 @@ export function createCorporation(def, title) {
     // Float subsidy (1846 IC): 'par' = receives 1× par from bank on float
     floatSubsidy: def.floatSubsidy || null,
 
+    // Sequential founding (18DO TRG): can only par after prerequisite corp is IPO'd
+    availableAfter: def.availableAfter || null,
+
     // Loans (1817, 1867)
     loans: 0,
 

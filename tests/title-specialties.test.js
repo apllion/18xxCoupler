@@ -1197,6 +1197,54 @@ describe('18DO TRG: triple jump dividends', () => {
   })
 })
 
+describe('18DO TRG: sequential founding', () => {
+  it('DGEE cannot par before KWE is founded', () => {
+    const g = makeGame('g18do_trg')
+    const par = parPrices(g.stockMarket)[0]
+    // Try to par DGEE — should be rejected (KWE not founded)
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'DGEE', parPrice: par.price, row: par.row, col: par.col })
+    const dgee = g.corporations.find(c => c.sym === 'DGEE')
+    expect(dgee.ipoed).toBe(false)
+  })
+
+  it('DGEE can par after KWE is founded', () => {
+    const g = makeGame('g18do_trg')
+    const par = parPrices(g.stockMarket)[0]
+    // Par KWE first
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'KWE', parPrice: par.price, row: par.row, col: par.col })
+    expect(g.corporations.find(c => c.sym === 'KWE').ipoed).toBe(true)
+    // Now par DGEE — should work
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'DGEE', parPrice: par.price, row: par.row, col: par.col })
+    expect(g.corporations.find(c => c.sym === 'DGEE').ipoed).toBe(true)
+  })
+
+  it('DHB/HHW cannot par before DGEE is founded', () => {
+    const g = makeGame('g18do_trg')
+    const par = parPrices(g.stockMarket)[0]
+    // Par KWE
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'KWE', parPrice: par.price, row: par.row, col: par.col })
+    // Try DHB — should fail (DGEE not founded)
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'DHB', parPrice: par.price, row: par.row, col: par.col })
+    expect(g.corporations.find(c => c.sym === 'DHB').ipoed).toBe(false)
+  })
+
+  it('DHB can par after KWE→DGEE chain', () => {
+    const g = makeGame('g18do_trg')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'KWE', parPrice: par.price, row: par.row, col: par.col })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'DGEE', parPrice: par.price, row: par.row, col: par.col })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p2', corpSym: 'DHB', parPrice: par.price, row: par.row, col: par.col })
+    expect(g.corporations.find(c => c.sym === 'DHB').ipoed).toBe(true)
+  })
+
+  it('unrestricted corps (BME, CME, RhE) can par freely', () => {
+    const g = makeGame('g18do_trg')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'BME', parPrice: par.price, row: par.row, col: par.col })
+    expect(g.corporations.find(c => c.sym === 'BME').ipoed).toBe(true)
+  })
+})
+
 // ═══════════════════════════════════════════════════════════════════
 // 18GB
 // ═══════════════════════════════════════════════════════════════════
@@ -1334,11 +1382,90 @@ describe('1880: float percent escalation', () => {
   })
 })
 
-describe('1880: communist takeover event', () => {
-  it('phase B3 triggers communist takeover', () => {
-    const title = getTitle('g1880')
-    const events = title.trains.flatMap(t => t.events || [])
-    expect(events).toContain('communist_takeover')
+describe('1880: float% escalation via phase events', () => {
+  it('float_30 event raises unfloated corps to 30%', () => {
+    const g = makeGame('g1880')
+    // All corps start at 20%
+    expect(g.corporations[0].floatPercent).toBe(20)
+    // Par one corp at 20% (it floats immediately with president cert)
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'JHA', parPrice: par.price, row: par.row, col: par.col })
+    expect(g.corporations.find(c => c.sym === 'JHA').floated).toBe(true)
+    // Buy trains to reach phase B1 (3-train triggers float_30)
+    const jha = g.corporations.find(c => c.sym === 'JHA')
+    jha.cash = 50000
+    const twos = g.depot.upcoming.filter(t => t.name === '2').length
+    for (let i = 0; i < twos; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '2', price: null })
+    const twoPlus = g.depot.upcoming.filter(t => t.name === '2+2').length
+    for (let i = 0; i < twoPlus; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '2+2', price: null })
+    // Buy first 3-train → float_30 event
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '3', price: null })
+    // JHA already floated — stays at 20%. Unfloated corps now at 30%.
+    expect(g.corporations.find(c => c.sym === 'JHA').floatPercent).toBe(20) // already floated, unchanged
+    const unfloated = g.corporations.filter(c => !c.floated && c.sym !== 'JHA')
+    expect(unfloated.length).toBeGreaterThan(0)
+    expect(unfloated[0].floatPercent).toBe(30)
+  })
+})
+
+describe('1880: communist takeover', () => {
+  it('4-train triggers communist_takeover → marketClosed = true', () => {
+    const g = makeGame('g1880')
+    expect(g.marketClosed).toBeFalsy()
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'JHA', parPrice: par.price, row: par.row, col: par.col })
+    const jha = g.corporations.find(c => c.sym === 'JHA')
+    jha.cash = 100000
+    // Buy through to 4-train (phase B3 → communist_takeover)
+    for (const name of ['2', '2+2', '3', '3+3']) {
+      let count = g.depot.upcoming.filter(t => t.name === name).length
+      for (let i = 0; i < count; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: name, price: null })
+    }
+    // Buy first 4-train → communist_takeover
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '4', price: null })
+    expect(g.marketClosed).toBe(true)
+  })
+
+  it('6-train reopens market → marketClosed = false', () => {
+    const g = makeGame('g1880')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'JHA', parPrice: par.price, row: par.row, col: par.col })
+    const jha = g.corporations.find(c => c.sym === 'JHA')
+    jha.cash = 200000
+    // Buy through all phases to 6-train
+    for (const name of ['2', '2+2', '3', '3+3', '4', '4+4']) {
+      let count = g.depot.upcoming.filter(t => t.name === name).length
+      for (let i = 0; i < count; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: name, price: null })
+    }
+    expect(g.marketClosed).toBe(true) // should be closed from 4-train
+    // Buy first 6-train → stock_exchange_reopens
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '6', price: null })
+    expect(g.marketClosed).toBe(false)
+  })
+})
+
+describe('1880: building permits', () => {
+  it('permit levels advance with phase events', () => {
+    const g = makeGame('g1880')
+    expect(g.buildingPermit).toBeFalsy() // starts at A (implicit)
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'JHA', parPrice: par.price, row: par.row, col: par.col })
+    const jha = g.corporations.find(c => c.sym === 'JHA')
+    jha.cash = 200000
+    // Buy to 3-train → permit_b
+    for (const name of ['2', '2+2']) {
+      let count = g.depot.upcoming.filter(t => t.name === name).length
+      for (let i = 0; i < count; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: name, price: null })
+    }
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '3', price: null })
+    expect(g.buildingPermit).toBe('B')
+    // Buy to 4+4 → permit_c
+    for (const name of ['3', '3+3', '4']) {
+      let count = g.depot.upcoming.filter(t => t.name === name).length
+      for (let i = 0; i < count; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: name, price: null })
+    }
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'JHA', trainName: '4+4', price: null })
+    expect(g.buildingPermit).toBe('C')
   })
 })
 
