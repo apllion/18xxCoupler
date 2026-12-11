@@ -3,7 +3,7 @@ import { classicTemplate } from './families.js'
 export const g18ga = {
   ...classicTemplate,
 
-  maturity: 1, testQuality: 1, tier: 1, family: 'classic', titleId: 'g18ga',
+  rulesComplete: false, tested: 'scenario', missing: 'OSR free 2-train grant', tier: 1, family: 'classic', titleId: 'g18ga',
   gameInfo: '• Classic 1830-family set in Georgia, part of the Deep South trilogy • Full capitalization, 60% float • 6 corps, 5 privates with special abilities (free train, free token, share grant) • 6 phases with 8-train (no D-train) • $8,000 bank, 3-5 players',
   specialties: 'Deep South trilogy • Free 2-train private • 8-trains',
   implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market • M&BR→CoG share',

@@ -3,7 +3,7 @@ import { classicTemplate } from './families.js'
 export const g1882 = {
   ...classicTemplate,
 
-  maturity: 1, testQuality: 1, tier: 1, family: 'classic', titleId: 'g1882',
+  rulesComplete: true, tested: 'scenario', missing: '', tier: 1, family: 'classic', titleId: 'g1882',
   gameInfo: '• 1889 variant set in Canadian prairies • Full capitalization, 60% float (harsher than 1889) • 7 corps with neutral station mechanics • Brutal train rush: fewer mid-range trains • 5 privates including Saskatchewan Central (converts to corp president) • $9,000 bank, 2-6 players',
   specialties: '1889 variant • Neutral stations • Saskatchewan Central conversion • Brutal train rush',
   implemented: 'Shares • Dividends • Auto stock movement • Privates • 2D market • SC→SCR president • CP→CPR president • TB random share',

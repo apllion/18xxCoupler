@@ -3,7 +3,7 @@ import { defaults } from './defaults.js'
 export const g1830 = {
   ...defaults,
 
-  maturity: 4, testQuality: 1, tier: 2, family: 'classic', titleId: 'g1830',
+  rulesComplete: false, tested: 'replay', missing: 'MH exchange-for-NYC needs testing', tier: 2, family: 'classic', titleId: 'g1830',
   gameInfo: '• Classic 18xx baseline, the standard all others reference • Full capitalization, 60% float (6 of 10 shares) • Sell/buy/sell stock rounds enable aggressive stock manipulation • 8 corps (2-4 tokens each), 6 privates with special abilities • 2D grid market (11x19), selling drops one row per share • 6 phases (2/3/4/5/6/D), D-train available from phase 6 with $300 trade-in discount • Privates close at phase 5, bank breaks at $12,000 • Best at 3-5 players, sweet spot 4p',
   specialties: 'Classic 18xx • D-train discounts',
   implemented: 'Shares • Dividends • Auto stock movement • Privates • D-train trade-in • 2D market',
@@ -77,7 +77,8 @@ export const g1830 = {
     { sym: 'DH', name: 'Delaware & Hudson', value: 70, revenue: 15,
       desc: 'A corporation owning the DH may place a tile and token in F16 for $120 mountain cost.' },
     { sym: 'MH', name: 'Mohawk & Hudson', value: 110, revenue: 20,
-      desc: 'May be exchanged for a 10% share of NYC.' },
+      desc: 'May be exchanged for a 10% share of NYC.',
+      exchangeForShare: { fromCorps: ['NYC'], percent: 10, source: 'ipo' } },
     { sym: 'CA', name: 'Camden & Amboy', value: 160, revenue: 25,
       desc: 'Purchaser immediately receives a 10% share of PRR stock.',
       grantsShare: { corpSym: 'PRR', percent: 10 } },

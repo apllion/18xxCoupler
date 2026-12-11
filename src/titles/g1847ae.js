@@ -3,7 +3,7 @@ import { defaults } from './defaults.js'
 export const g1847ae = {
   ...defaults,
 
-  maturity: 2, testQuality: 1, tier: 1, family: 'incremental', titleId: 'g1847ae',
+  rulesComplete: false, tested: 'scenario', missing: 'LFK revenue-on-train-purchase, investor auto-exchange, sequential founding', tier: 1, family: 'incremental', titleId: 'g1847ae',
   gameInfo: '• Incremental capitalization, 50% float, sequential corp founding order • Investor shares (from privates) auto-exchange into corp shares at 5+5 phase • LFK private company earns 10% of every train purchase price in the game • Non-standard shares: some corps have 20/10/20/10/10/10/20 splits • 7 corps + LFK entity, English auction for 10 privates including presidency grants • 2D grid market (7x16), sell moves down (blocked), must sell in blocks • 8 phases with paired trains (3/3+3, 4/4+4, 5/5+5, 6E/6+6) • M8,000 bank, 3-5 players, Pfalz Germany setting',
   specialties: 'Austrian-Hungarian setting • Non-standard shares',
   implemented: 'Shares • Dividends • Non-standard shares • Investor conversion (config)',
@@ -81,8 +81,10 @@ export const g1847ae = {
 
   companies: [
     { sym: 'PLP', name: 'Pfälzische Ludwigsbahn presidency', value: 172, revenue: 0,
+      sharesGranted: [{ corpSym: 'L', percent: 10 }, { corpSym: 'L', percent: 10 }],
       desc: 'Comes with two shares of Pfälzische Ludwigsbahn (L). Closes immediately.' },
     { sym: 'SPR', name: 'Saarbrücker Private Railway', value: 190, revenue: 15,
+      grantsPresidentShare: 'Saar', canSellToCorp: false,
       desc: 'Comes with president\'s certificate of Saar. Cannot be sold to a corp. Closes when Saar buys first train.' },
     { sym: 'LFKC', name: 'Locomotive Firm Krauss & Co.', value: 130, revenue: 0,
       desc: 'Comes with the President\'s certificate of LFK.' },

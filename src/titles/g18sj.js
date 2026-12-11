@@ -3,7 +3,7 @@ import { defaults } from './defaults.js'
 export const g18sj = {
   ...defaults,
 
-  maturity: 2, testQuality: 1, tier: 1, family: 'incremental', titleId: 'g18sj',
+  rulesComplete: false, tested: 'scenario', missing: 'Nationalization financial mechanics', tier: 1, family: 'incremental', titleId: 'g18sj',
   gameInfo: '• Incremental capitalization switches to full at phase 5 (corps get remaining treasury) • Sell/buy/sell stock rounds like 1830, nationalization events at phases 4/6/D • 11 majors + 1 KHJ minor, 10 privates including two presidency grants • English auction, KHJ private controls minor corp that splits revenue • 2D grid market (11x17), game ends on bankruptcy, stock ceiling, or bank break • 7 phases (2-E), D-train has $300 trade-in, E-train variant at $1,300 • kr10,000 bank, cert limit depends on corps in play • 2-6 players, Sweden setting, Oscarian Era full-cap variant available',
   specialties: 'Swedish railways • Bonus tokens',
   implemented: 'Shares • Dividends • Cap switch (incr→full) • Nationalization',
@@ -107,10 +107,13 @@ export const g18sj = {
     { sym: 'NOHAB', name: 'Nydqvist och Holm AB', value: 90, revenue: 20,
       desc: 'May buy one train at half price (one-time).' },
     { sym: 'KHJ', name: 'Köping-Hults järnväg', value: 140, revenue: 0,
+      controlsMinor: 'KHJ',
       desc: 'Controls the KHJ minor. Minor starts with 2-train and token. Splits revenue with owner.' },
     { sym: 'NE', name: 'Nils Ericson', value: 220, revenue: 25,
+      grantsRandomPresidentShare: true, canSellToCorp: false,
       desc: 'Receives random president\'s share. May once take priority deal. Cannot be bought by corp. Closes when connected corp buys first train.' },
     { sym: 'AEvR', name: 'Adolf Eugene von Rosen', value: 220, revenue: 30,
+      grantsPresidentShare: 'ÖKJ', canSellToCorp: false,
       desc: 'Receives president\'s share in ÖKJ. Cannot be bought by corp. Closes when ÖKJ buys first train.' },
   ],
 }

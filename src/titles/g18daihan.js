@@ -2,7 +2,7 @@ import { defaults } from './defaults.js'
 
 export const g18daihan = {
   ...defaults,
-  maturity: 2, testQuality: 1, tier: 1, family: 'classic', titleId: 'g18daihan',
+  rulesComplete: false, tested: 'scenario', missing: 'F private exchange, G private 50/50 split, D-train stock advance, executive cars, goods transport', tier: 1, family: 'classic', titleId: 'g18daihan',
   gameInfo: '• Full capitalization, 50% float, 8 corps with 2-4 tokens each • Executive car tokens attach to trains for +1 stop range (12 available) • Goods transport via ports adds bonus revenue, Korean Peninsula setting • D-train purchase advances stock price 1-3 spaces, signals game end • 1D single-row market (24 spaces), sell drops one row per share sold • 7 privates via waterfall auction, 6 phases (2/3/4/5/6/D) • ￦7,600 bank, game ends on bank break, bankruptcy, or D-train trigger • 3-5 players, stations scale with par price (2 at low par, 3 at high)',
   specialties: 'Korean peninsula • Executive cars • Building permits',
   implemented: 'Shares • Dividends • Executive cars (partial) • Goods transport (config)',

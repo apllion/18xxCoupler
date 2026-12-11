@@ -2,7 +2,7 @@ import { defaults } from './defaults.js'
 
 export const g1858 = {
   ...defaults,
-  maturity: 0, testQuality: 0, tier: 1, family: 'incremental', titleId: 'g1858', title: '1858', subtitle: 'The Railways of Iberia', designer: 'Ian D. Wilson',
+  rulesComplete: false, tested: 'smoke', missing: 'Corp-start from privates (all 10 companies)', tier: 1, family: 'incremental', titleId: 'g1858', title: '1858', subtitle: 'The Railways of Iberia', designer: 'Ian D. Wilson',
   specialties: 'Private railways • Broad/narrow gauge',
   location: 'Iberia', minPlayers: 2, maxPlayers: 6,
   bankCash: { 2: 8000, 3: 12000, 4: 12000, 5: 12000, 6: 12000 },

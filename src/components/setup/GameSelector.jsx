@@ -317,9 +317,13 @@ function TitlesGrid({ titles, navigate, showLegend, setShowLegend, showInfo, set
   const [sortBy, setSortBy] = useState('rating')
   const [minRating, setMinRating] = useState(0)
 
+  const ratingOf = (t) => {
+    const testScore = t.tested === 'replay' ? 3 : t.tested === 'scenario' ? 2 : 1
+    return (t.rulesComplete ? 2 : 0) + testScore
+  }
   const sortFn = sortBy === 'name' ? (a, b) => a.title.localeCompare(b.title)
-    : (a, b) => (b.maturity || 0) - (a.maturity || 0) || a.title.localeCompare(b.title)
-  const sorted = [...titles].sort(sortFn).filter(t => (t.maturity || 0) >= minRating)
+    : (a, b) => ratingOf(b) - ratingOf(a) || a.title.localeCompare(b.title)
+  const sorted = [...titles].sort(sortFn).filter(t => ratingOf(t) >= minRating)
 
   return (
     <>
@@ -556,36 +560,6 @@ function SectionLabel({ children }) {
   return <div className="text-[10px] text-broker-text-muted uppercase tracking-widest mb-1">{children}</div>
 }
 
-const WRENCH_LABELS = [
-  'Not verified',
-  'Config exists, complex mechanics',
-  'Verified against Ruby/PDF',
-  'Verified, standard mechanics',
-  'Import-tested against engine',
-  'Human-verified at the table',
-]
-
-function TrackIcon({ filled, size = 'w-3 h-3' }) {
-  return (
-    <svg className={`${size} ${filled ? 'text-broker-gold' : 'text-broker-text-muted/20'}`}
-      viewBox="0 0 24 24" fill="currentColor" stroke="none">
-      <rect x="0" y="4" width="24" height="2.5" rx="1" />
-      <rect x="0" y="17.5" width="24" height="2.5" rx="1" />
-      <rect x="3" y="1" width="2.5" height="22" rx="0.5" />
-      <rect x="10.75" y="1" width="2.5" height="22" rx="0.5" />
-      <rect x="18.5" y="1" width="2.5" height="22" rx="0.5" />
-    </svg>
-  )
-}
-
-function WrenchIcon({ filled, size = 'w-3 h-3' }) {
-  return (
-    <svg className={`${size} ${filled ? 'text-broker-gold' : 'text-broker-text-muted/20'}`}
-      viewBox="0 0 24 24" fill="currentColor" stroke="none">
-      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-    </svg>
-  )
-}
 
 function WrenchLegend({ title, onClose }) {
   if (!title?.implemented) return null
@@ -601,13 +575,16 @@ function WrenchLegend({ title, onClose }) {
           {title.tier >= 2 && (
             <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Assisted</span>
           )}
-          <span className="flex gap-px">
-            {Array.from({ length: 5 }, (_, i) => <WrenchIcon key={i} filled={i < (title.maturity || 0)} />)}
-          </span>
-          <span className="flex gap-px items-center">
-            {Array.from({ length: 5 }, (_, i) => <TrackIcon key={i} filled={i < (title.testQuality || 0)} />)}
-          </span>
+          {title.rulesComplete ? (
+            <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Rules complete</span>
+          ) : (
+            <span className="text-[10px] bg-yellow-900/60 text-yellow-200 px-1.5 py-0.5 rounded">Partial</span>
+          )}
+          <span className="text-[10px] bg-blue-900/40 text-blue-200 px-1.5 py-0.5 rounded">{title.tested || 'smoke'}</span>
         </div>
+        {title.missing && (
+          <div className="text-[10px] text-yellow-400/80 mt-1 mb-1">Missing: {title.missing}</div>
+        )}
         <div className="text-xs text-broker-text space-y-0.5">
           {title.implemented.split('•').filter(s => s.trim()).map((line, i) => (
             <div key={i} className="flex gap-1">
@@ -680,7 +657,6 @@ function TitleInfoPopup({ title, onClose }) {
 }
 
 function TitleButton({ t, onClick, onShowLegend, onShowInfo }) {
-  const m = t.maturity || 0
   return (
     <button onClick={onClick}
       className="bg-broker-surface hover:bg-broker-surface-hover border border-broker-border hover:border-broker-gold/40 rounded-lg p-4 text-left transition-all relative overflow-hidden">
@@ -700,12 +676,14 @@ function TitleButton({ t, onClick, onShowLegend, onShowInfo }) {
         <span className="text-xs text-broker-text-muted">{t.minPlayers}–{t.maxPlayers} players</span>
         <span className="flex gap-2 items-center">
           <span onClick={e => { e.stopPropagation(); onShowLegend?.(t) }}
-            className="flex gap-px items-center cursor-pointer" title={t.implemented || WRENCH_LABELS[m]}>
-            {Array.from({ length: 5 }, (_, i) => <WrenchIcon key={i} filled={i < m} />)}
+            className="cursor-pointer" title={t.implemented}>
+            {t.rulesComplete ? (
+              <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Complete</span>
+            ) : (
+              <span className="text-[10px] bg-yellow-900/60 text-yellow-200 px-1.5 py-0.5 rounded">Partial</span>
+            )}
           </span>
-          <span className="flex gap-px items-center" title="Test coverage">
-            {Array.from({ length: 5 }, (_, i) => <TrackIcon key={i} filled={i < (t.testQuality || 0)} />)}
-          </span>
+          <span className="text-[10px] bg-blue-900/40 text-blue-200 px-1 py-0.5 rounded" title="Test level">{t.tested || 'smoke'}</span>
         </span>
       </div>
     </button>

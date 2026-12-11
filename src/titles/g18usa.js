@@ -2,7 +2,7 @@ import { defaults } from './defaults.js'
 
 export const g18usa = {
   ...defaults,
-  maturity: 2, testQuality: 1, tier: 1, family: 'incremental', titleId: 'g18usa',
+  rulesComplete: false, tested: 'scenario', missing: 'Private financial effects (P15 extra loan, P25 train discount), resource markers', tier: 1, family: 'incremental', titleId: 'g18usa',
   gameInfo: '• Incremental capitalization, 20% float, unlimited bank, half pay allowed • Resource markers (coal, ore, oil) add route bonuses, 30 subsidy privates • 20 corps with 1 token each (choose home city at float), 1D single-row market • 10 phases (2 through 8), plus P-trains available from phase 5 • Train counts scale by player count, 8-train signals game end • Sell/buy stock rounds, no auction (privates chosen at float) • Massive scale: continental USA map, 2-7 player range • Sweet spot 4-5p, longest 18xx title at 5-8 hours',
   specialties: '20 corps • Resource markers (coal/ore) • Massive scale',
   implemented: 'Shares • Half pay • Loans (1817-style, 2-step) • Dividends • Pullman trains (config)',
