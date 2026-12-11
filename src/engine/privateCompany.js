@@ -93,6 +93,22 @@ export function collectAllRevenue(state) {
 export function closeAllCompanies(state) {
   for (const company of state.companies) {
     if (!company.closed && !company.neverCloses) {
+      // Grant share to owner on close (18MEX A/B/C → NdM/UdY shares)
+      if (company.grantsShareOnClose && company.ownerId && company.ownerType === 'player') {
+        const { corpSym, percent } = company.grantsShareOnClose
+        const owner = state.players.find(p => p.id === company.ownerId)
+        const corp = state.corporations.find(c => c.sym === corpSym)
+        if (owner && corp) {
+          const cert = corp.ipo.find(c => c.corpSym === corpSym && c.percent === percent && !c.isPresident)
+            || corp.ipo.find(c => c.corpSym === corpSym && !c.isPresident)
+            || corp.ipo.find(c => c.corpSym === corpSym)
+          if (cert) {
+            const idx = corp.ipo.indexOf(cert)
+            corp.ipo.splice(idx, 1)
+            owner.shares.push(cert)
+          }
+        }
+      }
       closePrivate(company)
     }
   }

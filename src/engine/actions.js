@@ -1438,7 +1438,7 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
     // Handle events
     const triggered = []
     for (const event of (train.events || [])) {
-      if (event === 'close_companies' || event === 'nationalize_companies') {
+      if (event === 'close_companies' || event === 'nationalize_companies' || event === 'minors_closed') {
         closeAllCompanies(state)
       }
       // Float percent changes (1880: 20→30→40→60)
@@ -1508,6 +1508,13 @@ function handleBuyPrivate(state, action) {
         minor.tokensPlaced = 1
       }
     }
+  }
+
+  // Special: buying this private changes a corp's float percent (18Rhl NLK → GVE 40%)
+  if (company.setsFloatPercent) {
+    const { corpSym: fSym, percent: fPct } = company.setsFloatPercent
+    const fCorp = state.corporations.find(c => c.sym === fSym)
+    if (fCorp && !fCorp.floated) fCorp.floatPercent = fPct
   }
 
   // Special: private grants a president's share (e.g. 1830 BO → B&O)

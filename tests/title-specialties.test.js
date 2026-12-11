@@ -1303,6 +1303,62 @@ describe('18MEX: private sale price range', () => {
   })
 })
 
+describe('18MEX: A/B/C minor close grants shares', () => {
+  it('A/B grant 5% NdM, C grants 10% UdY on close_companies', () => {
+    const g = makeGame('g18mex')
+    // Buy A, B, C for different players
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'A', price: 50 })
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p1', companySym: 'B', price: 50 })
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p2', companySym: 'C', price: 50 })
+    // Par NdM so shares exist (MNR grants president)
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'MNR', price: 140 })
+    const ndm = g.corporations.find(c => c.sym === 'NdM')
+    // Manually trigger close — buy trains to reach 3' train
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'CHI', parPrice: par.price, row: par.row, col: par.col })
+    const chi = g.corporations.find(c => c.sym === 'CHI')
+    chi.cash = 100000
+    // Buy through to 3' train (triggers minors_closed)
+    for (const name of ['2', '3']) {
+      let count = g.depot.upcoming.filter(t => t.name === name).length
+      for (let i = 0; i < count; i++) applyAction(g, { type: 'BUY_TRAIN', corpSym: 'CHI', trainName: name, price: null })
+    }
+    // Buy 3' train → minors_closed event
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'CHI', trainName: "3'", price: null })
+    // A and B owners should have 5% NdM shares
+    expect(g.players[0].shares.some(s => s.corpSym === 'NdM' && s.percent === 5)).toBe(true)
+    expect(g.players[1].shares.some(s => s.corpSym === 'NdM' && s.percent === 5)).toBe(true)
+    // C owner should have 10% UdY share
+    expect(g.players[2].shares.some(s => s.corpSym === 'UdY')).toBe(true)
+    // A, B, C should be closed
+    expect(g.companies.find(c => c.sym === 'A').closed).toBe(true)
+    expect(g.companies.find(c => c.sym === 'B').closed).toBe(true)
+    expect(g.companies.find(c => c.sym === 'C').closed).toBe(true)
+  })
+})
+
+describe('18Rhl: NLK grants GVE share and sets float to 40%', () => {
+  it('buying NLK grants 10% GVE and lowers GVE float to 40%', () => {
+    const g = makeGame('g18rhl')
+    const gve = g.corporations.find(c => c.sym === 'GVE')
+    expect(gve.floatPercent).toBe(50) // before
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'NLK', price: 120 })
+    expect(gve.floatPercent).toBe(40) // after
+    const shares = g.players[0].shares.filter(s => s.corpSym === 'GVE')
+    expect(shares.length).toBe(1)
+    expect(shares[0].percent).toBe(10)
+  })
+
+  it('RhE-P grants RhE president share', () => {
+    const g = makeGame('g18rhl')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'RhE-P', price: 140 })
+    const pres = g.players[0].shares.find(s => s.corpSym === 'RhE' && s.isPresident)
+    expect(pres).toBeTruthy()
+    const rhe = g.corporations.find(c => c.sym === 'RhE')
+    expect(rhe.ipoed).toBe(true)
+  })
+})
+
 // ═══════════════════════════════════════════════════════════════════
 // 18SJ
 // ═══════════════════════════════════════════════════════════════════

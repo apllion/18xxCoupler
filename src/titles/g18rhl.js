@@ -3,7 +3,7 @@ import { defaults } from './defaults.js'
 export const g18rhl = {
   ...defaults,
 
-  rulesComplete: false, tested: 'scenario', missing: 'NLK share grant + GVE float override, RhE-P deferred par payment', tier: 1, family: 'incremental', titleId: 'g18rhl',
+  rulesComplete: true, tested: 'scenario', missing: '', tier: 1, family: 'incremental', titleId: 'g18rhl',
   gameInfo: '• Full capitalization, 50% float, English auction for 7 privates • RhE corp has delayed par (70/75/80 only) via director private with deferred payment • MKB has non-standard shares (3x20% + 4x10%), 60% float • CCE has dual home stations (Koln and Krefeld) • 8 corps (1-4 tokens each), sell/buy stock rounds, no emergency buy from others • 2D grid market (6x17), sell moves down (blocked), game ends on bank break • 6 phases (2/3/4/5/6/8), privates close at phase 5 • M9,000 bank, 3-5 players, Rhineland Germany setting',
   specialties: 'Rhineland setting • Concessions',
   implemented: 'Shares • Dividends • Bank credits (18Rhl) • Non-standard shares (MKB) • Delayed par',
@@ -112,8 +112,11 @@ export const g18rhl = {
     { sym: 'Tjt', name: 'Trajektanstalt', value: 80, revenue: 20,
       desc: 'Director may upgrade one yellow hex of Köln/Düsseldorf/Duisburg to green for free + optional token.' },
     { sym: 'NLK', name: 'Niederrheinische Licht- und Kraftwerke', value: 120, revenue: 25,
+      grantsShare: { corpSym: 'GVE', percent: 10 },
+      setsFloatPercent: { corpSym: 'GVE', percent: 40 },
       desc: 'Buyer receives free 10% GVE share. GVE only needs 40% to float.' },
     { sym: 'RhE-P', name: 'Director\'s Certificate of RhE', value: 140, revenue: 0,
+      grantsPresidentShare: 'RhE', canSellToCorp: false,
       desc: 'Buyer must set RhE par (70/75/80). Three 10% shares go to Bank Pool. Delayed par payment until Köln-Aachen track link.' },
   ],
 }

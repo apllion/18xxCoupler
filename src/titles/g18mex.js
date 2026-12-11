@@ -2,7 +2,7 @@ import { defaults } from './defaults.js'
 
 export const g18mex = {
   ...defaults,
-  rulesComplete: false, tested: 'scenario', missing: 'A/B/C minor close→share grant, NdM merger settlement', tier: 1, family: 'exotic', titleId: 'g18mex',
+  rulesComplete: false, tested: 'scenario', missing: 'NdM merger settlement at phase 5', tier: 1, family: 'exotic', titleId: 'g18mex',
   gameInfo: '• Full capitalization, 50% float, NdM national merges at phase 5 • 3 minors (A/B/C) close at phase 3.5, owners get 5-10% NdM/UdY shares • NdM has non-standard shares including 5% certs, MNR private forces NdM par • 8 corps (1-4 tokens each), 7 privates, sell/buy stock rounds • 2D grid market (8x15), sell drops one row per 10% sold • 8 phases (2/3/3.5/4/5/6/6.5/4D), 4D replaces D-train • Game ends on bank break, bankruptcy, or stock market ceiling hit • $9,000 bank, best at 3-5 players, sweet spot 4p',
   specialties: 'NdM national merge at phase 5 • Mexican setting',
   implemented: 'Shares • Dividends • Auto stock movement • NdM merger • 5% shares',
@@ -75,10 +75,13 @@ export const g18mex = {
     { sym: 'KCMO', name: 'Kansas City, Mexico & Orient Railroad', value: 40, revenue: 10,
       desc: 'Can place Copper Canyon tile in F5 for $60 (vs $120). Closes when used.' },
     { sym: 'A', name: 'Interoceanic Railroad', value: 50, revenue: 0, canSellToCorp: false,
+      grantsShareOnClose: { corpSym: 'NdM', percent: 5 },
       desc: 'Controls Minor A (Tampico). Closes at Phase 3½, owner gets 5% NdM share.' },
     { sym: 'B', name: 'Sonora-Baja California Railway', value: 50, revenue: 0, canSellToCorp: false,
+      grantsShareOnClose: { corpSym: 'NdM', percent: 5 },
       desc: 'Controls Minor B (Mazatlán). Closes at Phase 3½, owner gets 5% NdM share.' },
     { sym: 'C', name: 'Southeastern Railway', value: 50, revenue: 0, canSellToCorp: false,
+      grantsShareOnClose: { corpSym: 'UdY', percent: 10 },
       desc: 'Controls Minor C (Oaxaca). Closes at Phase 3½, owner gets 10% UdY share.' },
     { sym: 'MIR', name: 'Mexican International Railroad', value: 100, revenue: 20,
       desc: 'Comes with 10% share of CHI. Blocks hexes K11, J12.',
