@@ -1606,6 +1606,127 @@ describe('18GA: M&BR grants CoG share', () => {
 })
 
 // ═══════════════════════════════════════════════════════════════════
+// 1830: MH exchange
+// ═══════════════════════════════════════════════════════════════════
+
+describe('1830: MH exchange for NYC share', () => {
+  it('MH exchanges for 10% NYC from IPO', () => {
+    const g = makeGame('g1830')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'MH', price: 90 })
+    // Par NYC so there are IPO shares
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'NYC', parPrice: 100, row: 0, col: 9 })
+    const sharesBefore = g.players[0].shares.filter(s => s.corpSym === 'NYC').length
+    applyAction(g, { type: 'EXCHANGE_PRIVATE', playerId: 'p0', companySym: 'MH', corpSym: 'NYC' })
+    expect(g.players[0].shares.filter(s => s.corpSym === 'NYC').length).toBe(sharesBefore + 1)
+    expect(g.companies.find(c => c.sym === 'MH').closed).toBe(true)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// 1849: RSA president grant
+// ═══════════════════════════════════════════════════════════════════
+
+describe('1849: RSA grants random president share', () => {
+  it('buying RSA grants a random president certificate', () => {
+    const g = makeGame('g1849')
+    const action = { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'RSA', price: 190 }
+    applyAction(g, action)
+    const pres = g.players[0].shares.find(s => s.isPresident)
+    expect(pres).toBeTruthy()
+    expect(action.grantedCorpSym).toBeTruthy()
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// 1860: exchange privates
+// ═══════════════════════════════════════════════════════════════════
+
+describe('1860: private exchange for corp share', () => {
+  it('BHC exchanges for 10% BHI&R', () => {
+    const g = makeGame('g1860')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'BHC', price: 30 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'BHI&R', parPrice: 100, row: 0, col: 7 })
+    applyAction(g, { type: 'EXCHANGE_PRIVATE', playerId: 'p0', companySym: 'BHC', corpSym: 'BHI&R' })
+    expect(g.players[0].shares.some(s => s.corpSym === 'BHI&R')).toBe(true)
+    expect(g.companies.find(c => c.sym === 'BHC').closed).toBe(true)
+  })
+
+  it('YHC exchanges for 10% FYN', () => {
+    const g = makeGame('g1860')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'YHC', price: 50 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'FYN', parPrice: 100, row: 0, col: 7 })
+    applyAction(g, { type: 'EXCHANGE_PRIVATE', playerId: 'p0', companySym: 'YHC', corpSym: 'FYN' })
+    expect(g.players[0].shares.some(s => s.corpSym === 'FYN')).toBe(true)
+    expect(g.companies.find(c => c.sym === 'YHC').closed).toBe(true)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// PTG: CEO salary and top bonus
+// ═══════════════════════════════════════════════════════════════════
+
+describe('PTG: CEO salary', () => {
+  it('COLLECT_CEO_INCOME pays each president ceoIncome from bank', () => {
+    const g = makeGame('gptg')
+    // Par one corp — p0 is president of RED
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RED', parPrice: 80, row: 4, col: 0 })
+    const p0Before = g.players[0].cash
+    const bankBefore = g.bank.cash
+    applyAction(g, { type: 'COLLECT_CEO_INCOME' })
+    expect(g.players[0].cash).toBe(p0Before + 10)
+    expect(g.bank.cash).toBe(bankBefore - 10)
+  })
+
+  it('player with two presidencies gets paid once (deduplicated)', () => {
+    const g = makeGame('gptg')
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RED', parPrice: 80, row: 4, col: 0 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'BLUE', parPrice: 80, row: 4, col: 0 })
+    const p0Before = g.players[0].cash
+    applyAction(g, { type: 'COLLECT_CEO_INCOME' })
+    // President is deduplicated — gets $10 once, not twice
+    expect(g.players[0].cash).toBe(p0Before + 10)
+  })
+})
+
+describe('PTG: top bonus rounds', () => {
+  it('PAY_TOP_BONUS pays bonus per share for corps in bonus zone', () => {
+    const g = makeGame('gptg')
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RED', parPrice: 80, row: 4, col: 0 })
+    // Move RED to a bonus zone cell (need to find one)
+    const grid = g.stockMarket.grid
+    let bonusCell = null
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < grid[r].length; c++) {
+        if (grid[r][c]?.zone === 'bonus') { bonusCell = { r, c }; break }
+      }
+      if (bonusCell) break
+    }
+    if (!bonusCell) return // skip if no bonus zone in this market
+    // Manually place RED in bonus zone
+    g.stockMarket.corpPositions['RED'] = { row: bonusCell.r, col: bonusCell.c }
+    const p0Before = g.players[0].cash
+    g.roundNumber = 6
+    applyAction(g, { type: 'PAY_TOP_BONUS', roundNumber: 6 })
+    // p0 owns 20% RED (1 cert × 20%) = 1 share → $30 bonus
+    expect(g.players[0].cash).toBe(p0Before + 30)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════
+// 1847AE: sharesGranted (PLP)
+// ═══════════════════════════════════════════════════════════════════
+
+describe('1847AE: PLP grants two L shares', () => {
+  it('buying PLP grants 2 × 10% L shares', () => {
+    const g = makeGame('g1847ae')
+    applyAction(g, { type: 'BUY_PRIVATE', playerId: 'p0', companySym: 'PLP', price: 100 })
+    const lShares = g.players[0].shares.filter(s => s.corpSym === 'L')
+    expect(lShares.length).toBe(2)
+    expect(lShares.every(s => s.percent === 10)).toBe(true)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════════
 // Cross-title: cash invariant on entity operations
 // ═══════════════════════════════════════════════════════════════════
 

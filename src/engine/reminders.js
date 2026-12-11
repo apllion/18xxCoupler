@@ -105,6 +105,33 @@ export function checkReminders(state, fromRound, toRound, enabled) {
       }
     }
 
+    // CEO income (PTG: president gets $10/OR)
+    if (enabled.ceoIncome && title.ceoIncome) {
+      const presidents = state.corporations.filter(c => c.floated).length
+      if (presidents > 0) {
+        reminders.push({
+          id: 'ceoIncome',
+          message: `CEO salary: ${title.ceoIncome} per president (${presidents} corps)`,
+          severity: 'info',
+          action: { type: 'COLLECT_CEO_INCOME', label: 'Pay CEOs' },
+        })
+      }
+    }
+
+    // Top bonus (PTG: extra dividend for shares in green zone)
+    if (enabled.topBonus && title.topBonusRounds) {
+      const roundNum = state.roundNumber || 0
+      const bonus = title.topBonusRounds[roundNum]
+      if (bonus) {
+        reminders.push({
+          id: 'topBonus',
+          message: `Top bonus round: ${bonus} per share in green zone`,
+          severity: 'info',
+          action: { type: 'PAY_TOP_BONUS', roundNumber: roundNum, label: 'Pay Bonus' },
+        })
+      }
+    }
+
     if (enabled.noTrains) {
       const trainless = state.corporations.filter(c => c.floated && c.trains.length === 0)
       if (trainless.length > 0) {
@@ -266,6 +293,8 @@ export const REMINDER_DEFS = [
   { key: 'trainExport', label: 'Train export if none bought (entering OR)', defaultOn: true },
   { key: 'corpNotOperated', label: 'Corps did not operate (leaving OR)', defaultOn: true },
   { key: 'halfPay', label: 'Half pay available (entering OR)', defaultOn: false },
+  { key: 'ceoIncome', label: 'CEO salary per OR (PTG)', defaultOn: true },
+  { key: 'topBonus', label: 'Top bonus in final rounds (PTG)', defaultOn: true },
 
   // Any round
   { key: 'bankLow', label: 'Bank running low (<20%)', defaultOn: true },

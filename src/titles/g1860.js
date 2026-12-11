@@ -3,7 +3,7 @@ import { defaults } from './defaults.js'
 export const g1860 = {
   ...defaults,
 
-  rulesComplete: false, tested: 'scenario', missing: 'Private exchange-for-share (5 companies), Southern national formation, receivership lease', tier: 1, family: 'classic', titleId: 'g1860',
+  rulesComplete: false, tested: 'scenario', missing: 'FFC closes-all-companies trigger, Southern national formation, receivership lease', tier: 1, family: 'classic', titleId: 'g1860',
   gameInfo: '• Full capitalization, 50% float, no pool share limit (100% can be in market) • Sell shares at any time, even before corp operates • English auction for 5 privates, each exchangeable for a corp share • 8 corps (1-4 tokens each), Southern Railway national forms at phase 9 • 1D single-row market (54 spaces) with many par price options • 8 phases with +N trains (2+1 through 9+5), very long train roster • £10,000 bank, must sell in blocks, no emergency buy from others • 2-4 players, Isle of Wight setting, long strategic game',
   specialties: 'Isle of Wight • Receivership • Forced train buy from bank pool',
   implemented: 'Shares • Dividends • Auto stock movement (1D) • No pool limit',
@@ -79,12 +79,16 @@ export const g1860 = {
 
   companies: [
     { sym: 'BHC', name: 'Brading Harbour Company', value: 30, revenue: 5,
+      exchangeForShare: { fromCorps: ['BHI&R'], percent: 10, source: 'ipo' },
       desc: 'Can be exchanged for a share in the BHI&R public company.' },
     { sym: 'YHC', name: 'Yarmouth Harbour Company', value: 50, revenue: 10,
+      exchangeForShare: { fromCorps: ['FYN'], percent: 10, source: 'ipo' },
       desc: 'Can be exchanged for a share in the FYN public company.' },
     { sym: 'CMH', name: 'Cowes Marina and Harbour', value: 90, revenue: 20,
+      exchangeForShare: { fromCorps: ['C&N'], percent: 10, source: 'ipo' },
       desc: 'Can be exchanged for a share in the C&N public company.' },
     { sym: 'RPSC', name: 'Ryde Pier & Shipping Company', value: 130, revenue: 30,
+      exchangeForShare: { fromCorps: ['IOW'], percent: 10, source: 'ipo' },
       desc: 'Can be exchanged for a share in the IOW public company.' },
     { sym: 'FFC', name: 'Fishbourne Ferry Company', value: 200, revenue: 25,
       desc: 'Not available until the first 6+3 train has been purchased. Closes all other private companies.' },

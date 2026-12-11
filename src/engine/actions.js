@@ -182,6 +182,53 @@ export function applyAction(state, action) {
     case 'SOLD_OUT_ADJUST':
       handleSoldOutAdjust(state, action)
       break
+    case 'COLLECT_CEO_INCOME': {
+      // PTG: each president gets ceoIncome per OR
+      const income = state.title.ceoIncome || 0
+      if (income > 0) {
+        const presidents = new Set()
+        for (const corp of state.corporations) {
+          if (!corp.floated) continue
+          for (const p of state.players) {
+            if (p.shares.some(s => s.corpSym === corp.sym && s.isPresident)) {
+              presidents.add(p.id)
+            }
+          }
+        }
+        for (const pid of presidents) {
+          const p = state.players.find(pl => pl.id === pid)
+          if (p) { p.cash += income; state.bank.cash -= income }
+        }
+      }
+      break
+    }
+    case 'PAY_TOP_BONUS': {
+      // PTG: extra dividend per share for corps in top market zone
+      const bonusMap = state.title.topBonusRounds || {}
+      const roundNum = action.roundNumber || state.roundNumber || 0
+      const bonus = bonusMap[roundNum] || 0
+      if (bonus > 0) {
+        for (const corp of state.corporations) {
+          if (!corp.floated) continue
+          // Check if corp is in a bonus zone (zone includes 'bonus' in marker)
+          const pos = state.stockMarket.corpPositions[corp.sym]
+          if (!pos) continue
+          const cell = state.stockMarket.grid[pos.row]?.[pos.col]
+          if (!cell || cell.zone !== 'bonus') continue
+          // Pay bonus per share to holders
+          for (const p of state.players) {
+            const count = p.shares.filter(s => s.corpSym === corp.sym).reduce((sum, s) => sum + s.percent, 0)
+            if (count > 0) {
+              const regShare = 100 / corp.totalShares
+              const payout = bonus * (count / regShare)
+              p.cash += payout
+              state.bank.cash -= payout
+            }
+          }
+        }
+      }
+      break
+    }
     case 'EXCHANGE_PRIVATE':
       handleExchangePrivate(state, action)
       break
@@ -1490,6 +1537,19 @@ function handleBuyPrivate(state, action) {
     }
   }
 
+  // Special: private grants multiple shares (1847AE PLP, 18MEX MIR, 18RG B4)
+  if (company.sharesGranted) {
+    for (const grant of company.sharesGranted) {
+      const corp = state.corporations.find(c => c.sym === grant.corpSym)
+      if (corp) {
+        const cert = takeCert(corp.ipo, grant.corpSym, { percent: grant.percent })
+          || takeCert(corp.ipo, grant.corpSym, { isPresident: false })
+          || takeCert(corp.ipo, grant.corpSym)
+        if (cert) player.shares.push(cert)
+      }
+    }
+  }
+
   // Special: private grants a random president's share (18Chesapeake CV)
   // The choice is saved in the action so replays are deterministic.
   if (company.grantsRandomPresidentShare) {
@@ -2061,6 +2121,10 @@ function describeAction(state, action) {
       return 'All private revenue collected'
     case 'SOLD_OUT_ADJUST':
       return 'Sold-out corporations move up'
+    case 'COLLECT_CEO_INCOME':
+      return `CEO income collected (${fmt(state?.title?.ceoIncome || 0)} each)`
+    case 'PAY_TOP_BONUS':
+      return `Top bonus paid (round ${action.roundNumber})`
     case 'EXCHANGE_PRIVATE':
       return `${playerName(action.playerId)} exchanges ${action.companySym} for 10% ${action.corpSym}`
     case 'ENTITY_BUY_SHARE':
