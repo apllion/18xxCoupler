@@ -1550,24 +1550,7 @@ describe('1847AE: investor exchange event', () => {
   })
 })
 
-// ═══════════════════════════════════════════════════════════════════
-// 18Depot (sandbox)
-// ═══════════════════════════════════════════════════════════════════
 
-describe('18Depot: corp share trading', () => {
-  it('corps can buy and sell shares', () => {
-    const title = getTitle('g18depot')
-    expect(title.corpCanBuyShares).toBe(true)
-    expect(title.corpCanSellShares).toBe(true)
-  })
-})
-
-describe('18Depot: no pregame', () => {
-  it('pregame is empty array', () => {
-    const title = getTitle('g18depot')
-    expect(title.pregame).toEqual([])
-  })
-})
 
 // ═══════════════════════════════════════════════════════════════════
 // 18AL

@@ -598,7 +598,7 @@ function findParrableCorp(game) {
 const ALL_TITLES = [
   'g1817', 'g1822', 'g1822ca', 'g1822mx', 'g1830', 'g1846', 'g1847ae', 'g1849',
   'g1858', 'g1860', 'g1861', 'g1862', 'g1867', 'g1871', 'g1880', 'g1889',
-  'g18chesapeake', 'g18daihan', 'g18depot', 'g18do_hsb', 'g18do_trg', 'g18gb',
+  'g18chesapeake', 'g18daihan', 'g18do_hsb', 'g18do_trg', 'g18gb',
   'g18india', 'g18ireland', 'g18mex', 'g18ms', 'g18rhl', 'g18royalgorge',
   'g18sj', 'g18usa', 'g21moon', 'g22mars', 'gptg', 'grla',
 ]
