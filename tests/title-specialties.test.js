@@ -1112,6 +1112,104 @@ describe('22Mars: revolt mechanic', () => {
   })
 })
 
+// ═══════════════════════════════════════════════════════════════════
+// 18Mag — Magyarország
+// ═══════════════════════════════════════════════════════════════════
+
+describe('18Mag: tiered dividend movement', () => {
+  it('uses 18mag dividend strategy', () => {
+    const title = getTitle('g18mag')
+    expect(title.dividendMovement).toBe('18mag')
+  })
+})
+
+describe('18Mag: train price split to train companies', () => {
+  it('buying 2-train splits price: half to bank, half to LdStEG', () => {
+    const g = makeGame('g18mag')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RÁBA', parPrice: par.price, row: par.row, col: par.col })
+    for (let i = 0; i < 3; i++) applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'RÁBA', source: 'ipo', percent: 10 })
+    const raba = g.corporations.find(c => c.sym === 'RÁBA')
+    raba.cash = 1000
+    const ldsteg = g.corporations.find(c => c.sym === 'LdStEG')
+    const ldstegBefore = ldsteg.cash
+    const bankBefore = g.bank.cash
+    // Buy 2-train (price 80): 40 to bank, 40 to LdStEG
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'RÁBA', trainName: '2', price: null })
+    expect(ldsteg.cash).toBe(ldstegBefore + 40)
+    expect(g.bank.cash).toBe(bankBefore + 40)
+    expect(raba.cash).toBe(1000 - 80)
+  })
+
+  it('buying 3-train splits price to MÁVAG', () => {
+    const g = makeGame('g18mag')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RÁBA', parPrice: par.price, row: par.row, col: par.col })
+    for (let i = 0; i < 3; i++) applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'RÁBA', source: 'ipo', percent: 10 })
+    const raba = g.corporations.find(c => c.sym === 'RÁBA')
+    raba.cash = 1000
+    const mavag = g.corporations.find(c => c.sym === 'MÁVAG')
+    const mavagBefore = mavag.cash
+    applyAction(g, { type: 'BUY_TRAIN', corpSym: 'RÁBA', trainName: '3', price: null })
+    expect(mavag.cash).toBe(mavagBefore + 60)
+  })
+})
+
+describe('18Mag: rail car payment', () => {
+  it('PAY_RAIL_CAR transfers cash between corps', () => {
+    const g = makeGame('g18mag')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RÁBA', parPrice: par.price, row: par.row, col: par.col })
+    for (let i = 0; i < 3; i++) applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'RÁBA', source: 'ipo', percent: 10 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'G&C', parPrice: par.price, row: par.row, col: par.col })
+    for (let i = 0; i < 3; i++) applyAction(g, { type: 'BUY_SHARE', playerId: 'p1', corpSym: 'G&C', source: 'ipo', percent: 10 })
+    const raba = g.corporations.find(c => c.sym === 'RÁBA')
+    const gc = g.corporations.find(c => c.sym === 'G&C')
+    raba.cash = 500
+    const gcBefore = gc.cash
+    applyAction(g, { type: 'PAY_RAIL_CAR', payerSym: 'RÁBA', receiverSym: 'G&C', amount: 20 })
+    expect(raba.cash).toBe(480)
+    expect(gc.cash).toBe(gcBefore + 20)
+  })
+})
+
+describe('18Mag: no-train-sold tokens', () => {
+  it('3 tokens on a stack fires phase advance event', () => {
+    const g = makeGame('g18mag')
+    applyAction(g, { type: 'PLACE_NO_TRAIN_SOLD', trainType: '3' })
+    expect(g.noTrainSoldTokens['3']).toBe(1)
+    applyAction(g, { type: 'PLACE_NO_TRAIN_SOLD', trainType: '3' })
+    expect(g.noTrainSoldTokens['3']).toBe(2)
+    applyAction(g, { type: 'PLACE_NO_TRAIN_SOLD', trainType: '3' })
+    expect(g.noTrainSoldTokens['3']).toBeUndefined()
+    expect(g.pendingEvents).toContain('no_train_sold_phase_advance')
+  })
+
+  it('REMOVE_NO_TRAIN_SOLD clears all tokens', () => {
+    const g = makeGame('g18mag')
+    applyAction(g, { type: 'PLACE_NO_TRAIN_SOLD', trainType: '3' })
+    applyAction(g, { type: 'PLACE_NO_TRAIN_SOLD', trainType: '4' })
+    applyAction(g, { type: 'REMOVE_NO_TRAIN_SOLD' })
+    expect(g.noTrainSoldTokens).toEqual({})
+  })
+})
+
+describe('18Mag: trains never rust, all available from start', () => {
+  it('no train has rustsOn', () => {
+    const title = getTitle('g18mag')
+    for (const t of title.trains) {
+      expect(t.rustsOn).toBeUndefined()
+    }
+  })
+
+  it('all 4 train types in depot', () => {
+    const g = makeGame('g18mag')
+    for (const name of ['2', '3', '4', '6']) {
+      expect(g.depot.upcoming.some(t => t.name === name)).toBe(true)
+    }
+  })
+})
+
 describe('1862: 30% president share', () => {
   it('president cert is 30%', () => {
     const title = getTitle('g1862')

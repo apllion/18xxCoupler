@@ -249,6 +249,36 @@ export function applyAction(state, action) {
       state.corporations = state.corporations.filter(c => c.sym !== action.corpSym)
       break
     }
+    case 'PAY_RAIL_CAR': {
+      // 18Mag: minor pays major for rail car service (RÁBA/G&C/SNW)
+      const payerCorp = state.corporations.find(c => c.sym === action.payerSym)
+      const receiverCorp = state.corporations.find(c => c.sym === action.receiverSym)
+      if (payerCorp && receiverCorp && action.amount > 0) {
+        payerCorp.cash -= action.amount
+        receiverCorp.cash += action.amount
+      }
+      break
+    }
+    case 'PLACE_NO_TRAIN_SOLD': {
+      // 18Mag: place "no train sold" token on a train stack
+      if (!state.noTrainSoldTokens) state.noTrainSoldTokens = {}
+      const stack = action.trainType
+      state.noTrainSoldTokens[stack] = (state.noTrainSoldTokens[stack] || 0) + 1
+      // If 3 tokens on a stack → advance phase, reset all tokens
+      if (state.noTrainSoldTokens[stack] >= 3) {
+        state.noTrainSoldTokens = {} // reset all tokens
+        // Phase advance is handled by the umpire via round tracker
+        state.pendingEvents = (state.pendingEvents || []).concat(['no_train_sold_phase_advance'])
+      }
+      break
+    }
+    case 'REMOVE_NO_TRAIN_SOLD': {
+      // 18Mag: remove all "no train sold" tokens (when a train is bought from a stack)
+      if (state.noTrainSoldTokens) {
+        state.noTrainSoldTokens = {}
+      }
+      break
+    }
     case 'REMOVE_PRIVATE': {
       // Remove a private company from the game (1846 draft setup)
       const co = state.companies.find(c => c.sym === action.companySym)
@@ -1408,7 +1438,22 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
     if (!train) return
     const actualPrice = price ?? train.price
     corp.cash -= actualPrice
-    state.bank.cash += actualPrice
+
+    // Train price split: half to bank, half to train company (18Mag)
+    const recipients = state.title.trainPriceRecipients
+    const recipientSym = recipients?.[trainName]
+    if (recipientSym) {
+      const halfPrice = Math.floor(actualPrice / 2)
+      const recipientCorp = state.corporations.find(c => c.sym === recipientSym)
+      if (recipientCorp) {
+        recipientCorp.cash += halfPrice
+        state.bank.cash += actualPrice - halfPrice
+      } else {
+        state.bank.cash += actualPrice
+      }
+    } else {
+      state.bank.cash += actualPrice
+    }
   }
 
   addTrain(corp, train)
@@ -2247,6 +2292,12 @@ function describeAction(state, action) {
     }
     case 'DISMISS_EVENT':
       return `Event acknowledged: ${action.event}`
+    case 'PAY_RAIL_CAR':
+      return `${action.payerSym} pays ${fmt(action.amount)} to ${action.receiverSym} for rail car`
+    case 'PLACE_NO_TRAIN_SOLD':
+      return `No train sold token placed on ${action.trainType}-train stack`
+    case 'REMOVE_NO_TRAIN_SOLD':
+      return 'No train sold tokens cleared'
     case 'REMOVE_CORPORATION':
       return `${action.corpSym} removed from game`
     case 'DISCARD_TRAIN':

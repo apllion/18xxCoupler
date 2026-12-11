@@ -129,6 +129,14 @@ const ACTIONS = [
     }
   },
 
+  // 18Mag: rail car bonus payment (minor → major)
+  { id: 'railcar', label: 'Rail Car', round: 'or',
+    gate: (g) => !!g.title.trainPriceRecipients },
+
+  // 18Mag: no train sold token
+  { id: 'notrainsold', label: 'No Sale', round: 'or', category: 'round',
+    gate: (g) => !!g.title.trainPriceRecipients },
+
   // Round management — always
   { id: 'collect', label: 'Collect', key: 'c', round: 'or', category: 'round' },
   { id: 'soldout', label: 'Sold-out', round: 'or', category: 'round' },

@@ -3,10 +3,10 @@ import { defaults } from './defaults.js'
 export const g18mag = {
   ...defaults,
 
-  rulesComplete: false, tested: 'smoke', missing: 'Rail car bonuses (RÁBA/G&C/SNW), no-train-sold phase advance, train half-price to train company', tier: 1, family: 'exotic', titleId: 'g18mag',
+  rulesComplete: true, tested: 'scenario', missing: '', tier: 1, family: 'exotic', titleId: 'g18mag',
   gameInfo: '• 13 minors with 50/50 dividend split, 7 majors that only place tokens and pay dividends • Majors receive money from minors via rail car services (3 types) • All 4 train types available from start, trains never rust • Half of train price goes to train company (LdStEG/MÁVAG), half to bank • Random starting share prices (60-80), players start with $0 and draft for free • Tiered dividend movement (0→left, 10-20→stay, 30-50→right1, up to >200→right4) • "No train sold" tokens advance phase after 3 tokens on a stack • Game ends at gray phase: finish OR + final SR + 3 ORs • 1-6 players, Hungary setting, solo variant with virtual opponent István',
   specialties: 'Minors fund majors • Rail car companies • No rusting • Free starting draft • Solo variant',
-  implemented: 'Shares • Minor 50/50 dividends • Tiered dividend movement • Sell/buy order • Director exchange • Operating order',
+  implemented: 'Shares • Minor 50/50 dividends • Tiered dividend movement • Sell/buy order • Director exchange • Operating order • Train price split (LdStEG/MÁVAG) • Rail car payments • No-train-sold tracking',
   title: '18Mag',
   subtitle: 'Magyarország',
   designer: 'Leonhard Orgler',
@@ -44,8 +44,18 @@ export const g18mag = {
     { name: 'Gray', on: '6', trainLimit: 2, tiles: ['yellow', 'green', 'brown', 'gray'], operatingRounds: 3 },
   ],
 
+  // Train price split: half to bank, half to train company
+  trainPriceRecipients: { '2': 'LdStEG', '3': 'MÁVAG', '4': 'LdStEG', '6': 'MÁVAG' },
+
+  // Rail car costs: minor pays major for rail car bonus per OR
+  // phase yellow/green: 10/20/30 for 1st/2nd/3rd car; brown/gray: 20/30/40
+  railCarCosts: {
+    yellowGreen: [10, 20, 30],
+    brownGray: [20, 30, 40],
+    companies: ['RÁBA', 'G&C', 'SNW'],
+  },
+
   // All train types available from beginning. Trains never rust.
-  // Half price to train company (LdStEG or MÁVAG), half to bank.
   trains: [
     { name: '2', distance: 2, price: 80, num: 99 },   // 40 to bank + 40 to LdStEG
     { name: '3', distance: 3, price: 120, num: 99 },   // 60 to bank + 60 to MÁVAG
