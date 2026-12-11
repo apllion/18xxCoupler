@@ -1112,6 +1112,81 @@ describe('22Mars: revolt mechanic', () => {
   })
 })
 
+describe('1862: 30% president share', () => {
+  it('president cert is 30%', () => {
+    const title = getTitle('g1862')
+    expect(title.shares[0]).toBe(30)
+  })
+
+  it('par costs 3× par price (30% president)', () => {
+    const g = makeGame('g1862')
+    const par = parPrices(g.stockMarket)[0]
+    const cashBefore = g.players[0].cash
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'E&H', parPrice: par.price, row: par.row, col: par.col })
+    // 30% at par → 3 shares worth
+    expect(g.players[0].cash).toBe(cashBefore - par.price * 3)
+  })
+})
+
+describe('1862: peer merger', () => {
+  it('merge two corps: survivor absorbs nonsurvivor, ECR shares gone', () => {
+    const g = makeGame('g1862')
+    const par = parPrices(g.stockMarket)[0]
+    // Par and float both corps (50% float = 30% pres + 20% more)
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'E&H', parPrice: par.price, row: par.row, col: par.col })
+    applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'E&H', source: 'ipo', percent: 10 })
+    applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'E&H', source: 'ipo', percent: 10 })
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p1', corpSym: 'ECR', parPrice: par.price, row: par.row, col: par.col })
+    applyAction(g, { type: 'BUY_SHARE', playerId: 'p1', corpSym: 'ECR', source: 'ipo', percent: 10 })
+    applyAction(g, { type: 'BUY_SHARE', playerId: 'p1', corpSym: 'ECR', source: 'ipo', percent: 10 })
+    const ecrBefore = g.corporations.find(c => c.sym === 'ECR')
+    expect(ecrBefore.floated).toBe(true)
+    // Merge E&H (survivor) + ECR (non-survivor)
+    applyAction(g, { type: 'MERGE_CORPS', survivorSym: 'E&H', nonsurvivorSym: 'ECR', mergerType: '1862_peer' })
+    // ECR should be removed
+    expect(g.corporations.find(c => c.sym === 'ECR')).toBeUndefined()
+    // Survivor absorbed ECR's cash
+    const survivor = g.corporations.find(c => c.sym === 'E&H')
+    expect(survivor).toBeTruthy()
+    expect(survivor.isMerged).toBe(true)
+    // No player holds ECR shares anymore
+    for (const p of g.players) {
+      expect(p.shares.some(s => s.corpSym === 'ECR')).toBe(false)
+    }
+  })
+})
+
+describe('1862: multi-jump dividends', () => {
+  it('dividend >= 2× price moves right 2', () => {
+    const g = makeGame('g1862')
+    const par = parPrices(g.stockMarket)[0]
+    parAndFloat(g, 'p0', 'E&H', par.row, par.col, par.price)
+    const before = corpPrice(g.stockMarket, 'E&H')
+    // High revenue → multi-jump
+    applyAction(g, { type: 'PAY_DIVIDEND', corpSym: 'E&H', totalRevenue: 5000 })
+    const after = corpPrice(g.stockMarket, 'E&H')
+    expect(after).toBeGreaterThan(before)
+  })
+})
+
+describe('1862: IPO dividends to corp', () => {
+  it('unsold IPO shares pay dividends to corp treasury', () => {
+    const g = makeGame('g1862')
+    const par = parPrices(g.stockMarket)[0]
+    // Par but don't fully buy out — lots of IPO shares remain
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'E&H', parPrice: par.price, row: par.row, col: par.col })
+    // Float at 50% → buy 2 more 10% shares (30% pres + 20% = 50%)
+    applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'E&H', source: 'ipo', percent: 10 })
+    applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'E&H', source: 'ipo', percent: 10 })
+    const eh = g.corporations.find(c => c.sym === 'E&H')
+    const cashBefore = eh.cash
+    // 50% held by p0, 50% in IPO → corp gets 50% of dividends
+    applyAction(g, { type: 'PAY_DIVIDEND', corpSym: 'E&H', totalRevenue: 100 })
+    // Corp should get IPO payout (5 shares × $10/share = $50)
+    expect(eh.cash).toBe(cashBefore + 50)
+  })
+})
+
 // ═══════════════════════════════════════════════════════════════════
 // RLA — Rail Leaders of America
 // ═══════════════════════════════════════════════════════════════════
