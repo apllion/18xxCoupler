@@ -228,8 +228,12 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
         <Title><CB c={corp} /> Terrain Cost</Title>
         <div className="flex items-center gap-1 flex-wrap mt-1">
           {terrainCosts.map(tc => (
-            <Btn key={tc} v="yellow" o={() => doAction({ type: 'ADJUST_CASH', entityId: corp.sym, entityType: 'corporation', amount: -tc })}>
-              {fmt(tc)}
+            <Btn key={tc} v="yellow" o={() => doAction(
+              game.title.terrainCostRecipient
+                ? { type: 'PAY_TERRAIN', corpSym: corp.sym, amount: tc }
+                : { type: 'ADJUST_CASH', entityId: corp.sym, entityType: 'corporation', amount: -tc }
+            )}>
+              {fmt(tc)}{game.title.terrainCostRecipient ? ` → ${game.title.terrainCostRecipient}` : ''}
             </Btn>
           ))}
         </div>

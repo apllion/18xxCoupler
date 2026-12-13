@@ -319,8 +319,14 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres 
                   Place {fmt(corp.tokens[corp.tokensPlaced] || 0)}
                 </button>
                 {(game.title.terrainCosts || []).map(tc => (
-                  <button key={tc} onClick={() => dispatch({ type: 'ADJUST_CASH', entityId: corp.sym, entityType: 'corporation', amount: -tc })}
-                    className="text-sm bg-amber-800 text-amber-200 px-3 py-2 rounded-lg min-h-[44px]">Terrain {fmt(tc)}</button>
+                  <button key={tc} onClick={() => dispatch(
+                    game.title.terrainCostRecipient
+                      ? { type: 'PAY_TERRAIN', corpSym: corp.sym, amount: tc }
+                      : { type: 'ADJUST_CASH', entityId: corp.sym, entityType: 'corporation', amount: -tc }
+                  )}
+                    className="text-sm bg-amber-800 text-amber-200 px-3 py-2 rounded-lg min-h-[44px]">
+                    Terrain {fmt(tc)}{game.title.terrainCostRecipient ? ` → ${game.title.terrainCostRecipient}` : ''}
+                  </button>
                 ))}
               </div>
             </div>

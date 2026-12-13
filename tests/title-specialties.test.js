@@ -1194,6 +1194,45 @@ describe('18Mag: no-train-sold tokens', () => {
   })
 })
 
+describe('18Mag: token cost split to SzKÉV', () => {
+  it('half of token cost goes to SzKÉV, half to bank', () => {
+    const g = makeGame('g18mag')
+    const par = parPrices(g.stockMarket)[0]
+    // Par and float RÁBA
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RÁBA', parPrice: par.price, row: par.row, col: par.col })
+    for (let i = 0; i < 3; i++) applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'RÁBA', source: 'ipo', percent: 10 })
+    const raba = g.corporations.find(c => c.sym === 'RÁBA')
+    raba.cash = 500
+    const szkev = g.corporations.find(c => c.sym === 'SzKÉV')
+    const szkevBefore = szkev.cash
+    const bankBefore = g.bank.cash
+    // Place token costing 40: 20 to SzKÉV, 20 to bank
+    applyAction(g, { type: 'PLACE_TOKEN', corpSym: 'RÁBA', price: 40 })
+    expect(szkev.cash).toBe(szkevBefore + 20)
+    expect(g.bank.cash).toBe(bankBefore + 20)
+    expect(raba.cash).toBe(460)
+  })
+})
+
+describe('18Mag: terrain cost to SIK', () => {
+  it('PAY_TERRAIN routes cost to SIK instead of bank', () => {
+    const g = makeGame('g18mag')
+    const par = parPrices(g.stockMarket)[0]
+    applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RÁBA', parPrice: par.price, row: par.row, col: par.col })
+    for (let i = 0; i < 3; i++) applyAction(g, { type: 'BUY_SHARE', playerId: 'p0', corpSym: 'RÁBA', source: 'ipo', percent: 10 })
+    const raba = g.corporations.find(c => c.sym === 'RÁBA')
+    raba.cash = 500
+    const sik = g.corporations.find(c => c.sym === 'SIK')
+    const sikBefore = sik.cash
+    const bankBefore = g.bank.cash
+    // Pay 10 terrain cost → goes to SIK, not bank
+    applyAction(g, { type: 'PAY_TERRAIN', corpSym: 'RÁBA', amount: 10 })
+    expect(sik.cash).toBe(sikBefore + 10)
+    expect(g.bank.cash).toBe(bankBefore) // bank unchanged
+    expect(raba.cash).toBe(490)
+  })
+})
+
 describe('18Mag: trains never rust, all available from start', () => {
   it('no train has rustsOn', () => {
     const title = getTitle('g18mag')

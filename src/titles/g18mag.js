@@ -63,7 +63,9 @@ export const g18mag = {
     { name: '6', distance: 6, price: 320, num: 99 },   // 160 to bank + 160 to MÁVAG
   ],
 
-  terrainCosts: [10], // 10 per mountain/river symbol, paid to green major
+  terrainCosts: [10], // 10 per mountain/river symbol
+  terrainCostRecipient: 'SIK',    // terrain costs go to SIK (green building company), not bank
+  tokenCostRecipient: 'SzKÉV',    // half of token cost goes to SzKÉV (yellow building company)
 
   gameEndCheck: {
     finalPhase: 'one_more_full_or_set', // gray phase → finish OR + SR + 3 ORs

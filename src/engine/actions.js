@@ -249,6 +249,25 @@ export function applyAction(state, action) {
       state.corporations = state.corporations.filter(c => c.sym !== action.corpSym)
       break
     }
+    case 'PAY_TERRAIN': {
+      // Terrain cost: corp pays for mountain/river. Money goes to recipient corp (18Mag SIK) or bank.
+      const terrainCorp = state.corporations.find(c => c.sym === action.corpSym)
+      if (terrainCorp && action.amount > 0) {
+        terrainCorp.cash -= action.amount
+        const terrainRecipient = state.title.terrainCostRecipient
+        if (terrainRecipient) {
+          const recipient = state.corporations.find(c => c.sym === terrainRecipient)
+          if (recipient) {
+            recipient.cash += action.amount
+          } else {
+            state.bank.cash += action.amount
+          }
+        } else {
+          state.bank.cash += action.amount
+        }
+      }
+      break
+    }
     case 'PAY_RAIL_CAR': {
       // 18Mag: minor pays major for rail car service (RÁBA/G&C/SNW)
       const payerCorp = state.corporations.find(c => c.sym === action.payerSym)
@@ -701,7 +720,20 @@ export function applyAction(state, action) {
       if (tc && tc.tokensPlaced < tc.tokens.length) {
         const cost = action.price ?? tc.tokens[tc.tokensPlaced] ?? 0
         tc.cash -= cost
-        state.bank.cash += cost
+        // Token cost split: half to recipient corp, half to bank (18Mag SzKÉV)
+        const tokenRecipient = state.title.tokenCostRecipient
+        if (tokenRecipient) {
+          const halfCost = Math.floor(cost / 2)
+          const recipient = state.corporations.find(c => c.sym === tokenRecipient)
+          if (recipient) {
+            recipient.cash += halfCost
+            state.bank.cash += cost - halfCost
+          } else {
+            state.bank.cash += cost
+          }
+        } else {
+          state.bank.cash += cost
+        }
         tc.tokensPlaced++
       }
       break
@@ -2292,6 +2324,10 @@ function describeAction(state, action) {
     }
     case 'DISMISS_EVENT':
       return `Event acknowledged: ${action.event}`
+    case 'PAY_TERRAIN': {
+      const terrRec = state?.title?.terrainCostRecipient
+      return `${action.corpSym} pays ${fmt(action.amount)} terrain cost${terrRec ? ` to ${terrRec}` : ''}`
+    }
     case 'PAY_RAIL_CAR':
       return `${action.payerSym} pays ${fmt(action.amount)} to ${action.receiverSym} for rail car`
     case 'PLACE_NO_TRAIN_SOLD':
