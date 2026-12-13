@@ -344,7 +344,7 @@ function TitlesGrid({ titles, navigate, showLegend, setShowLegend, showInfo, set
             className={`text-xs px-2 py-1 rounded transition-colors ${showAll
               ? 'bg-yellow-800 text-yellow-200'
               : 'text-broker-text-muted hover:text-white'
-            }`}>{showAll ? `All (${all.length})` : `+${hiddenCount} partial`}</button>
+            }`}>{showAll ? `All (${all.length})` : `+${hiddenCount} WIP`}</button>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 w-full max-w-md">
@@ -578,7 +578,7 @@ function WrenchLegend({ title, onClose }) {
           {title.rulesComplete ? (
             <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Rules complete</span>
           ) : (
-            <span className="text-[10px] bg-yellow-900/60 text-yellow-200 px-1.5 py-0.5 rounded">Partial</span>
+            <span className="text-[10px] bg-yellow-900/60 text-yellow-200 px-1.5 py-0.5 rounded">WIP</span>
           )}
           <span className="text-[10px] bg-blue-900/40 text-blue-200 px-1.5 py-0.5 rounded">{title.tested || 'smoke'}</span>
         </div>
@@ -680,7 +680,7 @@ function TitleButton({ t, onClick, onShowLegend, onShowInfo }) {
             {t.rulesComplete ? (
               <span className="text-[10px] bg-green-900/60 text-green-200 px-1.5 py-0.5 rounded">Complete</span>
             ) : (
-              <span className="text-[10px] bg-yellow-900/60 text-yellow-200 px-1.5 py-0.5 rounded">Partial</span>
+              <span className="text-[10px] bg-yellow-900/60 text-yellow-200 px-1.5 py-0.5 rounded">WIP</span>
             )}
           </span>
           <span className="text-[10px] bg-blue-900/40 text-blue-200 px-1 py-0.5 rounded" title="Test level">{t.tested || 'smoke'}</span>
