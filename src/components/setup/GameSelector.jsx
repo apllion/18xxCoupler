@@ -315,7 +315,7 @@ function CreateView({ sync, titles, navigate, onBack, showLegend, setShowLegend,
 // ===== TITLES GRID (shared) =====
 function TitlesGrid({ titles, navigate, showLegend, setShowLegend, showInfo, setShowInfo }) {
   const [sortBy, setSortBy] = useState('rating')
-  const [minRating, setMinRating] = useState(0)
+  const [showAll, setShowAll] = useState(false)
 
   const ratingOf = (t) => {
     const testScore = t.tested === 'replay' ? 3 : t.tested === 'scenario' ? 2 : 1
@@ -323,7 +323,9 @@ function TitlesGrid({ titles, navigate, showLegend, setShowLegend, showInfo, set
   }
   const sortFn = sortBy === 'name' ? (a, b) => a.title.localeCompare(b.title)
     : (a, b) => ratingOf(b) - ratingOf(a) || a.title.localeCompare(b.title)
-  const sorted = [...titles].sort(sortFn).filter(t => ratingOf(t) >= minRating)
+  const all = [...titles].sort(sortFn)
+  const sorted = showAll ? all : all.filter(t => t.rulesComplete)
+  const hiddenCount = all.length - all.filter(t => t.rulesComplete).length
 
   return (
     <>
@@ -338,13 +340,11 @@ function TitlesGrid({ titles, navigate, showLegend, setShowLegend, showInfo, set
               }`}>{label}</button>
           ))}
           <span className="text-broker-text-muted/30 mx-0.5">|</span>
-          {[0, 1, 2, 3, 4].map(r => (
-            <button key={r} onClick={() => setMinRating(minRating === r ? 0 : r)}
-              className={`text-xs px-2 py-1 rounded transition-colors ${minRating === r
-                ? 'bg-broker-gold text-broker-bg font-medium'
-                : 'text-broker-text-muted hover:text-white'
-              }`}>{r}+</button>
-          ))}
+          <button onClick={() => setShowAll(!showAll)}
+            className={`text-xs px-2 py-1 rounded transition-colors ${showAll
+              ? 'bg-yellow-800 text-yellow-200'
+              : 'text-broker-text-muted hover:text-white'
+            }`}>{showAll ? `All (${all.length})` : `+${hiddenCount} partial`}</button>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 w-full max-w-md">
@@ -355,7 +355,7 @@ function TitlesGrid({ titles, navigate, showLegend, setShowLegend, showInfo, set
       </div>
       {sorted.length === 0 && (
         <div className="text-xs text-broker-text-muted w-full max-w-md text-center py-4">
-          No titles at this rating. <button onClick={() => setMinRating(0)} className="underline">Show all</button>
+          No titles match. <button onClick={() => setShowAll(true)} className="underline">Show all</button>
         </div>
       )}
       {showLegend && <WrenchLegend title={showLegend === true ? null : showLegend} onClose={() => setShowLegend(null)} />}
