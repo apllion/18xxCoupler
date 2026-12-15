@@ -1586,6 +1586,49 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
           state.corporations = state.corporations.filter(c => c.type !== 'minor' || !c.floated)
         }
       }
+      // NdM merger (18MEX phase 5: all non-NdM/UdY corps merge into NdM)
+      if (event === 'ndm_merger') {
+        const ndm = state.corporations.find(c => c.sym === 'NdM')
+        if (ndm) {
+          const targets = state.corporations.filter(c =>
+            c.sym !== 'NdM' && c.sym !== 'UdY' && c.floated
+          )
+          for (const target of targets) {
+            ndm.cash += target.cash
+            ndm.trains.push(...target.trains)
+            ndm.tokensPlaced = (ndm.tokensPlaced || 0) + (target.tokensPlaced || 0)
+            target.cash = 0
+            target.trains = []
+            // Compensate shareholders
+            const price = corpPrice(state.stockMarket, target.sym) || 0
+            const baseShare = state.title.shares?.[1] ?? 10
+            for (const player of state.players) {
+              const pct = player.shares.filter(s => s.corpSym === target.sym && !s.isShort).reduce((sum, s) => sum + s.percent, 0)
+              if (pct > 0) {
+                const compensation = Math.floor(price * pct / baseShare)
+                player.cash += compensation
+                state.bank.cash -= compensation
+              }
+              player.shares = player.shares.filter(s => s.corpSym !== target.sym)
+            }
+            if (state.stockMarket?.corpPositions?.[target.sym]) delete state.stockMarket.corpPositions[target.sym]
+            if (state.turnQueue) state.turnQueue = state.turnQueue.filter(s => s !== target.sym)
+          }
+          state.corporations = state.corporations.filter(c =>
+            c.sym === 'NdM' || c.sym === 'UdY' || !c.floated
+          )
+        }
+      }
+      // Remove unstarted corps (18GB: 6X train)
+      if (event === 'remove_unstarted') {
+        state.corporations = state.corporations.filter(c => {
+          if (!c.ipoed && !c.floated && c.type !== 'national') {
+            if (state.stockMarket?.corpPositions?.[c.sym]) delete state.stockMarket.corpPositions[c.sym]
+            return false
+          }
+          return true
+        })
+      }
       // Close concessions (1822 family: phase 5)
       if (event === 'close_concessions') {
         for (const c of (state.companies || [])) {
