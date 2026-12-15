@@ -137,6 +137,19 @@ const ACTIONS = [
   { id: 'notrainsold', label: 'No Sale', round: 'or', category: 'round',
     gate: (g) => !!g.title.trainPriceRecipients },
 
+  // Nationalize corp — 1861, 1867
+  { id: 'nationalize', label: 'National.', round: 'or',
+    gate: (g) => !!g.title.nationalCorpSym && g.corporations.some(c => c.type === 'national')
+  },
+  // Convert corp size — 1817, 18GB
+  { id: 'convertcorp', label: 'Convert', round: 'any',
+    gate: (g) => !!g.title.corpSizing
+  },
+  // Settle all shorts — 1817, 18USA
+  { id: 'settleshorts', label: 'Settle $', round: 'any',
+    gate: (g) => !!g.title.shorts && g.players.some(p => p.shares.some(s => s.isShort))
+  },
+
   // Round management — always
   { id: 'collect', label: 'Collect', key: 'c', round: 'or', category: 'round' },
   { id: 'soldout', label: 'Sold-out', round: 'or', category: 'round' },
@@ -149,7 +162,7 @@ export function getContextActions(game, selPlayer, selCorp, superUmpire) {
 
   const rt = game.roundTracker
   const roundType = rt?.roundType || 'SR'
-  const ROUND_GATE = { SR: 'sr', OR: 'or', CR: 'or' }
+  const ROUND_GATE = { SR: 'sr', OR: 'or', CR: 'or', MR: 'any' }
   const currentRound = ROUND_GATE[roundType] || 'any'
   const isOR = currentRound === 'or'
 

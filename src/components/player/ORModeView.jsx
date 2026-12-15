@@ -531,6 +531,20 @@ export default function ORModeView({ game, fmt, me, myPlayerId, corps, dispatch,
                   <button onClick={() => { const name = window.prompt('Train name:'); if (name) dispatch({ type: 'ADD_TRAIN_MANUAL', corpSym: corp.sym, trainName: name.trim() }) }}
                     className="text-xs bg-broker-bg border border-broker-border text-broker-text-muted px-2 py-1 rounded min-h-[36px]">+Grant Train</button>
                 )}
+
+                {/* Nationalize (1861, 1867) */}
+                {game.title.nationalCorpSym && corp.type !== 'national' && (
+                  <button onClick={() => dispatch({ type: 'NATIONALIZE_CORP', corpSym: corp.sym })}
+                    className="text-xs bg-red-800 text-white px-3 py-2 rounded-lg min-h-[36px]">Nationalize → {game.title.nationalCorpSym}</button>
+                )}
+
+                {/* Convert corp size (1817, 18GB) */}
+                {game.title.corpSizing && (corp.corpSize === '2share' || corp.corpSize === '5share') && (
+                  <button onClick={() => dispatch({ type: 'CONVERT_CORP', corpSym: corp.sym, targetSize: corp.corpSize === '2share' ? '5share' : '10share' })}
+                    className="text-xs bg-blue-800 text-white px-3 py-2 rounded-lg min-h-[36px]">
+                    Convert {corp.corpSize} → {corp.corpSize === '2share' ? '5share' : '10share'}
+                  </button>
+                )}
               </div>
             )}
           </div>

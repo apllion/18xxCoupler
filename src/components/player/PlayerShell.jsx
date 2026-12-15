@@ -256,7 +256,7 @@ function TopBar({ game, fmt, rt, isSR, isOR, me, onChangePlayer }) {
       <div className="flex items-center gap-1.5 ml-auto">
         {rt && (
           <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
-            isSR ? 'bg-green-800 text-green-200' : isOR ? 'bg-amber-800 text-amber-200' : 'bg-broker-green text-white'
+            isSR ? 'bg-green-800 text-green-200' : isOR ? 'bg-amber-800 text-amber-200' : rt.roundType === 'MR' ? 'bg-purple-800 text-purple-200' : 'bg-broker-green text-white'
           }`}>{rt.roundType}</span>
         )}
         <span className="text-[10px] text-broker-text-muted">Ph{phaseName}</span>

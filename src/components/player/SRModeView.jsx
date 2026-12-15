@@ -432,6 +432,12 @@ export default function SRModeView({ game, fmt, me, myPlayerId, corps, dispatch,
                 ))}
               </div>
             )}
+
+            {/* Settle all shorts (1817, 18USA — game end) */}
+            {game.title.shorts && game.players.some(p => p.shares.some(s => s.isShort)) && (
+              <button onClick={() => dispatch({ type: 'SETTLE_SHORTS' })}
+                className="text-xs bg-red-800 text-white px-3 py-2 rounded-lg min-h-[36px]">Settle All Shorts</button>
+            )}
           </div>
         )}
       </div>

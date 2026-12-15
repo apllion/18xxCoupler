@@ -855,6 +855,72 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
     )
   }
 
+  // Nationalize corp (1861, 1867)
+  if (panel === 'nationalize' && corp) {
+    const natSym = game.title.nationalCorpSym
+    const national = natSym ? game.corporations.find(c => c.sym === natSym) : null
+    if (!national) return <Title>No national corporation defined</Title>
+    const floatedCorps = game.corporations.filter(c => c.floated && c.sym !== natSym && c.type !== 'national')
+    return (
+      <div>
+        <Title>Nationalize → {natSym}</Title>
+        <div className="flex gap-1 mt-1 flex-wrap">
+          {floatedCorps.map(c => (
+            <Btn key={c.sym} v="red"
+              o={() => doAction({ type: 'NATIONALIZE_CORP', corpSym: c.sym, nationalSym: natSym })}>
+              <CB c={c} /> → {natSym}
+            </Btn>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // Convert corp size (1817, 18GB: 2→5, 5→10)
+  if (panel === 'convertcorp') {
+    const convertible = game.corporations.filter(c => c.floated && (c.corpSize === '2share' || c.corpSize === '5share'))
+    if (convertible.length === 0) return <Title>No corps eligible for conversion</Title>
+    return (
+      <div>
+        <Title>Convert Corp Size</Title>
+        <div className="flex gap-1 mt-1 flex-wrap">
+          {convertible.map(c => {
+            const target = c.corpSize === '2share' ? '5share' : '10share'
+            return (
+              <Btn key={c.sym} v="blue"
+                o={() => doAction({ type: 'CONVERT_CORP', corpSym: c.sym, targetSize: target })}>
+                <CB c={c} /> {c.corpSize} → {target}
+              </Btn>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+
+  // Settle all shorts (1817, 18USA — game end)
+  if (panel === 'settleshorts') {
+    const allShorts = game.players.flatMap(p =>
+      p.shares.filter(s => s.isShort).map(s => ({ player: p, corpSym: s.corpSym }))
+    )
+    if (allShorts.length === 0) return <Title>No open short positions</Title>
+    return (
+      <div>
+        <Title>Settle All Shorts ({allShorts.length} open)</Title>
+        <div className="mt-1">
+          <Btn v="red" o={() => doAction({ type: 'SETTLE_SHORTS' })}>
+            Settle all shorts at market price
+          </Btn>
+        </div>
+        <div className="mt-1 text-xs text-broker-text-muted">
+          {allShorts.map((s, i) => (
+            <span key={i} className="mr-2">{s.player.name}: {s.corpSym}</span>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   // Discard train (forced when over train limit)
   if (panel === 'discard' && corp) {
     if (corp.trains.length === 0) return <Title>{corp.sym} has no trains to discard</Title>

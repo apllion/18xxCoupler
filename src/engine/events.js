@@ -62,6 +62,16 @@ export const EVENT_INFO = {
     label: 'Close NdeM',
     desc: 'The NdeM national railway closes.',
   },
+  ndm_merger: {
+    label: 'NdM Merger',
+    desc: 'All corporations merge into NdM (National Railways of Mexico). Shareholders compensated at market price.',
+    auto: true,
+  },
+  remove_unstarted: {
+    label: 'Remove Unstarted Corporations',
+    desc: 'All corporations that have not been started are removed from the game.',
+    auto: true,
+  },
 
   // 1846
   remove_bonuses: {

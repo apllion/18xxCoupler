@@ -51,7 +51,7 @@ export default function BrokerOverview() {
 
       {/* Header */}
       <div className={`px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 flex-shrink-0 border-b ${
-        isSR ? 'bg-green-900/20 border-green-800/30' : isOR ? 'bg-amber-900/20 border-amber-800/30' : 'bg-broker-surface border-broker-border'
+        isSR ? 'bg-green-900/20 border-green-800/30' : isOR ? 'bg-amber-900/20 border-amber-800/30' : game.roundTracker?.roundType === 'MR' ? 'bg-purple-900/20 border-purple-800/30' : 'bg-broker-surface border-broker-border'
       }`}>
         <span className="font-bold text-base text-white">{game.title.title}</span>
         {game.title.tier <= 1 && (
@@ -73,6 +73,7 @@ export default function BrokerOverview() {
               const colors = active
                 ? rType === 'SR' ? 'bg-green-800 text-green-200'
                   : rType === 'OR' ? 'bg-amber-800 text-amber-200'
+                  : rType === 'MR' ? 'bg-purple-800 text-purple-200'
                   : rType === 'Pregame' ? 'bg-broker-green text-white'
                   : 'bg-blue-800 text-blue-200'
                 : 'bg-broker-surface-hover text-broker-text-muted hover:text-white'
