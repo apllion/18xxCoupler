@@ -868,11 +868,13 @@ export function applyAction(state, action) {
     }
     case 'NATIONALIZE_CORP': {
       const nc = state.corporations.find((co) => co.sym === action.corpSym)
-      const national = state.corporations.find((co) => co.sym === action.nationalSym)
+      const nationalSym = action.nationalSym || state.title.nationalCorpSym
+      const national = nationalSym ? state.corporations.find((co) => co.sym === nationalSym) : null
       if (nc && national) {
         // Transfer assets
         national.cash += nc.cash
         national.trains.push(...nc.trains)
+        national.tokensPlaced = (national.tokensPlaced || 0) + (nc.tokensPlaced || 0)
         nc.cash = 0
         nc.trains = []
         // Compensate shareholders at current price
@@ -1542,6 +1544,48 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
       if (event === 'permit_d') state.buildingPermit = 'D'
       // Token cost doubled (1880 phase D1)
       if (event === 'token_cost_doubled') state.tokenCostDoubled = true
+      // Trainless nationalization check (1861/1867: flag trainless majors)
+      if (event === 'trainless_nationalization') {
+        const natSym = state.title.nationalCorpSym
+        if (natSym) {
+          for (const c of state.corporations) {
+            if (c.type === 'major' && c.floated && c.trains.length === 0) {
+              c.trainlessNationalize = true
+            }
+          }
+        }
+      }
+      // Minors nationalized (1861/1867 phase 8: all minors → national)
+      if (event === 'minors_nationalized') {
+        const natSym = state.title.nationalCorpSym
+        const national = natSym ? state.corporations.find(c => c.sym === natSym) : null
+        if (national) {
+          const minors = state.corporations.filter(c => c.type === 'minor' && c.floated)
+          for (const minor of minors) {
+            national.cash += minor.cash
+            national.trains.push(...minor.trains)
+            national.tokensPlaced = (national.tokensPlaced || 0) + (minor.tokensPlaced || 0)
+            minor.cash = 0
+            minor.trains = []
+            // Compensate minor owner
+            const price = corpPrice(state.stockMarket, minor.sym) || 0
+            for (const player of state.players) {
+              const pct = player.shares.filter(s => s.corpSym === minor.sym).reduce((sum, s) => sum + s.percent, 0)
+              if (pct > 0) {
+                const baseShare = minor.shares?.[0] || 100
+                const compensation = Math.floor(price * pct / baseShare)
+                player.cash += compensation
+                state.bank.cash -= compensation
+              }
+              player.shares = player.shares.filter(s => s.corpSym !== minor.sym)
+            }
+            // Remove from game
+            if (state.stockMarket?.corpPositions?.[minor.sym]) delete state.stockMarket.corpPositions[minor.sym]
+            if (state.turnQueue) state.turnQueue = state.turnQueue.filter(s => s !== minor.sym)
+          }
+          state.corporations = state.corporations.filter(c => c.type !== 'minor' || !c.floated)
+        }
+      }
       // Close concessions (1822 family: phase 5)
       if (event === 'close_concessions') {
         for (const c of (state.companies || [])) {
