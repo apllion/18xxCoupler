@@ -19,4 +19,7 @@ export default defineConfig({
     ...(process.env.NO_SSL ? [] : [basicSsl()]),
   ],
   base: '/laytrack/',
+  test: {
+    exclude: ['tests/e2e/**', 'node_modules/**', '.claude/**'],
+  },
 })

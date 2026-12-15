@@ -5,9 +5,10 @@
 import { useState, useCallback, useMemo } from 'react'
 import { corpPrice, parPrices } from '../../engine/stockMarket.js'
 import { regularSharePercent } from '../../engine/corporation.js'
-import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
+import { ipoHasCerts, marketHasCerts, ipoPercent, marketPercent } from '../../engine/certificate.js'
 import { playerNetWorth } from '../../engine/rules/netWorth.js'
 import CorpBadge from '../shared/CorpBadge.jsx'
+import { IconExpand, IconCollapse } from '../shared/Icons.jsx'
 import PlayerTurnBar from './PlayerTurnBar.jsx'
 import KeyboardHints from './KeyboardHints.jsx'
 import { usePlayerKeyboard } from '../../hooks/usePlayerKeyboard.js'
@@ -26,6 +27,7 @@ export default function SRModeView({ game, fmt, me, myPlayerId, corps, dispatch,
   const [selectedIdx, setSelectedIdx] = useState(-1)
   const [parCorpSym, setParCorpSym] = useState(null)
   const [buyCorpSym, setBuyCorpSym] = useState(null)
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const shareSize = game.title.shares?.[1] ?? 10
   const allParPrices = parPrices(game.stockMarket)
@@ -257,6 +259,182 @@ export default function SRModeView({ game, fmt, me, myPlayerId, corps, dispatch,
           </div>
         </div>
       )}
+
+      {/* Shorts */}
+      {me.shares.filter(s => s.isShort).length > 0 && (
+        <div className="space-y-1">
+          {me.shares.filter(s => s.isShort).map((sh, i) => (
+            <div key={i} className="flex items-center justify-between bg-red-900/20 rounded-lg px-3 py-1.5">
+              <div className="flex items-center gap-2">
+                <CorpBadge sym={sh.corpSym} color={corps.find(c => c.sym === sh.corpSym)?.color || '#666'}
+                  textColor={corps.find(c => c.sym === sh.corpSym)?.textColor || '#fff'} />
+                <span className="text-xs text-red-300">{sh.percent}% short</span>
+              </div>
+              <button onClick={() => dispatch({ type: 'CLOSE_SHORT', playerId: myPlayerId, corpSym: sh.corpSym })}
+                className="text-xs bg-broker-green text-white px-2 py-1.5 rounded min-h-[36px]">Close</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Issue / Redeem for presided corps */}
+      {(game.title.issueRedeemRule || game.title.capitalization === 'incremental') && marketList.filter(m => m.pres).map(m => {
+        const c = m.corp
+        const rule = game.title.issueRedeemRule || 'standard'
+        const curPrice = m.price
+        const pos = game.stockMarket.corpPositions[c.sym]
+        const leftPrice = pos && pos.col > 0 ? (game.stockMarket.grid[pos.row]?.[pos.col - 1]?.price || curPrice) : curPrice
+        const rightPrice = pos ? (game.stockMarket.grid[pos.row]?.[pos.col + 1]?.price || curPrice) : curPrice
+        const ip = rule === '1846' ? leftPrice : curPrice
+        const rp = rule === '1846' ? rightPrice : curPrice
+        const maxIssue = Math.floor(ipoPercent(c) / shareSize)
+        const maxRedeem = rp > 0 ? Math.min(Math.floor(marketPercent(c) / shareSize), Math.floor((c.cash || 0) / rp)) : 0
+        if (maxIssue === 0 && maxRedeem === 0) return null
+        return (
+          <div key={`ir-${c.sym}`} className="bg-broker-surface/60 rounded-lg p-2 flex gap-2 flex-wrap items-center">
+            <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} />
+            {Array.from({ length: maxIssue }, (_, i) => i + 1).map(n => (
+              <button key={`i${n}`} onClick={() => dispatch({ type: 'ISSUE_SHARES', corpSym: c.sym, count: n })}
+                className="text-xs bg-blue-800 text-white px-2 py-1.5 rounded min-h-[36px]">Issue {n}</button>
+            ))}
+            {Array.from({ length: maxRedeem }, (_, i) => i + 1).map(n => (
+              <button key={`r${n}`} onClick={() => dispatch({ type: 'REDEEM_SHARES', corpSym: c.sym, count: n })}
+                className="text-xs bg-broker-green text-white px-2 py-1.5 rounded min-h-[36px]">Redeem {n}</button>
+            ))}
+          </div>
+        )
+      })}
+
+      {/* Advanced */}
+      <div>
+        <button onClick={() => setShowAdvanced(v => !v)}
+          className="flex items-center gap-1 text-xs text-broker-text-muted hover:text-white py-1">
+          {showAdvanced ? <IconCollapse /> : <IconExpand />}
+          Advanced
+        </button>
+        {showAdvanced && (
+          <div className="space-y-2 mt-1">
+            {/* Swap president */}
+            {marketList.filter(m => !m.pres && m.pct >= (game.title.shares?.[0] ?? 20)).map(m => (
+              <button key={`swap-${m.corp.sym}`}
+                onClick={() => dispatch({ type: 'SWAP_PRESIDENT', playerId: myPlayerId, corpSym: m.corp.sym })}
+                className="text-xs bg-amber-800 text-amber-200 px-3 py-2 rounded-lg min-h-[36px]">
+                <CorpBadge sym={m.corp.sym} color={m.corp.color} textColor={m.corp.textColor} /> Take Presidency
+              </button>
+            ))}
+
+            {/* Buy private */}
+            {(game.companies || []).filter(c => !c.ownerId && !c.closed).map(c => (
+              <button key={c.sym} onClick={() => dispatch({ type: 'BUY_PRIVATE', playerId: myPlayerId, companySym: c.sym, price: c.value })}
+                disabled={me.cash < c.value}
+                className="text-xs bg-broker-green disabled:opacity-30 text-white px-3 py-2 rounded-lg min-h-[36px]">
+                Buy {c.sym} {fmt(c.value)}
+              </button>
+            ))}
+
+            {/* Exchange private for share */}
+            {(game.companies || []).filter(c => c.exchangeForShare && !c.closed && c.ownerId === myPlayerId).map(company => (
+              <div key={`ex-${company.sym}`}>
+                <div className="text-xs text-broker-text-muted mb-1">Exchange {company.sym}</div>
+                <div className="flex gap-1 flex-wrap">
+                  {company.exchangeForShare.fromCorps.map(sym => {
+                    const c = corps.find(x => x.sym === sym)
+                    if (!c) return null
+                    const pool = company.exchangeForShare.source === 'ipo' ? c.ipo : c.market
+                    const hasCert = pool && pool.some(s => !s.isPresident && s.percent === company.exchangeForShare.percent)
+                    return (
+                      <button key={sym} disabled={!hasCert}
+                        onClick={() => dispatch({ type: 'EXCHANGE_PRIVATE', playerId: myPlayerId, companySym: company.sym, corpSym: sym })}
+                        className="text-xs bg-purple-900/40 disabled:opacity-30 text-purple-300 px-2 py-1.5 rounded min-h-[36px]">
+                        <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {/* Entity actions (1871 UB) */}
+            {(game.companies || []).filter(c => c.entityShares && !c.closed && c.ownerId === myPlayerId).map(entity => (
+              <div key={entity.sym}>
+                <div className="text-xs text-amber-400 font-bold mb-1">{entity.sym} · {fmt(entity.entityCash)}</div>
+                <div className="text-[10px] text-broker-text-muted mb-1">
+                  {entity.entityShares.map(s => `${s.percent}% ${s.corpSym}`).join(', ') || 'No shares'}
+                </div>
+                <div className="flex gap-1 flex-wrap">
+                  {corps.filter(c => c.ipoed && c.ipo.some(s => !s.isPresident)).map(c => {
+                    const p = game.stockMarket.corpPositions[c.sym]
+                    const price = p ? (game.stockMarket.grid[p.row]?.[p.col] || 0) : 0
+                    const numPrice = typeof price === 'string' ? parseInt(price) : price
+                    return (
+                      <button key={c.sym} onClick={() => dispatch({
+                        type: 'ENTITY_BUY_SHARE', entitySym: entity.sym, corpSym: c.sym,
+                        source: 'ipo', ownerPlayerId: myPlayerId, percent: 10
+                      })}
+                        disabled={entity.entityCash + me.cash < numPrice}
+                        className="text-xs bg-amber-900/40 disabled:opacity-30 text-amber-300 px-2 py-1.5 rounded min-h-[36px]">
+                        <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} /> {fmt(numPrice)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {/* Short sell */}
+            {game.title.shorts && (
+              <div>
+                <div className="text-xs text-broker-text-muted mb-1">Short Sell</div>
+                <div className="flex gap-1 flex-wrap">
+                  {corps.filter(c => c.floated).map(c => (
+                    <button key={c.sym} onClick={() => dispatch({ type: 'SHORT_SELL', playerId: myPlayerId, corpSym: c.sym, percent: shareSize })}
+                      className="text-xs bg-red-900/40 hover:bg-red-900 text-red-300 px-2 py-1.5 rounded min-h-[36px]">
+                      <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Player loans */}
+            {game.title.loans?.type === '1880_player' && (
+              <div className="flex gap-2">
+                <button onClick={() => dispatch({ type: 'TAKE_PLAYER_LOAN', playerId: myPlayerId, amount: game.title.loans?.amount || 100 })}
+                  className="text-xs bg-red-800 text-white px-3 py-2 rounded-lg flex-1 min-h-[36px]">Borrow</button>
+                {(me.debt || 0) > 0 && (
+                  <button onClick={() => dispatch({ type: 'REPAY_PLAYER_LOAN', playerId: myPlayerId, amount: me.debt })}
+                    className="text-xs bg-broker-green text-white px-3 py-2 rounded-lg flex-1 min-h-[36px]">Repay</button>
+                )}
+              </div>
+            )}
+
+            {/* Concessions */}
+            {(() => {
+              const concessions = (game.companies || [])
+                .filter(c => c.ownerId === myPlayerId && c.ownerType === 'player' && !c.closed && c.sym.startsWith('C'))
+                .map(c => c.sym)
+              return concessions.length > 0 ? (
+                <div className="flex gap-1 flex-wrap">
+                  {concessions.map(sym => (
+                    <button key={sym} onClick={() => dispatch({ type: 'CONVERT_CONCESSION', playerId: myPlayerId, companySym: sym })}
+                      className="text-xs bg-broker-green text-white px-3 py-2 rounded-lg min-h-[36px]">{sym}</button>
+                  ))}
+                </div>
+              ) : null
+            })()}
+
+            {/* Strategy cards */}
+            {game.title.strategyCards && (game.strategyCards || []).some(c => !c.taken) && (
+              <div className="flex gap-1 flex-wrap">
+                {(game.strategyCards || []).filter(c => !c.taken).map(card => (
+                  <button key={card.id} onClick={() => dispatch({ type: 'GIVE_CARD', playerId: myPlayerId, card })}
+                    className="text-xs bg-blue-800 text-white px-2 py-1.5 rounded min-h-[36px]">{card.name}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       <KeyboardHints mode="sr" />
     </div>
