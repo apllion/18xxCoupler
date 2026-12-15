@@ -1073,7 +1073,7 @@ function handlePar(state, { playerId, corpSym, parPrice, row, col }) {
     const soldPercent = 100 - poolPercent(corp.ipo)
     if (soldPercent >= corp.floatPercent) {
       corp.floated = true
-      if (state.title.capitalization !== 'incremental') {
+      if (state.title.capitalization !== 'incremental' || state.fullCapitalisation) {
         const shares = getCorpShares(state, corpSym)
         const totalShares = shares.reduce((s, p) => s + p, 0) / (shares[1] ?? shares[0] ?? 10)
         const capitalization = parPrice * totalShares
@@ -1108,7 +1108,7 @@ function handlePar(state, { playerId, corpSym, parPrice, row, col }) {
   const soldPercent = 100 - poolPercent(corp.ipo)
   if (soldPercent >= corp.floatPercent) {
     corp.floated = true
-    if (state.title.capitalization !== 'incremental') {
+    if (state.title.capitalization !== 'incremental' || state.fullCapitalisation) {
       // Full cap: corp receives par × totalShares from bank on float
       const shares = getCorpShares(state, corpSym)
       const sharePercent = Math.min(...shares.filter((_, i) => i > 0)) || shares[0] || 10
@@ -1166,7 +1166,7 @@ function handleCorpPar(state, { buyerCorpSym, targetCorpSym, parPrice, row, col 
   const soldPercent = 100 - poolPercent(target.ipo)
   if (soldPercent >= target.floatPercent) {
     target.floated = true
-    if (state.title.capitalization !== 'incremental') {
+    if (state.title.capitalization !== 'incremental' || state.fullCapitalisation) {
       target.cash += parPrice * 10
       state.bank.cash -= parPrice * 10
     }
@@ -1542,6 +1542,20 @@ function handleBuyTrain(state, { corpSym, trainName, price, fromCorpSym, display
       if (event === 'permit_d') state.buildingPermit = 'D'
       // Token cost doubled (1880 phase D1)
       if (event === 'token_cost_doubled') state.tokenCostDoubled = true
+      // Close concessions (1822 family: phase 5)
+      if (event === 'close_concessions') {
+        for (const c of (state.companies || [])) {
+          if (c.sym.startsWith('C') && !c.closed) {
+            c.closed = true
+            c.ownerId = null
+            c.ownerType = null
+          }
+        }
+      }
+      // Full capitalisation (1822 family: phase 6)
+      if (event === 'full_capitalisation') {
+        state.fullCapitalisation = true
+      }
       triggered.push(event)
     }
     // Store triggered events for UI prompts
@@ -1757,6 +1771,13 @@ function handleSellPrivate(state, { companySym, fromPlayerId, toCorpSym, price }
   fromPlayer.cash += price
   toCorp.cash -= price
   assignPrivate(company, toCorpSym, 'corporation')
+
+  // Special: private grants a permanent train to the acquiring corp (1822 P3/P4/P19)
+  if (company.grantsTrain) {
+    const gt = company.grantsTrain
+    toCorp.trains.push({ id: `${companySym}-perm`, name: gt.name, distance: gt.distance, price: 0, permanent: true })
+    company.closed = true
+  }
 
   // Special: corp acquires a minor by buying its private (1846 MS/BIG4)
   if (company.controlsMinor) {
