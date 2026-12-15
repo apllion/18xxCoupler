@@ -18,6 +18,8 @@ import MarketCard from './MarketCard.jsx'
 import CorpCard from './CorpCard.jsx'
 import TrainRoster from './TrainRoster.jsx'
 import ActionSheet, { ActionButton } from './ActionSheet.jsx'
+import SRModeView from './SRModeView.jsx'
+import ORModeView from './ORModeView.jsx'
 
 export default function PlayerShell() {
   return (
@@ -34,6 +36,7 @@ function PlayerShellInner() {
   const { hasPhysicalKeyboard } = usePhysicalKeyboard()
   const [cardIdx, setCardIdx] = useState(0)
   const [touchStart, setTouchStart] = useState(null)
+  const [viewMode, setViewMode] = useState('auto') // 'auto' | 'browse'
 
   const { game, fmt, corps, dispatch, isSR, isOR, rt, playerSharePercent, isPresident, certLimit } = baseData || {}
   const me = game?.players?.find(p => p.id === playerId) || null
@@ -85,13 +88,14 @@ function PlayerShellInner() {
     return list
   }, [roundType, corpOrder.join(','), corps.length, game?.players?.length, me?.id])
 
-  // Arrow key navigation
+  // Arrow key navigation + g to toggle back to mode-aware
   const cardsLen = cards.length
   useEffect(() => {
     function onKey(e) {
       if (e.target.tagName === 'INPUT') return
       if (e.key === 'ArrowLeft') setCardIdx(i => Math.max(0, i - 1))
       else if (e.key === 'ArrowRight') setCardIdx(i => Math.min(cardsLen - 1, i + 1))
+      else if (e.key === 'g') setViewMode('auto')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -157,6 +161,38 @@ function PlayerShellInner() {
                 <span className="text-broker-cash font-bold">{fmt(p.cash)}</span>
               </button>
             ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Mode-aware routing ──
+  const toggleBrowse = () => setViewMode(v => v === 'auto' ? 'browse' : 'auto')
+  const modeData = { game, fmt, me, myPlayerId: playerId, corps: corps || [], dispatch, onToggleBrowse: toggleBrowse }
+
+  if (viewMode === 'auto' && isSR) {
+    return (
+      <div className="bg-broker-bg text-white flex flex-col min-h-screen">
+        <TopBar game={game} fmt={fmt} rt={rt} isSR={isSR} isOR={isOR} me={me}
+          onChangePlayer={() => setPlayerId(null)} />
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="max-w-2xl mx-auto">
+            <SRModeView {...modeData} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (viewMode === 'auto' && isOR) {
+    return (
+      <div className="bg-broker-bg text-white flex flex-col min-h-screen">
+        <TopBar game={game} fmt={fmt} rt={rt} isSR={isSR} isOR={isOR} me={me}
+          onChangePlayer={() => setPlayerId(null)} />
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="max-w-2xl mx-auto">
+            <ORModeView {...modeData} />
           </div>
         </div>
       </div>

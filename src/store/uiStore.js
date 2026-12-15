@@ -63,4 +63,7 @@ export const useUIStore = create((set) => ({
   toggleTurnTracking: () => set((s) => ({
     turnTracking: s.turnTracking === 'on' ? 'off' : 'on',
   })),
+
+  numpadMode: false,  // when true, raw numpad keys (+/-/*/etc) map to game actions
+  toggleNumpadMode: () => set((s) => ({ numpadMode: !s.numpadMode })),
 }))

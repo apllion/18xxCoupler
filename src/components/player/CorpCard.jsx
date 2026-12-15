@@ -84,21 +84,21 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
       pay: (r) => { dispatch({ type: 'PAY_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') },
       withhold: (r) => { dispatch({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') },
       ...(game.title.halfPay ? { half: (r) => { dispatch({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: r }); setRevInput('') } } : {}),
-    })
+    }, `revenue_${corp.sym}`)
   }, [hasPhysicalKeyboard, numPad, corp.sym, revInput, dispatch, game.title.halfPay])
 
   const openTrainPriceNumPad = useCallback((sellerSym, trainName) => {
     if (!numPad) return
     numPad.openNumPad(`Price for ${trainName} from ${sellerSym}`, '', (val) => {
       setTrainBuyPrice(prev => ({ ...prev, [`${sellerSym}-${trainName}`]: val }))
-    })
+    }, null, `train_${trainName}`)
   }, [numPad])
 
   const openPrivatePriceNumPad = useCallback((companySym, defaultPrice) => {
     if (!numPad) return
     numPad.openNumPad(`Sell ${companySym} to ${corp.sym}`, defaultPrice, (val) => {
       dispatch({ type: 'SELL_PRIVATE', companySym, fromPlayerId: myPlayerId, toCorpSym: corp.sym, price: val })
-    })
+    }, null, `private_${companySym}`)
   }, [numPad, corp.sym, myPlayerId, dispatch])
 
   // Shareholders
@@ -439,7 +439,7 @@ export default function CorpCard({ game, fmt, me, myPlayerId, corps, dispatch, c
                     } else if (numPad) {
                       numPad.openNumPad(`Price for ${t.name} from ${seller.sym}`, '', (price) => {
                         if (price > 0) dispatch({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price, fromCorpSym: seller.sym })
-                      })
+                      }, null, `train_${t.name}`)
                     }
                   }} />
               )

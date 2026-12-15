@@ -2,37 +2,15 @@
 // Wraps player views so any number input can open the NumPad overlay.
 // Includes a 4-function calculator (+, -, ×, ÷) evaluated left-to-right.
 
-import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react'
+import { createContext, useContext, useState, useCallback, useRef } from 'react'
+import { useRecentValues } from '../../hooks/useRecentValues.js'
+
+export { usePhysicalKeyboard } from '../../hooks/usePhysicalKeyboard.js'
 
 const NumPadContext = createContext(null)
 
 export function useNumPad() {
   return useContext(NumPadContext)
-}
-
-// Detect physical keyboard: true once a keydown with a printable char arrives.
-// Module-level so the value survives component remounts and layout changes.
-let _keyboardDetected = false
-const _listeners = new Set()
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('keydown', function onKey(e) {
-    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') {
-      _keyboardDetected = true
-      window.removeEventListener('keydown', onKey)
-      for (const cb of _listeners) cb(true)
-    }
-  })
-}
-
-export function usePhysicalKeyboard() {
-  const [has, setHas] = useState(_keyboardDetected)
-  useEffect(() => {
-    if (_keyboardDetected) { setHas(true); return }
-    _listeners.add(setHas)
-    return () => _listeners.delete(setHas)
-  }, [])
-  return { hasPhysicalKeyboard: has }
 }
 
 // Evaluate expression left-to-right (no precedence — calculator style)
@@ -74,6 +52,7 @@ export function NumPadProvider({ children }) {
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState('')
   const [parts, setParts] = useState([]) // [{value: number, op: string|null}]
+  const [contextKey, setContextKey] = useState(null)
   const callbackRef = useRef(null)
   const labelRef = useRef('')
   const prefilled = useRef(false)
@@ -81,8 +60,9 @@ export function NumPadProvider({ children }) {
   const total = evaluate(parts, value)
 
   const actionsRef = useRef(null) // optional: { pay, withhold, half, prev, next }
+  const { recents, addRecent } = useRecentValues(contextKey)
 
-  const openNumPad = useCallback((label, initialValue, onConfirm, actions) => {
+  const openNumPad = useCallback((label, initialValue, onConfirm, actions, recentsKey) => {
     labelRef.current = label || 'Enter value'
     const v = initialValue != null ? String(initialValue) : ''
     setValue(v)
@@ -90,16 +70,18 @@ export function NumPadProvider({ children }) {
     prefilled.current = v.length > 0
     callbackRef.current = onConfirm
     actionsRef.current = actions || null
+    setContextKey(recentsKey || null)
     setOpen(true)
   }, [])
 
   const confirm = useCallback(() => {
     if (callbackRef.current) callbackRef.current(total)
+    if (total > 0) addRecent(total)
     setOpen(false)
     setValue('')
     setParts([])
     callbackRef.current = null
-  }, [total])
+  }, [total, addRecent])
 
   const cancel = useCallback(() => {
     setOpen(false)
@@ -159,6 +141,15 @@ export function NumPadProvider({ children }) {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={cancel}>
           <div className="w-full max-w-sm bg-broker-surface rounded-t-2xl p-4 pb-6" onClick={e => e.stopPropagation()}>
             <div className="text-sm text-broker-text-muted text-center mb-2">{labelRef.current}</div>
+            {/* Recent values chips */}
+            {recents.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-1.5 mb-2">
+                {recents.map(v => (
+                  <button key={v} onClick={() => { setValue(String(v)); setParts([]); prefilled.current = true }}
+                    className="px-2.5 py-1 rounded-lg bg-broker-bg text-broker-text-muted text-sm font-medium active:bg-broker-surface-hover">{v}</button>
+                ))}
+              </div>
+            )}
             {/* Expression line (shows parts when calculating) */}
             {parts.length > 0 && (
               <div className="text-xs text-broker-text-muted text-center mb-0.5">
