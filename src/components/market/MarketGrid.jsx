@@ -77,7 +77,7 @@ export default function MarketGrid({ movingCorp, onCellClick, onReorder }) {
                                   e.stopPropagation()
                                   if (!onCellClick) {
                                     useUIStore.getState().setActiveCorp(entry.sym)
-                                    useUIStore.getState().setActiveTab('corps')
+                                    useUIStore.getState().setActiveTab('info')
                                   }
                                 }}
                               />

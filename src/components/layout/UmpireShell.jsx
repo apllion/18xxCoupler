@@ -5,9 +5,8 @@ import RoomBar from './RoomBar.jsx'
 import TurnStatus from './TurnStatus.jsx'
 import BottomNav from './BottomNav.jsx'
 import MarketTab from '../market/MarketTab.jsx'
-import CorpsTab from '../corps/CorpsTab.jsx'
 import PrivatesTab from '../privates/PrivatesTab.jsx'
-import PlayersTab from '../players/PlayersTab.jsx'
+import InfoTab from '../info/InfoTab.jsx'
 import BeerMarketTab from '../beer/BeerMarketTab.jsx'
 import OverviewTab from '../overview/OverviewTab.jsx'
 import ActionToast from './ActionToast.jsx'
@@ -16,18 +15,12 @@ import RouteCalcTab from '../overview/RouteCalcTab.jsx'
 import LoanChartTab from '../overview/LoanChartTab.jsx'
 import StrategyCardsTab from '../overview/StrategyCardsTab.jsx'
 import RoundTrackerTab from '../overview/RoundTrackerTab.jsx'
-// PlusPlus: analysis tab (stripped from Broker build)
-const PP = !!import.meta.env.VITE_PLUSPLUS || import.meta.env.DEV
-const AnalysisTab = PP ? (await import('../overview/AnalysisTab.jsx')).default : null
-
 const TAB_COMPONENTS = {
   overview: OverviewTab,
+  info: InfoTab,
   endgame: EndgameCalcTab,
   routes: RouteCalcTab,
-  ...(AnalysisTab ? { analysis: AnalysisTab } : {}),
   market: MarketTab,
-  corps: CorpsTab,
-  players: PlayersTab,
   privates: PrivatesTab,
   beer: BeerMarketTab,
   rounds: RoundTrackerTab,

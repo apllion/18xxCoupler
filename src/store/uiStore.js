@@ -11,7 +11,6 @@ export const useUIStore = create((set) => ({
   showLog: import.meta.env.DEV,
   showToasts: true,
   turnTracking: 'off',      // 'on' | 'off' — dormant for now
-  plusPlus: !!import.meta.env.VITE_PLUSPLUS || import.meta.env.DEV,
 
   // Configurable automation
   autoConfig: {

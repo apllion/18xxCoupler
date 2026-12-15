@@ -137,6 +137,10 @@ const ACTIONS = [
   { id: 'notrainsold', label: 'No Sale', round: 'or', category: 'round',
     gate: (g) => !!g.title.trainPriceRecipients },
 
+  // Liquidate corp — 1817 interest failure
+  { id: 'liquidate', label: 'Liquidate', key: 'z', round: 'or',
+    gate: (g, rt, player, corp) => !!g.title.loans && corp && (corp.loans || 0) > 0 && corp.liquidated !== true
+  },
   // Nationalize corp — 1861, 1867
   { id: 'nationalize', label: 'National.', round: 'or',
     gate: (g) => !!g.title.nationalCorpSym && g.corporations.some(c => c.type === 'national')

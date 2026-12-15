@@ -33,6 +33,8 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
     export: () => setPanel('export'),
     concession: () => setPanel('concession'),
     merge: () => setPanel('merge'),
+    liquidate: () => selCorp && doAction({ type: 'LIQUIDATE_CORP', corpSym: selCorp.sym }),
+    nationalize: () => setPanel('nationalize'),
     issue: () => selCorp && doAction({ type: 'ISSUE_SHARES', corpSym: selCorp.sym }),
     redeem: () => selCorp && doAction({ type: 'REDEEM_SHARES', corpSym: selCorp.sym }),
     short: () => setPanel('short'),

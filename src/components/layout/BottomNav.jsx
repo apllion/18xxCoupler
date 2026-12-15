@@ -4,8 +4,6 @@ import { useUIStore } from '../../store/uiStore.js'
 import { useRoleStore } from '../../store/roleStore.js'
 import { IconClose } from '../shared/Icons.jsx'
 
-const PP = !!import.meta.env.VITE_PLUSPLUS || import.meta.env.DEV
-
 export default function BottomNav() {
   const game = useGameStore((s) => s.game)
   const activeTab = useUIStore((s) => s.activeTab)
@@ -21,14 +19,9 @@ export default function BottomNav() {
         <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
       </svg>
     )},
-    { id: 'corps', label: 'Corps', icon: (
+    { id: 'info', label: 'Info', icon: (
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="1" y="11" width="16" height="6" rx="2"/><rect x="4" y="7" width="4" height="4"/><circle cx="5" cy="19" r="2"/><circle cx="13" cy="19" r="2"/><path d="M17 14h4l2 3h-6"/>
-      </svg>
-    )},
-    { id: 'players', label: 'Players', icon: (
-      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
       </svg>
     )},
   ]
@@ -46,7 +39,6 @@ export default function BottomNav() {
     { id: 'routes', label: 'Route Calculator' },
     { id: 'endgame', label: 'Endgame Calculator' },
     { id: 'log', label: 'Action Log' },
-    ...(PP ? [{ id: 'analysis', label: '++ Analysis' }] : []),
     { id: '_changeRole', label: 'Change Role' },
   ]
 

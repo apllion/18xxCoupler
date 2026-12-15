@@ -47,6 +47,7 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   )
   const [payTo, setPayTo] = useState({ type: 'bank', label: 'Bank' })
   const [splitStep, setSplitStep] = useState(null) // { parentSym } or { parentSym, childSym }
+  const [assigningCard, setAssigningCard] = useState(null) // { cardId, playerId }
 
   // Par: two-step — pick corp, then pick price
   if (panel === 'par' && player) {
@@ -603,7 +604,7 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
     const go = (tab) => { useUIStore.getState().setActiveTab(tab); onClose() }
     const items = [
       { key: '1', label: 'Overview', id: 'overview' },
-      ...((import.meta.env.VITE_PLUSPLUS || import.meta.env.DEV) ? [{ key: '2', label: '++ Analysis', id: 'analysis' }] : []),
+      { key: '2', label: 'Info', id: 'info' },
     ]
     return (
       <div>
@@ -812,29 +813,73 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   }
 
   // Take strategy card
-  if (panel === 'takecard' && player) {
+  if (panel === 'takecard') {
     const allGiven = game.players.flatMap(p => (p.cards || []).map(c => c.id))
     const available = (game.title.strategyCards || []).filter(c => !allGiven.includes(c.id))
+    const heldUnused = game.players.flatMap(p => (p.cards || []).filter(c => !c.used).map(c => ({ ...c, playerName: p.name, playerId: p.id })))
     const cardColors = { blue: '#0189d1', white: '#cccccc', green: '#237333', red: '#d81e3e', purple: '#800080', black: '#333333', yellow: '#FFF500', grey: '#808080' }
-    if (available.length === 0) return <Title>No cards available</Title>
+    if (available.length === 0 && heldUnused.length === 0) return <Title>No cards available</Title>
     return (
       <div>
-        <Title>Take Strategy Card — {player.name}</Title>
-        <div className="flex gap-1 flex-wrap mt-1">
-          {available.map(card => {
-            const cc = cardColors[card.color] || '#888'
-            const ct = card.color === 'yellow' || card.color === 'white' ? '#000' : '#fff'
-            return (
-              <button key={card.id}
-                onClick={() => { doAction({ type: 'GIVE_CARD', playerId: player.id, card }); onClose() }}
-                className="text-sm px-3 py-2 rounded font-medium hover:opacity-80"
-                style={{ backgroundColor: cc, color: ct }}
-                title={`${card.unique}\nPermit: ${card.permit}`}>
-                {card.name}
-              </button>
-            )
-          })}
-        </div>
+        {available.length > 0 && player && (
+          <>
+            <Title>Take Strategy Card — {player.name}</Title>
+            <div className="flex gap-1 flex-wrap mt-1">
+              {available.map(card => {
+                const cc = cardColors[card.color] || '#888'
+                const ct = card.color === 'yellow' || card.color === 'white' ? '#000' : '#fff'
+                return (
+                  <button key={card.id}
+                    onClick={() => { doAction({ type: 'GIVE_CARD', playerId: player.id, card }); onClose() }}
+                    className="text-sm px-3 py-2 rounded font-medium hover:opacity-80"
+                    style={{ backgroundColor: cc, color: ct }}
+                    title={`${card.unique}\nPermit: ${card.permit}`}>
+                    {card.name}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
+        {heldUnused.length > 0 && (
+          <div className={available.length > 0 ? 'mt-3' : ''}>
+            <Title>Use / Assign Held Cards</Title>
+            <div className="mt-1 space-y-1">
+              {heldUnused.map(card => {
+                const cc = cardColors[card.color] || '#888'
+                return (
+                  <div key={card.id} className="text-sm rounded p-2 bg-broker-surface-hover"
+                    style={{ borderLeft: `4px solid ${cc}` }}>
+                    <div className="text-xs text-broker-text-muted">{card.playerName}</div>
+                    <div className="font-medium text-broker-text">{card.name}</div>
+                    <div className="flex gap-1 mt-1 flex-wrap">
+                      <Btn v="blue" o={() => { doAction({ type: 'USE_CARD_ACTION', playerId: card.playerId, cardId: card.id }); onClose() }}>
+                        Use Unique
+                      </Btn>
+                      <Btn v="yellow" o={() => setAssigningCard(assigningCard?.cardId === card.id ? null : { cardId: card.id, playerId: card.playerId })}>
+                        Assign to Train
+                      </Btn>
+                    </div>
+                    {assigningCard?.cardId === card.id && (
+                      <div className="mt-1 flex gap-1 flex-wrap">
+                        {game.corporations.filter(c => c.floated && c.trains?.some(t => !t.attachment)).flatMap(c =>
+                          c.trains.filter(t => !t.attachment).map(t => (
+                            <Btn key={t.id} v="green" o={() => {
+                              doAction({ type: 'ASSIGN_CARD_TO_TRAIN', playerId: card.playerId, cardId: card.id, corpSym: c.sym, trainId: t.id })
+                              setAssigningCard(null); onClose()
+                            }}>
+                              <span style={{ color: c.color }} className="font-bold">{c.sym}</span> {t.name}
+                            </Btn>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -1497,12 +1542,6 @@ function SettingsPanel({ game, doAction: _doAction }) {
             })}
           </div>
         </div>
-        {/* DEV only: analysis indicator */}
-        {(import.meta.env.VITE_PLUSPLUS || import.meta.env.DEV) && (
-          <div className="mt-2">
-            <span className="text-green-400 text-[10px]">++ Analysis (dev)</span>
-          </div>
-        )}
       </div>
     </div>
   )
