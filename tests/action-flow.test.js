@@ -537,8 +537,8 @@ for (const title of allTitles()) {
           flow.verify(g, ctx)
         }
 
-        // Cash invariant (skip for actions that move cash out of system: terrain fees, loan fees, debt interest)
-        if (!['terrain', 'export', 'playerloan', 'loan'].includes(actionId)) {
+        // Cash invariant (skip for actions that move cash out of system: terrain fees, loan fees, debt interest, shorts)
+        if (!['terrain', 'export', 'playerloan', 'loan', 'short'].includes(actionId)) {
           expect(totalCash(g)).toBe(cashAfterSetup)
         }
       })

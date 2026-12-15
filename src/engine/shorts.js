@@ -4,6 +4,7 @@
 
 import { corpPrice } from './stockMarket.js'
 import { createCert, takeCert } from './certificate.js'
+import { currentPhase } from './phase.js'
 
 // Execute a short sell: player receives cash, gets negative share, market gets positive share.
 export function shortSell(state, playerId, corpSym) {
@@ -11,6 +12,13 @@ export function shortSell(state, playerId, corpSym) {
   const corp = state.corporations.find((c) => c.sym === corpSym)
   const price = corpPrice(state.stockMarket, corpSym)
   if (!player || !corp || !price) return false
+
+  // Check: no new shorts in restricted phase (e.g. phase 8 in 1817)
+  const config = state.title.shorts || {}
+  if (config.noNewShortsPhase && state.phaseManager) {
+    const phase = currentPhase(state.phaseManager)
+    if (phase && (phase.status || []).includes('no_new_shorts')) return false
+  }
 
   // Check: can't short 2-share corps
   if (corp.corpSize === '2share') return false
@@ -20,7 +28,6 @@ export function shortSell(state, playerId, corpSym) {
   if (ownsShares) return false
 
   // Check short limit
-  const config = state.title.shorts || {}
   const maxShorts = config.maxPerCorp || corp.totalShares || 10
   const currentShorts = player.shares.filter((s) => s.corpSym === corpSym && s.isShort).length
   if (currentShorts >= maxShorts) return false
@@ -73,4 +80,28 @@ export function totalShorts(state, corpSym) {
   return state.players.reduce(
     (sum, p) => sum + playerShortCount(p, corpSym), 0
   )
+}
+
+// Settle all open shorts at game end. Each short is closed at current market price.
+// Players pay the current price for each short they hold.
+// Returns array of { playerId, corpSym, price, count } for logging.
+export function settleAllShorts(state) {
+  const settlements = []
+  for (const player of state.players) {
+    const shortsByCorp = {}
+    for (const s of player.shares) {
+      if (s.isShort) {
+        if (!shortsByCorp[s.corpSym]) shortsByCorp[s.corpSym] = 0
+        shortsByCorp[s.corpSym]++
+      }
+    }
+    for (const [corpSym, count] of Object.entries(shortsByCorp)) {
+      const price = corpPrice(state.stockMarket, corpSym) || 0
+      for (let i = 0; i < count; i++) {
+        closeShort(state, player.id, corpSym)
+      }
+      settlements.push({ playerId: player.id, corpSym, price, count })
+    }
+  }
+  return settlements
 }

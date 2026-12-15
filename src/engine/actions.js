@@ -10,10 +10,10 @@ import { advanceToPhase, phaseForTrain } from './phase.js'
 import { collectRevenue, collectAllRevenue, closeAllCompanies, assignPrivate } from './privateCompany.js'
 import { deliverToSegment, deliverToExport, advanceBeerMarket, removeNoDemand, placeNoDemand } from './beerMarket.js'
 import { advanceRound, setRoundType, roundLabel } from './roundTracker.js'
-import { ptgMerge, merge1862, acquireMinor1822, convertMinor1867, mergeMinors1867, rlaMerge } from './merger.js'
+import { ptgMerge, merge1862, merge1817, acquireMinor1822, convertMinor1867, mergeMinors1867, rlaMerge } from './merger.js'
 import { takeLoan, repayLoan, payInterest, interestDue, takePlayerLoan, repayPlayerLoan, compoundPlayerInterest, payDebtToken, advanceDebtPrice, autoRepayPlayerDebt } from './loans.js'
 import { convertTo5Share, convertTo10Share } from './corpConversion.js'
-import { shortSell, closeShort } from './shorts.js'
+import { shortSell, closeShort, settleAllShorts } from './shorts.js'
 
 let actionSeq = 0
 
@@ -633,6 +633,9 @@ export function applyAction(state, action) {
       break
     case 'CLOSE_SHORT':
       closeShort(state, action.playerId, action.corpSym)
+      break
+    case 'SETTLE_SHORTS':
+      settleAllShorts(state)
       break
     // Train export
     case 'EXPORT_TRAIN': {
@@ -2035,8 +2038,10 @@ function handleSplitCompany(state, action) {
 // --- Merger handlers ---
 
 function handleMerge(state, action) {
-  const mergerType = state.title.merger?.type
-  if (mergerType === 'ptg_combine') {
+  const mergerType = action.mergerType || state.title.merger?.type
+  if (mergerType === '1817_merge') {
+    merge1817(state, action.acquirerCorpSym, action.targetCorpSym)
+  } else if (mergerType === 'ptg_combine') {
     ptgMerge(state, action.topCorpSym, action.bottomCorpSym)
   } else if (mergerType === '1862_peer') {
     merge1862(state, action.survivorSym, action.nonsurvivorSym)
@@ -2261,6 +2266,8 @@ function describeAction(state, action) {
       return `${playerName(action.playerId)} shorts ${action.corpSym}`
     case 'CLOSE_SHORT':
       return `${playerName(action.playerId)} closes short on ${action.corpSym}`
+    case 'SETTLE_SHORTS':
+      return 'All open shorts settled at game end'
     case 'EXPORT_TRAIN':
       return `Train exported from depot`
     case 'LIQUIDATE_CORP':

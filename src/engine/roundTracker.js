@@ -28,12 +28,17 @@ export function setRoundType(tracker, roundType) {
 }
 
 // Legacy compat — kept so replaying old ADVANCE_ROUND actions doesn't crash.
-// Simple cycle: Pregame → SR → OR → SR → OR ...
+// Cycle: Pregame → SR → OR → [MR →] SR → OR ...
+// When MR is in roundTypes, it follows the last OR before returning to SR.
 export function advanceRound(tracker) {
   if (tracker.roundType === 'Pregame') {
     tracker.roundType = 'SR'
   } else if (tracker.roundType === 'SR') {
     tracker.roundType = 'OR'
+  } else if (tracker.roundType === 'OR') {
+    tracker.roundType = tracker.roundTypes.includes('MR') ? 'MR' : 'SR'
+  } else if (tracker.roundType === 'MR') {
+    tracker.roundType = 'SR'
   } else {
     tracker.roundType = 'SR'
   }

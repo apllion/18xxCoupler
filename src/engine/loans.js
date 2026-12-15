@@ -137,6 +137,16 @@ export function repayLoan(state, corpSym) {
 
   if (corp.cash < loanValue) return false
 
+  // 18USA: cannot repay loans taken in the same OR
+  if (config.noRepayTakenSameOR && state.actionLog) {
+    const lastORStart = state.actionLog.findLastIndex(e =>
+      e.action.type === 'SET_ROUND' && e.action.roundType === 'OR'
+    )
+    const loansTakenThisOR = state.actionLog.slice(Math.max(0, lastORStart))
+      .filter(e => e.action.type === 'TAKE_LOAN' && e.action.corpSym === corpSym).length
+    if (loansTakenThisOR > 0 && corp.loans <= loansTakenThisOR) return false
+  }
+
   corp.loans -= 1
   corp.cash -= loanValue
   state.bank.cash += loanValue

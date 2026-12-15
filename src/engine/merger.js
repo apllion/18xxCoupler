@@ -2,6 +2,7 @@
 
 import { corpPrice } from './stockMarket.js'
 import { createCert, buildCorpCerts, poolPercent, takeCert } from './certificate.js'
+import { convertTo5Share, convertTo10Share } from './corpConversion.js'
 
 // Transfer cash, trains, privates, and held shares from one corp to another.
 export function transferAssets(state, fromCorpSym, toCorpSym) {
@@ -110,6 +111,96 @@ export function findNearestMarketPosition(stockMarket, targetPrice) {
 // Move a corp's stock market token to a new position.
 export function moveCorpToPosition(stockMarket, corpSym, row, col) {
   stockMarket.corpPositions[corpSym] = { row, col }
+}
+
+// 1817 merger: two same-size corps merge. Acquirer absorbs target and converts up.
+// 2-share + 2-share → 5-share. 5-share + 5-share → 10-share.
+// Target's shareholders receive equivalent shares in acquirer.
+// Acquirer placed at average price of the two corps.
+export function merge1817(state, acquirerSym, targetSym) {
+  const acquirer = state.corporations.find(c => c.sym === acquirerSym)
+  const target = state.corporations.find(c => c.sym === targetSym)
+  if (!acquirer || !target) return null
+
+  // Validate same size
+  const acqSize = acquirer.corpSize || '2share'
+  const tgtSize = target.corpSize || '2share'
+  if (acqSize !== tgtSize) return null
+
+  const newPrice = averagePrice(state, acquirerSym, targetSym)
+
+  // Transfer assets (cash, trains, privates, held shares)
+  transferAssets(state, targetSym, acquirerSym)
+
+  // Convert target shareholders' shares to acquirer shares.
+  // In 1817, each share of the target becomes an equivalent share of the acquirer.
+  // The share structure changes after conversion, so we first assign shares,
+  // then convert the corp size up.
+  for (const player of state.players) {
+    for (const s of player.shares) {
+      if (s.corpSym === targetSym) {
+        s.corpSym = acquirerSym
+        s.isPresident = false
+      }
+    }
+  }
+
+  // Market shares from target → acquirer
+  for (const c of (target.market || [])) {
+    c.corpSym = acquirerSym
+    acquirer.market.push(c)
+  }
+
+  // Combine tokens
+  acquirer.tokens = [...acquirer.tokens, ...target.tokens]
+  acquirer.tokensPlaced = (acquirer.tokensPlaced || 0) + (target.tokensPlaced || 0)
+
+  // Remove target from game
+  removeCorpFromGame(state, targetSym)
+
+  // Move acquirer to averaged price
+  const pos = findNearestMarketPosition(state.stockMarket, newPrice)
+  if (pos) {
+    moveCorpToPosition(state.stockMarket, acquirerSym, pos.row, pos.col)
+  }
+
+  // Convert up: 2→5 or 5→10
+  if (acqSize === '2share') {
+    convertTo5Share(state, acquirerSym)
+  } else if (acqSize === '5share') {
+    convertTo10Share(state, acquirerSym)
+  }
+
+  // Determine president: player with most shares
+  let maxPct = 0
+  let presId = null
+  for (const player of state.players) {
+    for (const s of player.shares) {
+      if (s.corpSym === acquirerSym) s.isPresident = false
+    }
+    const pct = player.shares
+      .filter(s => s.corpSym === acquirerSym)
+      .reduce((sum, s) => sum + s.percent, 0)
+    if (pct > maxPct) {
+      maxPct = pct
+      presId = player.id
+    }
+  }
+  if (presId) {
+    const pres = state.players.find(p => p.id === presId)
+    const cert = pres.shares.find(s => s.corpSym === acquirerSym)
+    if (cert) cert.isPresident = true
+  }
+
+  // Enforce train limit based on new size
+  const phase = state.phaseManager?.phases?.[state.phaseManager.currentIndex]
+  const trainLimit = phase?.trainLimit || 4
+  enforceTrainLimit(state, acquirerSym, trainLimit)
+
+  acquirer.isMerged = true
+  acquirer.mergedWith = targetSym
+
+  return acquirer
 }
 
 // PTG merger: create a composite corp from two equal companies.
