@@ -48,13 +48,9 @@ export const useGameStore = create(
         applyAction(freshGame, action)
       }
 
-      // If game has actions, it's past pregame setup
-      if (actions.length > 0 && freshGame.roundTracker?.roundType === 'Pregame') {
-        freshGame.roundTracker.roundType = 'SR'
-      }
-
       const saveKey = `${titleId}_${savedGame.createdAt}`
-      set({ game: freshGame, saveKey })
+      const redoStack = savedGame.redoStack || []
+      set({ game: freshGame, saveKey, redoStack })
     },
 
     dispatch: (action) => {
@@ -66,7 +62,7 @@ export const useGameStore = create(
       set({ redoStack: [] })
       // Don't persist during what-if — changes are exploratory
       const { game, whatIfSnapshot } = get()
-      if (game && !whatIfSnapshot) saveGame(game)
+      if (game && !whatIfSnapshot) saveGame(game, [])
     },
 
     undo: () => {
@@ -88,8 +84,9 @@ export const useGameStore = create(
         applyAction(freshGame, action)
       }
 
-      set({ game: freshGame, redoStack: [...redoStack, poppedAction] })
-      saveGame(freshGame)
+      const newRedoStack = [...redoStack, poppedAction]
+      set({ game: freshGame, redoStack: newRedoStack })
+      saveGame(freshGame, newRedoStack)
     },
 
     redo: () => {
@@ -100,10 +97,11 @@ export const useGameStore = create(
       set((state) => {
         applyAction(state.game, actionToRedo)
       })
-      set({ redoStack: redoStack.slice(0, -1) })
+      const newRedoStack = redoStack.slice(0, -1)
+      set({ redoStack: newRedoStack })
 
       const { game: updatedGame, whatIfSnapshot } = get()
-      if (updatedGame && !whatIfSnapshot) saveGame(updatedGame)
+      if (updatedGame && !whatIfSnapshot) saveGame(updatedGame, newRedoStack)
     },
 
     canUndo: () => {

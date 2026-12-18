@@ -148,7 +148,7 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
                 <Btn v="yellow" o={() => doAction({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: rev })}>Half</Btn>
               )}
               <Btn v="red" o={() => doAction({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: rev })}>Withhold</Btn>
-              <span className="text-broker-text-muted text-xs">{fmt(perShare)}/share</span>
+              <span className="text-broker-text-muted text-xs">{fmt(perShare)}/{regSh}% share</span>
             </>
           )}
         </div>
@@ -320,6 +320,69 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   }
 
   // Loans / Bonds / Debt
+  // Issue shares: corp sells from IPO to market pool
+  if (panel === 'issue' && corp) {
+    const shareSize = game.title.shares?.[1] ?? 10
+    const ipoAvail = Math.floor(ipoPercent(corp) / shareSize)
+    const marketLimit = game.title.marketShareLimit ?? 50
+    const marketAvail = Math.max(0, Math.floor((marketLimit - marketPercent(corp)) / shareSize))
+    const maxIssue = Math.min(ipoAvail, marketAvail)
+    const currentPrice = corpPrice(game.stockMarket, corp.sym) || corp.parPrice || 0
+    const issueRule = game.title.issueRedeemRule || 'standard'
+    let perShare = currentPrice
+    if (issueRule === '1846') {
+      const pos = game.stockMarket.corpPositions[corp.sym]
+      perShare = pos && pos.col > 0 ? (game.stockMarket.grid[pos.row]?.[pos.col - 1]?.price || currentPrice) : currentPrice
+    }
+    if (maxIssue === 0) return <Title><CB c={corp} /> — no shares to issue</Title>
+    const options = Array.from({ length: maxIssue }, (_, i) => i + 1)
+    usePanelDpad(panelActivateRef, [options.map(n => () => doAction({ type: 'ISSUE_SHARES', corpSym: corp.sym, count: n }))], setPanelSubRegion, setPanelItemIdx)
+    return (
+      <div>
+        <Title><CB c={corp} /> Issue Shares — {fmt(perShare)}/{shareSize}% share</Title>
+        <div className="flex gap-1 mt-1 flex-wrap">
+          {options.map((n, i) => (
+            <Btn key={n} v="green" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
+              o={() => doAction({ type: 'ISSUE_SHARES', corpSym: corp.sym, count: n })}>
+              {n} → +{fmt(perShare * n)}
+            </Btn>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // Redeem shares: corp buys from market pool back to IPO
+  if (panel === 'redeem' && corp) {
+    const shareSize = game.title.shares?.[1] ?? 10
+    const marketAvail = Math.floor(marketPercent(corp) / shareSize)
+    const currentPrice = corpPrice(game.stockMarket, corp.sym) || corp.parPrice || 0
+    const issueRule = game.title.issueRedeemRule || 'standard'
+    let perShare = currentPrice
+    if (issueRule === '1846') {
+      const pos = game.stockMarket.corpPositions[corp.sym]
+      const rightCol = pos ? pos.col + 1 : 0
+      perShare = game.stockMarket.grid[pos?.row]?.[rightCol]?.price || currentPrice
+    }
+    if (marketAvail === 0) return <Title><CB c={corp} /> — no shares to redeem</Title>
+    const options = Array.from({ length: marketAvail }, (_, i) => i + 1).filter(n => corp.cash >= perShare * n)
+    if (options.length === 0) return <Title><CB c={corp} /> — cannot afford to redeem ({fmt(perShare)}/share)</Title>
+    usePanelDpad(panelActivateRef, [options.map(n => () => doAction({ type: 'REDEEM_SHARES', corpSym: corp.sym, count: n }))], setPanelSubRegion, setPanelItemIdx)
+    return (
+      <div>
+        <Title><CB c={corp} /> Redeem Shares — {fmt(perShare)}/{shareSize}% share</Title>
+        <div className="flex gap-1 mt-1 flex-wrap">
+          {options.map((n, i) => (
+            <Btn key={n} v="blue" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
+              o={() => doAction({ type: 'REDEEM_SHARES', corpSym: corp.sym, count: n })}>
+              {n} → −{fmt(perShare * n)}
+            </Btn>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   if (panel === 'loan' && corp) {
     const config = game.title.loans || {}
     const loanType = config.type || '1817'
@@ -1038,11 +1101,13 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
             <div className="flex gap-1 flex-wrap">
               {otherCorps.filter(c => !c.ipoed).map(target => {
                 const pars = parPrices(game.stockMarket)
-                const ceoPercent = game.title.shares?.[0] ?? 20
+                const corpShares = getCorpShares(game, target.sym)
+                const ceoPercent = corpShares[0] ?? 20
+                const baseShare = corpShares[1] ?? corpShares[0] ?? 10
                 return (
                   <span key={target.sym} className="inline-flex gap-0.5 flex-wrap">
                     {pars.map(pp => {
-                      const cost = (pp.price * ceoPercent) / 10
+                      const cost = pp.price * (ceoPercent / baseShare)
                       const ok = corp.cash >= cost
                       return (
                         <Btn key={pp.price} v={ok ? 'green' : 'disabled'}
@@ -1110,7 +1175,7 @@ function ParPanel({ player, unfloated, game, fmt, doAction, panelItemIdx, panelS
               c.sym === selectedCorp
                 ? 'border-broker-gold bg-broker-gold/10'
                 : 'border-broker-border bg-broker-surface-hover hover:border-broker-text-muted'
-            } ${isActive && panelSubRegion === 0 && panelItemIdx === i ? 'ring-2 ring-broker-gold' : ''}`}
+            } ${isActive && panelSubRegion === 0 && panelItemIdx === i ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''}`}
             >
             <CB c={c} />
           </button>
@@ -1449,6 +1514,7 @@ function SettingsPanel({ game, doAction: _doAction }) {
     { key: 'presidentSwap', label: 'Auto-swap presidency on share majority' },
     { key: 'superUmpire', label: 'Edit mode: show all actions + click values to edit' },
     { key: 'showActionNumbers', label: 'Show 1-9 shortcut numbers on actions' },
+    { key: 'enableReplay', label: 'Enable replay / what-if mode' },
   ]
   const onColor = 'bg-broker-green/30 text-broker-accent'
   const offColor = 'bg-broker-surface-hover/50 text-broker-text-muted'
@@ -1505,8 +1571,8 @@ function SettingsPanel({ game, doAction: _doAction }) {
             <Btn v={showToasts ? 'green' : 'blue'} o={() => useUIStore.setState(s => ({ showToasts: !s.showToasts }))}>
               {showToasts ? 'Toasts ✓' : 'Toasts'}
             </Btn>
-            {game?.actionLog?.length > 0 && !inReplay && <Btn v="blue" o={() => enterReplay()}>Replay</Btn>}
-            {inReplay && <Btn v="red" o={() => exitReplay()}>Exit Replay</Btn>}
+            {ac.enableReplay && game?.actionLog?.length > 0 && !inReplay && <Btn v="blue" o={() => enterReplay()}>Replay</Btn>}
+            {ac.enableReplay && inReplay && <Btn v="red" o={() => exitReplay()}>Exit Replay</Btn>}
             {game && <Btn v="green" o={() => exportGamePdf(game)}>Export PDF</Btn>}
             {game && <Btn v="blue" o={() => {
               const json = exportGame(game)
@@ -1561,7 +1627,7 @@ function SettingsPanel({ game, doAction: _doAction }) {
 
 function Btn({ v, o, hl, children }) {
   const styles = { green: 'bg-broker-green text-white hover:bg-broker-green-light', red: 'bg-red-800 text-red-200 hover:bg-red-700', blue: 'bg-broker-surface-hover text-broker-accent hover:bg-broker-border', yellow: 'bg-amber-800 text-amber-200 hover:bg-amber-700', disabled: 'bg-broker-surface-hover text-broker-text-muted cursor-not-allowed' }
-  return <button onClick={o} className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${styles[v] || styles.green} ${hl ? 'ring-2 ring-broker-gold' : ''}`}>{children}</button>
+  return <button onClick={o} className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${styles[v] || styles.green} ${hl ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''}`}>{children}</button>
 }
 
 function CB({ c }) {

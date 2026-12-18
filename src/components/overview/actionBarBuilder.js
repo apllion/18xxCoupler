@@ -58,10 +58,10 @@ const ACTIONS = [
     gate: (g, rt, player, corp) => corp?.floated && corp?.tokensPlaced < corp?.tokens?.length
   },
   { id: 'issue', label: 'Issue', key: 'i', round: 'or',
-    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp && ipoHasCerts(corp)
+    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp && !corp.isMerged && ipoHasCerts(corp)
   },
   { id: 'redeem', label: 'Redeem', key: 'q', round: 'or',
-    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && corp && marketHasCerts(corp)
+    gate: (g, rt, player, corp) => g.title.capitalization === 'incremental' && !g.title.noRedeem && corp && marketHasCerts(corp)
   },
   { id: 'loan', label: 'Loan', key: 'l', round: 'or', gate: (g) => !!g.title.loans && g.title.loans.type !== '1880_player' },
   { id: 'interest', label: 'Interest', round: 'or', gate: (g) => !!g.title.loans && g.title.loans.type !== '1880_player' && g.title.loans.type !== '18rg_debt' },

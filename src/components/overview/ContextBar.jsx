@@ -37,8 +37,8 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
     merge: () => setPanel('merge'),
     liquidate: () => selCorp && doAction({ type: 'LIQUIDATE_CORP', corpSym: selCorp.sym }),
     nationalize: () => setPanel('nationalize'),
-    issue: () => selCorp && doAction({ type: 'ISSUE_SHARES', corpSym: selCorp.sym }),
-    redeem: () => selCorp && doAction({ type: 'REDEEM_SHARES', corpSym: selCorp.sym }),
+    issue: () => setPanel('issue'),
+    redeem: () => setPanel('redeem'),
     short: () => setPanel('short'),
     closeshort: () => setPanel('closeshort'),
     token: () => {
@@ -83,7 +83,7 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
         return (
           <button key={a.id} onClick={handlers[a.id] || (() => {})}
             className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${
-              hl ? 'ring-2 ring-broker-gold bg-broker-gold/20 text-white' :
+              hl ? 'outline outline-2 outline-broker-gold -outline-offset-2 bg-broker-gold/20 text-white' :
               isSell ? 'bg-red-900/30 text-red-300/70 hover:bg-red-800 hover:text-red-200' :
               isRound ? 'bg-broker-surface-hover/50 text-broker-text-muted hover:text-white hover:bg-broker-surface-hover' :
               'bg-broker-surface-hover text-white hover:bg-broker-border'

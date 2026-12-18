@@ -4,7 +4,7 @@
 const OLD_KEY = '18xxCoupler_games'
 const STORAGE_KEY = 'laytrack_games'
 
-export function saveGame(game) {
+export function saveGame(game, redoStack = []) {
   try {
     const saved = loadAllGames()
     const key = `${game.title.titleId}_${game.createdAt}`
@@ -19,6 +19,7 @@ export function saveGame(game) {
       playerNames: game.originalPlayerNames || game.players.map((p) => p.name),
       players: game.players.map((p) => ({ name: p.name })),
       actionLog: game.actionLog,
+      redoStack: redoStack.length > 0 ? redoStack : undefined,
       createdAt: game.createdAt,
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))

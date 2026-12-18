@@ -752,17 +752,15 @@ export function applyAction(state, action) {
         const shares = Math.min(issueCount, Math.floor(poolPercent(ic.ipo) / shareSize), maxByLimit)
         // Issue pricing: title-configurable
         // '1846': price at one step left (no price movement)
-        // 'standard': price at current (price moves down per share)
+        // 'standard': all shares issued at current price, then price drops per share
         const issueRule = state.title.issueRedeemRule || 'standard'
         const currentPrice = corpPrice(state.stockMarket, action.corpSym) || ic.parPrice || 0
         let perShareRevenue
         if (issueRule === '1846') {
-          // Get price one column left
           const pos = state.stockMarket.corpPositions[action.corpSym]
-          const leftPrice = pos && pos.col > 0
+          perShareRevenue = pos && pos.col > 0
             ? (state.stockMarket.grid[pos.row]?.[pos.col - 1]?.price || currentPrice)
             : currentPrice
-          perShareRevenue = leftPrice
         } else {
           perShareRevenue = currentPrice
         }
@@ -771,14 +769,10 @@ export function applyAction(state, action) {
           const cert = takeCert(ic.ipo, action.corpSym, { percent: shareSize })
           if (cert) ic.market.push(cert)
         }
-
         ic.cash += perShareRevenue * shares
         state.bank.cash -= perShareRevenue * shares
-        // Price movement
-        if (issueRule === '1846') {
-          // 1846: no price movement on normal issue (6.33)
-        } else {
-          // Standard: price drops per share issued
+        // Price movement after all shares issued
+        if (issueRule !== '1846') {
           const issueMove = state.title.issueMovement || 'down'
           for (let i = 0; i < shares; i++) {
             if (issueMove === 'left') moveLeft(state.stockMarket, action.corpSym, 1)
@@ -799,27 +793,22 @@ export function applyAction(state, action) {
         const currentPrice = corpPrice(state.stockMarket, action.corpSym) || rc.parPrice || 0
         let perShareCost
         if (issueRule === '1846') {
-          // Pay one column right of current price
           const pos = state.stockMarket.corpPositions[action.corpSym]
           const rightCol = pos ? pos.col + 1 : 0
-          const rightPrice = state.stockMarket.grid[pos?.row]?.[rightCol]?.price || currentPrice
-          perShareCost = rightPrice
+          perShareCost = state.stockMarket.grid[pos?.row]?.[rightCol]?.price || currentPrice
         } else {
           perShareCost = currentPrice
         }
         const totalCost = perShareCost * shares
         if (rc.cash >= totalCost) {
-          // Move certs from market to IPO
           for (let i = 0; i < shares; i++) {
             const cert = takeCert(rc.market, action.corpSym, { percent: shareSize })
             if (cert) rc.ipo.push(cert)
           }
-
           rc.cash -= totalCost
           state.bank.cash += totalCost
-          if (issueRule === '1846') {
-            // 1846: no price movement on redeem (6.33)
-          } else {
+          // Price movement after all shares redeemed
+          if (issueRule !== '1846') {
             for (let i = 0; i < shares; i++) {
               moveRight(state.stockMarket, action.corpSym, 1)
             }
@@ -2259,6 +2248,31 @@ function handleAdjustCash(state, { entityId, entityType, amount }) {
   }
 }
 
+// Summarize dividend payouts per player for action descriptions
+function dividendPayoutSummary(state, corpSym, totalRevenue, mode) {
+  const regShare = regularSharePercent(state, corpSym)
+  const numShares = 100 / regShare
+  const fullPerShare = Math.floor(totalRevenue / numShares)
+  const perShare = mode === 'half' ? Math.floor(fullPerShare / 2) : fullPerShare
+  if (perShare === 0) return ''
+  const fmt = (n) => state.title.currencyFormat ? state.title.currencyFormat.replace('{0}', n) : `$${n}`
+  const parts = []
+  for (const player of state.players) {
+    const pct = player.shares.filter(s => s.corpSym === corpSym).reduce((sum, s) => sum + s.percent, 0)
+    if (pct > 0) {
+      const payout = perShare * (pct / regShare)
+      parts.push(`${player.name} +${fmt(payout)}`)
+    }
+  }
+  if (mode === 'half') {
+    const treasuryHalf = totalRevenue - (fullPerShare * numShares) + Math.ceil(fullPerShare / 2) * numShares - perShare * numShares
+    // Simpler: treasury gets totalRevenue minus what players+pools get
+    const corp = state.corporations.find(c => c.sym === corpSym)
+    if (corp) parts.push(`treasury +${fmt(Math.ceil(totalRevenue / 2))}`)
+  }
+  return parts.length > 0 ? ' → ' + parts.join(', ') : ''
+}
+
 // Generate human-readable description
 function describeAction(state, action) {
   const playerName = (id) => state.players.find((p) => p.id === id)?.name ?? id
@@ -2282,12 +2296,15 @@ function describeAction(state, action) {
       const ps = Math.floor(action.totalRevenue / (100 / descRegShare))
       const price = corpPrice(state.stockMarket, action.corpSym)
       const jumps = price && ps >= price ? ' (double jump)' : ''
-      return `${action.corpSym} pays ${fmt(action.totalRevenue)} (${fmt(ps)}/share)${jumps}`
+      const payouts = dividendPayoutSummary(state, action.corpSym, action.totalRevenue, 'pay')
+      return `${action.corpSym} pays ${fmt(action.totalRevenue)} (${fmt(ps)}/${descRegShare}% share)${jumps}${payouts}`
     }
     case 'WITHHOLD_DIVIDEND':
-      return `${action.corpSym} withholds ${fmt(action.totalRevenue)}`
-    case 'HALF_DIVIDEND':
-      return `${action.corpSym} half-pays ${fmt(action.totalRevenue)}`
+      return `${action.corpSym} withholds ${fmt(action.totalRevenue)} → treasury`
+    case 'HALF_DIVIDEND': {
+      const halfPayouts = dividendPayoutSummary(state, action.corpSym, action.totalRevenue, 'half')
+      return `${action.corpSym} half-pays ${fmt(action.totalRevenue)}${halfPayouts}`
+    }
     case 'BUY_TRAIN':
       return `${action.corpSym} buys ${action.trainName}-train${action.fromCorpSym ? ` from ${action.fromCorpSym}` : ''} for ${fmt(action.price ?? 0)}`
     case 'BUY_PRIVATE': {

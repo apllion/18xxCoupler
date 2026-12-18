@@ -21,6 +21,7 @@ export const gptg = {
 
   capitalization: 'incremental', // Floats on CEO share purchase
   floatPercent: 20, // CEO share = 20%, company floats immediately
+  noRedeem: true, // PTG 3.7: corps buy from other corps or market, not own shares back
   unsoldShareDividends: 'ipo', // IPO shares pay corp (incremental cap)
   sellBuyOrder: 'sell_buy',
   emergencyBuy: 'president_pays',  // CEO contributes cash; bankruptcy ends game

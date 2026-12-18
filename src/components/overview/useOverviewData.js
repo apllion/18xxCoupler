@@ -220,14 +220,17 @@ export function useOverviewData() {
     // === Ctrl+Z undo ===
     if (key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (canUndo()) undo(); return }
 
-    // === Replay controls ===
-    if (key === '[' || key === ',') { e.preventDefault(); if (inReplay) { replayTo(Math.max(-1, (game?.actionLog?.length || 0) - 2)) } else if (game?.actionLog?.length > 0) { enterReplay(); setTimeout(() => replayTo((game?.actionLog?.length || 1) - 2), 0) }; return }
-    if (key === ']' || key === '.') { e.preventDefault(); if (inReplay) { const cur = (game?.actionLog?.length || 0) - 1; if (cur < fullLog.length - 1) replayTo(cur + 1) }; return }
-    if (key === '{') { e.preventDefault(); if (!inReplay && game?.actionLog?.length > 0) enterReplay(); setTimeout(() => replayTo(-1), 0); return }
-    if (key === '}') { e.preventDefault(); if (inReplay) replayTo(fullLog.length - 1); return }
-    if (key === 'e' && !panel && inReplay) { exitReplay(); return }
-    if (key === 'w' && !panel && inReplay) { exitReplay(); enterWhatIf(); return }
-    if (key === 'Enter' && !panel && !inReplay && game?.actionLog?.length > 0) { enterReplay(); return }
+    // === Replay controls (gated by enableReplay setting) ===
+    const replayEnabled = useUIStore.getState().autoConfig.enableReplay
+    if (replayEnabled) {
+      if (key === '[' || key === ',') { e.preventDefault(); if (inReplay) { replayTo(Math.max(-1, (game?.actionLog?.length || 0) - 2)) } else if (game?.actionLog?.length > 0) { enterReplay(); setTimeout(() => replayTo((game?.actionLog?.length || 1) - 2), 0) }; return }
+      if (key === ']' || key === '.') { e.preventDefault(); if (inReplay) { const cur = (game?.actionLog?.length || 0) - 1; if (cur < fullLog.length - 1) replayTo(cur + 1) }; return }
+      if (key === '{') { e.preventDefault(); if (!inReplay && game?.actionLog?.length > 0) enterReplay(); setTimeout(() => replayTo(-1), 0); return }
+      if (key === '}') { e.preventDefault(); if (inReplay) replayTo(fullLog.length - 1); return }
+      if (key === 'e' && !panel && inReplay) { exitReplay(); return }
+      if (key === 'w' && !panel && inReplay) { exitReplay(); enterWhatIf(); return }
+      if (key === 'Enter' && !panel && !inReplay && game?.actionLog?.length > 0) { enterReplay(); return }
+    }
     if (inReplay) return
 
     // === D-pad: 0 cycle regions, 8/2/4/6 move, 5 select ===
@@ -264,7 +267,7 @@ export function useOverviewData() {
       }
       return
     }
-    if (key === '5') {
+    if (key === '5' || (key === 'Enter' && activeRegion !== 'matrix')) {
       e.preventDefault()
       if (activeRegion === 'contextbar') {
         const action = allActions[selActionIdx]

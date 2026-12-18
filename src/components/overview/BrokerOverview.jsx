@@ -26,15 +26,14 @@ export default function BrokerOverview() {
   const curIdx = game.actionLog.length - 1
 
   function handleRoundChange(rType) {
-    if (!activeReminder) {
-      const fromRound = game.roundTracker?.roundType || 'SR'
-      const reminders = checkReminders(game, fromRound, rType, enabledReminders)
-      if (reminders.length > 0) {
-        setActiveReminder({ ...reminders[0], targetRound: rType })
-        return
-      }
+    const fromRound = game.roundTracker?.roundType || 'SR'
+    const reminders = !activeReminder ? checkReminders(game, fromRound, rType, enabledReminders) : []
+    if (reminders.length > 0) {
+      // Show reminder but still change the round
+      setActiveReminder({ ...reminders[0], targetRound: rType })
+    } else {
+      setActiveReminder(null)
     }
-    setActiveReminder(null)
     doAction({ type: 'SET_ROUND', roundType: rType })
   }
 
@@ -91,7 +90,7 @@ export default function BrokerOverview() {
               return (
                 <button key={rType}
                   onClick={() => handleRoundChange(rType)}
-                  className={`text-sm font-medium px-2 py-1 min-h-[32px] first:rounded-l last:rounded-r border-r border-broker-border last:border-r-0 transition-colors ${colors} ${hl ? 'ring-2 ring-broker-gold' : ''}`}
+                  className={`text-sm font-medium px-2 py-1 min-h-[32px] first:rounded-l last:rounded-r border-r border-broker-border last:border-r-0 transition-colors ${colors} ${hl ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''}`}
                 >{rType}{count > 0 && <span className="text-[9px] opacity-60 ml-0.5">{count}</span>}</button>
               )
             })}
@@ -102,9 +101,9 @@ export default function BrokerOverview() {
         {inReplay && <span className="text-[10px] font-medium text-amber-300 bg-amber-900/40 px-1.5 py-0.5 rounded whitespace-nowrap">{curIdx + 1}/{fullLog.length}</span>}
         <div className="flex items-center gap-1 ml-auto">
           {(() => { const rLen = (game.roundTracker?.roundTypes || ['SR', 'OR']).length; return (<>
-          <button onClick={() => canUndo() && undo()} className={`text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center ${isHeaderActive && headerIdx === rLen ? 'ring-2 ring-broker-gold rounded' : ''}`} title="Undo"><IconUndo className="w-4 h-4" /></button>
-          <button onClick={() => canRedo() && redo()} className={`text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center ${isHeaderActive && headerIdx === rLen + 1 ? 'ring-2 ring-broker-gold rounded' : ''}`} title="Redo"><IconRedo className="w-4 h-4" /></button>
-          <button onClick={() => setPanel(panel === 'settings' ? null : 'settings')} className={`text-xs text-broker-text-muted hover:text-white bg-broker-surface-hover px-2 py-1 rounded min-h-[36px] flex items-center ${isHeaderActive && headerIdx === rLen + 2 ? 'ring-2 ring-broker-gold' : ''}`}>Settings</button>
+          <button onClick={() => canUndo() && undo()} className={`text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center ${isHeaderActive && headerIdx === rLen ? 'outline outline-2 outline-broker-gold -outline-offset-2 rounded' : ''}`} title="Undo"><IconUndo className="w-4 h-4" /></button>
+          <button onClick={() => canRedo() && redo()} className={`text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center ${isHeaderActive && headerIdx === rLen + 1 ? 'outline outline-2 outline-broker-gold -outline-offset-2 rounded' : ''}`} title="Redo"><IconRedo className="w-4 h-4" /></button>
+          <button onClick={() => setPanel(panel === 'settings' ? null : 'settings')} className={`text-xs text-broker-text-muted hover:text-white bg-broker-surface-hover px-2 py-1 rounded min-h-[36px] flex items-center ${isHeaderActive && headerIdx === rLen + 2 ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''}`}>Settings</button>
           </>)})()}
           {showRoleSwitches && (
             <>
@@ -264,7 +263,7 @@ export default function BrokerOverview() {
                     const isCursor = pi === curRow && ci === curCol
                     return (
                       <td key={c.sym} ref={isCursor ? cursorRef : undefined}
-                        className={`px-2 text-center cursor-pointer ${isCursor ? 'bg-broker-surface-hover ring-1 ring-broker-gold/50' : ci === curCol ? 'bg-broker-surface-hover/20' : ''} ${su && pct > 0 ? 'hover:ring-1 hover:ring-orange-400/50' : ''}`}
+                        className={`px-2 text-center cursor-pointer ${isCursor ? 'bg-broker-surface-hover outline outline-2 outline-broker-gold -outline-offset-2' : ci === curCol ? 'bg-broker-surface-hover/20' : ''} ${su && pct > 0 ? 'hover:ring-1 hover:ring-orange-400/50' : ''}`}
                         onClick={() => {
                           setCurRow(pi); setCurCol(ci)
                           if (su) setPanel('movecert')
@@ -391,8 +390,10 @@ export default function BrokerOverview() {
                   l={<CorpBadge sym={target.sym} color={target.color} textColor={target.textColor} stripeColor={target.stripeColor} stripeTextColor={target.stripeTextColor} size="xs" />}
                   corps={corps} cc={curCol}
                   r={c => {
-                    const pct = (c.sharesHeld || []).filter(s => s.corpSym === target.sym).reduce((sum, s) => sum + s.percent, 0)
-                    return pct > 0 ? <span className="text-cyan-400">{pct}%</span> : ''
+                    const held = (c.sharesHeld || []).filter(s => s.corpSym === target.sym)
+                    const pct = held.reduce((sum, s) => sum + s.percent, 0)
+                    const hasPres = held.some(s => s.isPresident)
+                    return pct > 0 ? <span className="text-cyan-400">{pct}%{hasPres && <span className="text-white font-bold">P</span>}</span> : ''
                   }} />
               ))
             })()}
@@ -412,6 +413,27 @@ export default function BrokerOverview() {
           </span>
         ))}
       </div>
+
+      {/* Operating order — fixed, doesn't scroll */}
+      {isOR && game.turnQueue?.length > 0 && (
+        <div className="bg-broker-surface border-t border-broker-border px-3 py-1 flex items-center gap-1 flex-shrink-0 text-xs overflow-x-auto">
+          {game.turnQueue.map((sym, i) => {
+            const c = game.corporations.find(co => co.sym === sym)
+            if (!c) return null
+            const done = i < (game.turnIndex || 0)
+            const isCurrent = i === (game.turnIndex || 0)
+            return (
+              <span key={`${sym}-${i}`}
+                className={`px-1.5 py-0.5 rounded font-bold flex-shrink-0 ${
+                  done ? 'opacity-30 line-through' : isCurrent ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''
+                }`}
+                style={{ color: c.textColor || '#fff', backgroundColor: c.color }}>
+                {c.sym}
+              </span>
+            )
+          })}
+        </div>
+      )}
 
       {/* Action bar */}
       {panel ? (
