@@ -1,15 +1,17 @@
 // ContextBar — context-aware action bar for the broker skin.
 
+import { useEffect } from 'react'
 import { useUIStore } from '../../store/uiStore.js'
 import { playerSharePercent } from './useOverviewData.js'
 import { getContextActions, groupActions } from './actionBarBuilder.js'
 import { getCorpShares } from '../../engine/corporation.js'
 import { ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
-export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRef, canUndo, undo, enterReplay, lastAction }) {
-  const superUmpire = useUIStore.getState().autoConfig.superUmpire
+export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRef, canUndo, undo, enterReplay, lastAction, actionActivateRef, highlightIdx = -1, isActive = false }) {
+  const { superUmpire, showActionNumbers } = useUIStore((s) => s.autoConfig)
   const actions = getContextActions(game, selPlayer, selCorp, superUmpire)
   const { main, round } = groupActions(actions)
+  const allActions = [...main, ...round]
 
   const handlers = {
     priority: () => selPlayer && doAction({ type: 'SET_PRIORITY', playerId: selPlayer.id }),
@@ -55,7 +57,17 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
     soldout: () => doAction({ type: 'SOLD_OUT_ADJUST' }),
     undo: () => canUndo() && undo(),
     replay: () => enterReplay(),
+    split: () => setPanel('split'),
+    railcar: () => setPanel('railcar'),
+    notrainsold: () => setPanel('notrainsold'),
   }
+
+  // Register activate callback so d-pad 5-key can trigger actions
+  useEffect(() => {
+    if (actionActivateRef) {
+      actionActivateRef.current = (actionId) => { const h = handlers[actionId]; if (h) h() }
+    }
+  })
 
   return (
     <div className="bg-broker-surface border-t border-broker-border px-3 py-2 flex-shrink-0 flex items-center gap-1.5 flex-wrap">
@@ -64,19 +76,22 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
         {selCorp && <> + <span className="font-bold" style={{ color: selCorp.color }}>{selCorp.sym}</span></>}
       </span>
       <span className="text-broker-border">|</span>
-      {main.map(a => (
-        <button key={a.id} onClick={handlers[a.id] || (() => {})}
-          className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${a.id === 'sell' ? 'bg-red-900/30 text-red-300/70 hover:bg-red-800 hover:text-red-200' : 'bg-broker-surface-hover text-white hover:bg-broker-border'}`}>
-          {a.label}
-        </button>
-      ))}
-      <span className="text-broker-border">|</span>
-      {round.map(a => (
-        <button key={a.id} onClick={handlers[a.id] || (() => {})}
-          className="px-2 py-1.5 min-h-[36px] rounded text-xs font-medium bg-broker-surface-hover/50 text-broker-text-muted hover:text-white hover:bg-broker-surface-hover transition-colors">
-          {a.label}
-        </button>
-      ))}
+      {allActions.map((a, i) => {
+        const isRound = round.includes(a)
+        const isSell = a.id === 'sell'
+        const hl = isActive && i === highlightIdx
+        return (
+          <button key={a.id} onClick={handlers[a.id] || (() => {})}
+            className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${
+              hl ? 'ring-2 ring-broker-gold bg-broker-gold/20 text-white' :
+              isSell ? 'bg-red-900/30 text-red-300/70 hover:bg-red-800 hover:text-red-200' :
+              isRound ? 'bg-broker-surface-hover/50 text-broker-text-muted hover:text-white hover:bg-broker-surface-hover' :
+              'bg-broker-surface-hover text-white hover:bg-broker-border'
+            }`}>
+            {a.label}
+          </button>
+        )
+      })}
       <span className="text-broker-text-muted text-xs truncate ml-1 flex-1">
         {lastAction?.description || ''}
       </span>

@@ -1,7 +1,7 @@
 // ActionPanel — structured action panels for the broker skin.
 // Two-step flows: pick entity first, then pick action.
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { playerSharePercent, corpPrice, parPrices, nextAvailableTrains } from './useOverviewData.js'
 import { getCorpShares, regularSharePercent } from '../../engine/corporation.js'
 import { useUIStore } from '../../store/uiStore.js'
@@ -18,13 +18,16 @@ import { PlayerCard } from './PlayerCard.jsx'
 import { CorpBadge } from '../shared/CorpBadge.jsx'
 import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
-export function ActionPanel({ panel, game, player, corp, unfloated, fmt, revenueInput, setRevenueInput, revRef, onClose, doAction }) {
+export function ActionPanel({ panel, game, player, corp, unfloated, fmt, revenueInput, setRevenueInput, revRef, onClose, doAction, panelItemIdx, panelSubRegion, isActive, panelActivateRef, panelSelectedCorp, setPanelSelectedCorp, setPanelSubRegion, setPanelItemIdx }) {
   return (
     <div className="bg-broker-surface border-t border-broker-border px-3 py-3 flex-shrink-0">
       <div className="flex justify-between items-start mb-1">
         <PanelContent panel={panel} game={game} player={player} corp={corp}
           unfloated={unfloated} fmt={fmt} revenueInput={revenueInput}
-          setRevenueInput={setRevenueInput} revRef={revRef} onClose={onClose} doAction={doAction} />
+          setRevenueInput={setRevenueInput} revRef={revRef} onClose={onClose} doAction={doAction}
+          panelItemIdx={panelItemIdx} panelSubRegion={panelSubRegion} isActive={isActive}
+          panelActivateRef={panelActivateRef} panelSelectedCorp={panelSelectedCorp} setPanelSelectedCorp={setPanelSelectedCorp}
+          setPanelSubRegion={setPanelSubRegion} setPanelItemIdx={setPanelItemIdx} />
         <button onClick={onClose} className="text-broker-text-muted hover:text-white text-sm ml-2">
           Esc
         </button>
@@ -33,7 +36,7 @@ export function ActionPanel({ panel, game, player, corp, unfloated, fmt, revenue
   )
 }
 
-function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput, setRevenueInput, revRef, onClose, doAction }) {
+function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput, setRevenueInput, revRef, onClose, doAction, panelItemIdx, panelSubRegion, isActive, panelActivateRef, panelSelectedCorp, setPanelSelectedCorp, setPanelSubRegion, setPanelItemIdx }) {
   const price = corp ? corpPrice(game.stockMarket, corp.sym) || 0 : 0
   const [priceTarget, setPriceTarget] = useState(null) // { type, data } for inline price entry
   const [priceValue, setPriceValue] = useState('')
@@ -51,7 +54,10 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
 
   // Par: two-step — pick corp, then pick price
   if (panel === 'par' && player) {
-    return <ParPanel player={player} unfloated={unfloated} game={game} fmt={fmt} doAction={doAction} />
+    return <ParPanel player={player} unfloated={unfloated} game={game} fmt={fmt} doAction={doAction}
+      panelItemIdx={panelItemIdx} panelSubRegion={panelSubRegion} isActive={isActive}
+      panelActivateRef={panelActivateRef} panelSelectedCorp={panelSelectedCorp} setPanelSelectedCorp={setPanelSelectedCorp}
+      setPanelSubRegion={setPanelSubRegion} setPanelItemIdx={setPanelItemIdx} />
   }
 
   // Buy source selection (when both IPO and market available)
@@ -246,44 +252,37 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   if (panel === 'train' && corp) {
     const available = nextAvailableTrains(game.depot)
     const otherCorps = game.corporations.filter(c => c.sym !== corp.sym && c.trains.length > 0)
+    // Build flat list of depot options for numbering
+    const depotOptions = available.flatMap(t => {
+      const ok = corp.cash >= t.price
+      const trainDef = (game.title.trains || []).find(td => td.name === t.name)
+      const variants = trainDef?.variants || []
+      const discounts = trainDef?.discount || {}
+      const tradeIns = Object.entries(discounts)
+        .filter(([tradeName]) => corp.trains.some(ct => ct.name === tradeName))
+        .map(([tradeName, amount]) => ({ tradeName, dp: t.price - amount }))
+      return [
+        { key: t.name, ok, label: <>{t.name}-train {fmt(t.price)}{t.rustsOn ? ` (rusts on ${t.rustsOn})` : ''}</>,
+          action: () => doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price }) },
+        ...tradeIns.map(ti => ({ key: `${t.name}-ti-${ti.tradeName}`, ok: corp.cash >= ti.dp,
+          label: <>{t.name} trade {ti.tradeName} {fmt(ti.dp)}</>,
+          action: () => { doAction({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: ti.tradeName }); doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: ti.dp }) } })),
+        ...variants.map(v => ({ key: v.name, ok: corp.cash >= v.price,
+          label: <>{v.name} {fmt(v.price)} <span className="text-[9px] opacity-60">(variant)</span></>,
+          action: () => doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: v.price, displayName: v.name }) })),
+      ]
+    })
+    usePanelDpad(panelActivateRef, [depotOptions.filter(o => o.ok).map(o => o.action)], setPanelSubRegion, setPanelItemIdx)
+    let okIdx = 0
     return (
       <div>
         <Title><CB c={corp} /> Buy Train — Treasury {fmt(corp.cash)}</Title>
         <div className="mt-1 space-y-1">
-          {available.length > 0 && (
+          {depotOptions.length > 0 && (
             <div className="flex gap-1 flex-wrap">
-              {available.flatMap(t => {
-                const ok = corp.cash >= t.price
-                const trainDef = (game.title.trains || []).find(td => td.name === t.name)
-                const variants = trainDef?.variants || []
-                const discounts = trainDef?.discount || {}
-                const tradeIns = Object.entries(discounts)
-                  .filter(([tradeName]) => corp.trains.some(ct => ct.name === tradeName))
-                  .map(([tradeName, amount]) => ({ tradeName, dp: t.price - amount }))
-                return [
-                  <Btn key={t.name} v={ok ? 'green' : 'disabled'}
-                    o={() => ok && doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: t.price })}>
-                    {t.name}-train {fmt(t.price)}{t.rustsOn ? ` (rusts on ${t.rustsOn})` : ''}
-                  </Btn>,
-                  ...tradeIns.map(ti => {
-                    const tiOk = corp.cash >= ti.dp
-                    return (
-                      <Btn key={`${t.name}-ti-${ti.tradeName}`} v={tiOk ? 'green' : 'disabled'}
-                        o={() => tiOk && (doAction({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: ti.tradeName }), doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: ti.dp }))}>
-                        {t.name} trade {ti.tradeName} {fmt(ti.dp)}
-                      </Btn>
-                    )
-                  }),
-                  ...variants.map(v => {
-                    const vOk = corp.cash >= v.price
-                    return (
-                      <Btn key={v.name} v={vOk ? 'green' : 'disabled'}
-                        o={() => vOk && doAction({ type: 'BUY_TRAIN', corpSym: corp.sym, trainName: t.name, price: v.price, displayName: v.name })}>
-                        {v.name} {fmt(v.price)} <span className="text-[9px] opacity-60">(variant)</span>
-                      </Btn>
-                    )
-                  })
-                ]
+              {depotOptions.map(o => {
+                const myIdx = o.ok ? okIdx++ : -1
+                return <Btn key={o.key} v={o.ok ? 'green' : 'disabled'} hl={isActive && panelSubRegion === 0 && myIdx === panelItemIdx} o={() => o.ok && o.action()}>{o.label}</Btn>
               })}
             </div>
           )}
@@ -663,7 +662,9 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
 
   // Merge panel — handles all merger types
   if (panel === 'merge' && corp) {
-    return <MergePanel game={game} corp={corp} fmt={fmt} doAction={doAction} />
+    return <MergePanel game={game} corp={corp} fmt={fmt} doAction={doAction}
+      panelItemIdx={panelItemIdx} panelSubRegion={panelSubRegion} isActive={isActive}
+      panelActivateRef={panelActivateRef} setPanelSubRegion={setPanelSubRegion} setPanelItemIdx={setPanelItemIdx} />
   }
 
   // Move certificate panel (super-umpire)
@@ -678,13 +679,14 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
 
   // Short sell (1817)
   if (panel === 'short' && player) {
-    const corps = game.corporations.filter(c => c.ipoed && c.floated)
+    const shortCorps = game.corporations.filter(c => c.ipoed && c.floated)
+    usePanelDpad(panelActivateRef, [shortCorps.map(c => () => doAction({ type: 'SHORT_SELL', playerId: player.id, corpSym: c.sym }))], setPanelSubRegion, setPanelItemIdx)
     return (
       <div>
         <Title>{player.name} — Short Sell</Title>
         <div className="flex gap-1 mt-1 flex-wrap">
-          {corps.map(c => (
-            <Btn key={c.sym} v="red"
+          {shortCorps.map((c, i) => (
+            <Btn key={c.sym} v="red" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
               o={() => doAction({ type: 'SHORT_SELL', playerId: player.id, corpSym: c.sym })}>
               <CB c={c} /> @ {fmt(corpPrice(game.stockMarket, c.sym) || 0)}
             </Btn>
@@ -698,12 +700,13 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   if (panel === 'closeshort' && player) {
     const shorts = player.shares?.filter(s => s.isShort) || []
     if (shorts.length === 0) return <Title>{player.name} has no open short positions</Title>
+    usePanelDpad(panelActivateRef, [shorts.map(s => () => doAction({ type: 'CLOSE_SHORT', playerId: player.id, corpSym: s.corpSym }))], setPanelSubRegion, setPanelItemIdx)
     return (
       <div>
         <Title>{player.name} — Close Short Position</Title>
         <div className="flex gap-1 mt-1 flex-wrap">
           {shorts.map((s, i) => (
-            <Btn key={i} v="green"
+            <Btn key={i} v="green" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
               o={() => doAction({ type: 'CLOSE_SHORT', playerId: player.id, corpSym: s.corpSym })}>
               <span style={{ color: game.corporations.find(c => c.sym === s.corpSym)?.color }}>{s.corpSym}</span>
             </Btn>
@@ -906,12 +909,13 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
     const national = natSym ? game.corporations.find(c => c.sym === natSym) : null
     if (!national) return <Title>No national corporation defined</Title>
     const floatedCorps = game.corporations.filter(c => c.floated && c.sym !== natSym && c.type !== 'national')
+    usePanelDpad(panelActivateRef, [floatedCorps.map(c => () => doAction({ type: 'NATIONALIZE_CORP', corpSym: c.sym, nationalSym: natSym }))], setPanelSubRegion, setPanelItemIdx)
     return (
       <div>
         <Title>Nationalize → {natSym}</Title>
         <div className="flex gap-1 mt-1 flex-wrap">
-          {floatedCorps.map(c => (
-            <Btn key={c.sym} v="red"
+          {floatedCorps.map((c, i) => (
+            <Btn key={c.sym} v="red" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
               o={() => doAction({ type: 'NATIONALIZE_CORP', corpSym: c.sym, nationalSym: natSym })}>
               <CB c={c} /> → {natSym}
             </Btn>
@@ -925,14 +929,15 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   if (panel === 'convertcorp') {
     const convertible = game.corporations.filter(c => c.floated && (c.corpSize === '2share' || c.corpSize === '5share'))
     if (convertible.length === 0) return <Title>No corps eligible for conversion</Title>
+    usePanelDpad(panelActivateRef, [convertible.map(c => { const target = c.corpSize === '2share' ? '5share' : '10share'; return () => doAction({ type: 'CONVERT_CORP', corpSym: c.sym, targetSize: target }) })], setPanelSubRegion, setPanelItemIdx)
     return (
       <div>
         <Title>Convert Corp Size</Title>
         <div className="flex gap-1 mt-1 flex-wrap">
-          {convertible.map(c => {
+          {convertible.map((c, i) => {
             const target = c.corpSize === '2share' ? '5share' : '10share'
             return (
-              <Btn key={c.sym} v="blue"
+              <Btn key={c.sym} v="blue" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
                 o={() => doAction({ type: 'CONVERT_CORP', corpSym: c.sym, targetSize: target })}>
                 <CB c={c} /> {c.corpSize} → {target}
               </Btn>
@@ -969,12 +974,13 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   // Discard train (forced when over train limit)
   if (panel === 'discard' && corp) {
     if (corp.trains.length === 0) return <Title>{corp.sym} has no trains to discard</Title>
+    usePanelDpad(panelActivateRef, [corp.trains.map(t => () => doAction({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: t.name }))], setPanelSubRegion, setPanelItemIdx)
     return (
       <div>
         <Title><CB c={corp} /> — Discard / Remove Train</Title>
         <div className="flex gap-1 mt-1 flex-wrap">
           {corp.trains.map((t, i) => (
-            <Btn key={t.id || i} v="red"
+            <Btn key={t.id || i} v="red" hl={isActive && panelSubRegion === 0 && panelItemIdx === i}
               o={() => doAction({ type: 'DISCARD_TRAIN', corpSym: corp.sym, trainName: t.name })}>
               {t.name} → depot
             </Btn>
@@ -1077,9 +1083,20 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
 }
 
 // Par: two-step picker — select corp first, then price
-function ParPanel({ player, unfloated, game, fmt, doAction }) {
-  const [selectedCorp, setSelectedCorp] = useState(null)
+function ParPanel({ player, unfloated, game, fmt, doAction, panelItemIdx, panelSubRegion, isActive, panelActivateRef, panelSelectedCorp, setPanelSelectedCorp, setPanelSubRegion, setPanelItemIdx }) {
   const prices = parPrices(game.stockMarket)
+  const selectedCorp = panelSelectedCorp
+
+  // Build affordable prices for step 2
+  const corpShares = selectedCorp ? getCorpShares(game, selectedCorp) : [20, 10]
+  const presPercent = corpShares[0] ?? 20
+  const baseShare = corpShares[1] ?? corpShares[0] ?? 10
+  const affordablePrices = selectedCorp ? prices.filter(pp => player.cash >= pp.price * (presPercent / baseShare)) : []
+
+  // Register d-pad: sub-region 0 = corps, sub-region 1 = prices
+  const corpActions = unfloated.map(c => () => { setPanelSelectedCorp(c.sym); setPanelSubRegion(1); setPanelItemIdx(0) })
+  const priceActions = affordablePrices.map(pp => () => doAction({ type: 'PAR_SHARE', playerId: player.id, corpSym: selectedCorp, parPrice: pp.price, row: pp.row, col: pp.col }))
+  usePanelDpad(panelActivateRef, selectedCorp ? [corpActions, priceActions] : [corpActions], setPanelSubRegion, setPanelItemIdx)
 
   return (
     <div>
@@ -1087,13 +1104,13 @@ function ParPanel({ player, unfloated, game, fmt, doAction }) {
 
       {/* Step 1: pick corp */}
       <div className="flex gap-1 mt-1 flex-wrap">
-        {unfloated.map(c => (
-          <button key={c.sym} onClick={() => setSelectedCorp(c.sym === selectedCorp ? null : c.sym)}
+        {unfloated.map((c, i) => (
+          <button key={c.sym} onClick={() => setPanelSelectedCorp(c.sym === selectedCorp ? null : c.sym)}
             className={`px-2 py-1 rounded text-sm font-bold border ${
               c.sym === selectedCorp
                 ? 'border-broker-gold bg-broker-gold/10'
                 : 'border-broker-border bg-broker-surface-hover hover:border-broker-text-muted'
-            }`}
+            } ${isActive && panelSubRegion === 0 && panelItemIdx === i ? 'ring-2 ring-broker-gold' : ''}`}
             >
             <CB c={c} />
           </button>
@@ -1107,20 +1124,19 @@ function ParPanel({ player, unfloated, game, fmt, doAction }) {
             Par price for <span style={{ color: unfloated.find(c => c.sym === selectedCorp)?.color }} className="font-bold">{selectedCorp}</span>:
           </span>
           <div className="flex gap-1 mt-1 flex-wrap">
-            {prices.map(pp => {
-              const corpShares = selectedCorp ? getCorpShares(game, selectedCorp) : [20, 10]
-              const presPercent = corpShares[0] ?? 20
-              const baseShare = corpShares[1] ?? corpShares[0] ?? 10
+            {(() => { let okIdx = 0; return prices.map(pp => {
               const cost = pp.price * (presPercent / baseShare)
               const ok = player.cash >= cost
+              const myIdx = ok ? okIdx++ : -1
               return (
                 <Btn key={pp.price} v={ok ? 'green' : 'disabled'}
+                  hl={isActive && panelSubRegion === 1 && myIdx === panelItemIdx}
                   o={() => ok && doAction({ type: 'PAR_SHARE', playerId: player.id, corpSym: selectedCorp, parPrice: pp.price, row: pp.row, col: pp.col })}>
                   {fmt(pp.price)}
                   <span className="text-white/50 ml-1">({fmt(cost)})</span>
                 </Btn>
               )
-            })}
+            })})()}
           </div>
         </div>
       )}
@@ -1232,7 +1248,7 @@ function MoveCertPanel({ certs, player, corp, game, otherPlayers, doAction, fmt:
   )
 }
 
-function MergePanel({ game, corp, fmt: _fmt, doAction }) {
+function MergePanel({ game, corp, fmt: _fmt, doAction, panelItemIdx, panelSubRegion, isActive, panelActivateRef, setPanelSubRegion, setPanelItemIdx }) {
   const [target, setTarget] = useState(null)
   const [paymentShares, setPaymentShares] = useState(0)
   const [cashDiff, setCashDiff] = useState('')
@@ -1291,24 +1307,19 @@ function MergePanel({ game, corp, fmt: _fmt, doAction }) {
 
   // Step 1: pick target
   if (!target) {
+    const targetActions = targets.map(t => () => {
+      if (mergerType === '1867_minor_major') doAction({ type: 'CONVERT_MINOR', minorSym: corp.sym, majorSym: t.sym })
+      else if (mergerType === '1862_peer') doAction({ type: 'MERGE_CORPS', survivorSym: corp.sym, nonsurvivorSym: t.sym })
+      else if (mergerType === 'ptg_combine') doAction({ type: 'MERGE_CORPS', topCorpSym: corp.sym, bottomCorpSym: t.sym })
+      else setTarget(t.sym)
+    })
+    usePanelDpad(panelActivateRef, [targetActions], setPanelSubRegion, setPanelItemIdx)
     return (
       <div>
         <Title><CB c={corp} /> — {label}</Title>
         <div className="flex gap-1 mt-1 flex-wrap">
-          {targets.map(t => (
-            <Btn key={t.sym} v="blue" o={() => {
-              // Simple mergers: execute directly
-              if (mergerType === '1867_minor_major') {
-                doAction({ type: 'CONVERT_MINOR', minorSym: corp.sym, majorSym: t.sym })
-              } else if (mergerType === '1862_peer') {
-                doAction({ type: 'MERGE_CORPS', survivorSym: corp.sym, nonsurvivorSym: t.sym })
-              } else if (mergerType === 'ptg_combine') {
-                doAction({ type: 'MERGE_CORPS', topCorpSym: corp.sym, bottomCorpSym: t.sym })
-              } else {
-                // Multi-step: go to step 2
-                setTarget(t.sym)
-              }
-            }}>
+          {targets.map((t, i) => (
+            <Btn key={t.sym} v="blue" hl={isActive && panelSubRegion === 0 && panelItemIdx === i} o={targetActions[i]}>
               <span style={{ color: t.color }} className="font-bold">{t.sym}</span>
               {' '}{t.name?.slice(0, 20)}
             </Btn>
@@ -1437,6 +1448,7 @@ function SettingsPanel({ game, doAction: _doAction }) {
     { key: 'soldOutAdjust', label: 'Auto-sold-out adjustment at OR end' },
     { key: 'presidentSwap', label: 'Auto-swap presidency on share majority' },
     { key: 'superUmpire', label: 'Edit mode: show all actions + click values to edit' },
+    { key: 'showActionNumbers', label: 'Show 1-9 shortcut numbers on actions' },
   ]
   const onColor = 'bg-broker-green/30 text-broker-accent'
   const offColor = 'bg-broker-surface-hover/50 text-broker-text-muted'
@@ -1547,12 +1559,31 @@ function SettingsPanel({ game, doAction: _doAction }) {
   )
 }
 
-function Btn({ v, o, children }) {
+function Btn({ v, o, hl, children }) {
   const styles = { green: 'bg-broker-green text-white hover:bg-broker-green-light', red: 'bg-red-800 text-red-200 hover:bg-red-700', blue: 'bg-broker-surface-hover text-broker-accent hover:bg-broker-border', yellow: 'bg-amber-800 text-amber-200 hover:bg-amber-700', disabled: 'bg-broker-surface-hover text-broker-text-muted cursor-not-allowed' }
-  return <button onClick={o} className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${styles[v] || styles.green}`}>{children}</button>
+  return <button onClick={o} className={`px-2 py-1.5 min-h-[36px] rounded text-xs font-medium transition-colors ${styles[v] || styles.green} ${hl ? 'ring-2 ring-broker-gold' : ''}`}>{children}</button>
 }
 
 function CB({ c }) {
   if (!c) return null
   return <CorpBadge sym={c.sym} color={c.color} textColor={c.textColor} stripeColor={c.stripeColor} stripeTextColor={c.stripeTextColor} size="xs" />
+}
+
+// Helper: register panel d-pad activation callback.
+// items: array of { action: fn } or just fns. subRegionCount: number of sub-regions.
+function usePanelDpad(panelActivateRef, subRegions, setPanelSubRegion, setPanelItemIdx) {
+  useEffect(() => {
+    if (!panelActivateRef) return
+    panelActivateRef.current = (sub, idx) => {
+      const region = subRegions[sub % subRegions.length]
+      if (!region) return
+      // Clamp sub-region cycling
+      if (sub >= subRegions.length) { setPanelSubRegion(0); setPanelItemIdx(0); return }
+      const clampedIdx = Math.min(idx, region.length - 1)
+      if (clampedIdx >= 0 && clampedIdx < region.length) {
+        const action = region[clampedIdx]
+        if (action) action()
+      }
+    }
+  })
 }

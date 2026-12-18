@@ -255,6 +255,22 @@ function PlayerHoldingsSection({ game, fmt }) {
                   ))}
                 </div>
               )}
+              {(player.cards || []).length > 0 && (
+                <div className="flex gap-2 flex-wrap text-xs mt-1">
+                  {player.cards.map(card => {
+                    const cardColors = { blue: '#0189d1', white: '#cccccc', green: '#237333', red: '#d81e3e', purple: '#800080', black: '#333333', yellow: '#FFF500', grey: '#808080' }
+                    const cc = cardColors[card.color] || '#888'
+                    return (
+                      <span key={card.id} className={card.used ? 'opacity-40' : ''}>
+                        <span className="inline-block w-2 h-2 rounded-full mr-0.5" style={{ backgroundColor: cc }} />
+                        <span className="text-broker-text">{card.name}</span>
+                        {card.used && <span className="text-red-400 ml-0.5">used</span>}
+                        {card.assignedTo && <span className="text-yellow-300 ml-0.5">→{card.assignedTo.corpSym}</span>}
+                      </span>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )
         })}

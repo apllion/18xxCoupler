@@ -18,7 +18,7 @@ export default function BrokerOverview() {
   const [activeReminder, setActiveReminder] = useState(null) // { id, message, severity, action?, targetRound }
 
   if (!d.game) return null
-  const { game, fmt, phase, label: _label, limit, corps, unfloated, depotGroups, lastRevenue, corpPrivates, playerPrivates, lastAction, selPlayer, selCorp, curRow, setCurRow, curCol, setCurCol, panel, setPanel, revenueInput, setRevenueInput, revRef, rootRef, cursorRef, onKeyDown, closePanel, doAction, inReplay, fullLog, enterReplay, exitReplay, replayTo, enterWhatIf, isWhatIf, exitWhatIf, canUndo, undo, canRedo, redo, isSR, isOR, isPre, superUmpire } = d
+  const { game, fmt, phase, label: _label, limit, corps, unfloated, depotGroups, lastRevenue, corpPrivates, playerPrivates, lastAction, selPlayer, selCorp, curRow, setCurRow, curCol, setCurCol, panel, setPanel, revenueInput, setRevenueInput, revRef, rootRef, cursorRef, actionActivateRef, headerActivateRef, panelActivateRef, onKeyDown, closePanel, doAction, activeRegion, selActionIdx, headerIdx, headerItems, panelItemIdx, panelSubRegion, panelSelectedCorp, setPanelSelectedCorp, setPanelSubRegion, setPanelItemIdx, inReplay, fullLog, enterReplay, exitReplay, replayTo, enterWhatIf, isWhatIf, exitWhatIf, canUndo, undo, canRedo, redo, isSR, isOR, isPre, superUmpire } = d
   const su = superUmpire
   const enabledReminders = useUIStore((s) => s.reminders)
   const showRoleSwitches = useRoleStore((s) => s.showRoleSwitches)
@@ -44,6 +44,16 @@ export default function BrokerOverview() {
     if (target) doAction({ type: 'SET_ROUND', roundType: target })
   }
 
+  // Register header d-pad activation callback
+  headerActivateRef.current = (item) => {
+    if (item?.type === 'round') handleRoundChange(item.roundType)
+    if (item?.type === 'undo') { if (canUndo()) undo() }
+    if (item?.type === 'redo') { if (canRedo()) redo() }
+    if (item?.type === 'settings') setPanel(panel === 'settings' ? null : 'settings')
+  }
+
+  const isHeaderActive = activeRegion === 'header'
+
   return (
     <div ref={rootRef} tabIndex={0} onKeyDown={onKeyDown}
       onClick={(e) => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') rootRef.current?.focus() }}
@@ -67,9 +77,10 @@ export default function BrokerOverview() {
           }
           return (
           <div className="flex">
-            {(game.roundTracker?.roundTypes || ['SR', 'OR']).map((rType) => {
+            {(game.roundTracker?.roundTypes || ['SR', 'OR']).map((rType, ri) => {
               const count = counts[rType] || 0
               const active = rType === game.roundTracker?.roundType
+              const hl = isHeaderActive && headerIdx === ri
               const colors = active
                 ? rType === 'SR' ? 'bg-green-800 text-green-200'
                   : rType === 'OR' ? 'bg-amber-800 text-amber-200'
@@ -80,7 +91,7 @@ export default function BrokerOverview() {
               return (
                 <button key={rType}
                   onClick={() => handleRoundChange(rType)}
-                  className={`text-sm font-medium px-2 py-1 min-h-[32px] first:rounded-l last:rounded-r border-r border-broker-border last:border-r-0 transition-colors ${colors}`}
+                  className={`text-sm font-medium px-2 py-1 min-h-[32px] first:rounded-l last:rounded-r border-r border-broker-border last:border-r-0 transition-colors ${colors} ${hl ? 'ring-2 ring-broker-gold' : ''}`}
                 >{rType}{count > 0 && <span className="text-[9px] opacity-60 ml-0.5">{count}</span>}</button>
               )
             })}
@@ -90,9 +101,11 @@ export default function BrokerOverview() {
         <span className={`text-xs font-medium whitespace-nowrap ${game.bank.cash <= 0 ? 'text-red-400' : 'text-broker-cash'}`}>Bank <InlineEdit value={game.bank.cash} enabled={su} onSave={v => doAction({ type: 'SET_CASH', entityId: 'bank', entityType: 'bank', value: v })}>{fmt(game.bank.cash)}</InlineEdit></span>
         {inReplay && <span className="text-[10px] font-medium text-amber-300 bg-amber-900/40 px-1.5 py-0.5 rounded whitespace-nowrap">{curIdx + 1}/{fullLog.length}</span>}
         <div className="flex items-center gap-1 ml-auto">
-          <button onClick={() => canUndo() && undo()} className="text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center" title="Undo"><IconUndo className="w-4 h-4" /></button>
-          <button onClick={() => canRedo() && redo()} className="text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center" title="Redo"><IconRedo className="w-4 h-4" /></button>
-          <button onClick={() => setPanel(panel === 'settings' ? null : 'settings')} className="text-xs text-broker-text-muted hover:text-white bg-broker-surface-hover px-2 py-1 rounded min-h-[36px] flex items-center">Settings</button>
+          {(() => { const rLen = (game.roundTracker?.roundTypes || ['SR', 'OR']).length; return (<>
+          <button onClick={() => canUndo() && undo()} className={`text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center ${isHeaderActive && headerIdx === rLen ? 'ring-2 ring-broker-gold rounded' : ''}`} title="Undo"><IconUndo className="w-4 h-4" /></button>
+          <button onClick={() => canRedo() && redo()} className={`text-broker-text-muted hover:text-white p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center ${isHeaderActive && headerIdx === rLen + 1 ? 'ring-2 ring-broker-gold rounded' : ''}`} title="Redo"><IconRedo className="w-4 h-4" /></button>
+          <button onClick={() => setPanel(panel === 'settings' ? null : 'settings')} className={`text-xs text-broker-text-muted hover:text-white bg-broker-surface-hover px-2 py-1 rounded min-h-[36px] flex items-center ${isHeaderActive && headerIdx === rLen + 2 ? 'ring-2 ring-broker-gold' : ''}`}>Settings</button>
+          </>)})()}
           {showRoleSwitches && (
             <>
               <span className="text-broker-border">│</span>
@@ -404,7 +417,10 @@ export default function BrokerOverview() {
       {panel ? (
         <ActionPanel panel={panel} game={game} player={selPlayer} corp={selCorp} unfloated={unfloated}
           fmt={fmt} revenueInput={revenueInput} setRevenueInput={setRevenueInput}
-          revRef={revRef} onClose={closePanel} doAction={doAction} />
+          revRef={revRef} onClose={closePanel} doAction={doAction}
+          panelItemIdx={panelItemIdx} panelSubRegion={panelSubRegion} isActive={activeRegion === 'panel'}
+          panelActivateRef={panelActivateRef} panelSelectedCorp={panelSelectedCorp} setPanelSelectedCorp={setPanelSelectedCorp}
+          setPanelSubRegion={setPanelSubRegion} setPanelItemIdx={setPanelItemIdx} />
       ) : inReplay ? (
         <div className="bg-broker-surface border-t border-broker-border px-3 py-2 flex-shrink-0 flex items-center gap-2 flex-wrap">
           <Bb t="Prev" o={() => replayTo(Math.max(-1, curIdx - 1))} />
@@ -418,7 +434,9 @@ export default function BrokerOverview() {
       ) : (
         <ContextBar game={game} selPlayer={selPlayer} selCorp={selCorp}
           setPanel={setPanel} doAction={doAction} revRef={revRef} canUndo={canUndo} undo={undo}
-          enterReplay={enterReplay} lastAction={lastAction} />
+          enterReplay={enterReplay} lastAction={lastAction}
+          actionActivateRef={actionActivateRef}
+          highlightIdx={selActionIdx} isActive={activeRegion === 'contextbar'} />
       )}
     </div>
   )
