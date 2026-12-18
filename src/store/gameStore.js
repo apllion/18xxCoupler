@@ -58,11 +58,10 @@ export const useGameStore = create(
         if (!state.game) return
         applyAction(state.game, action)
       })
-      // New action clears redo stack (fork)
-      set({ redoStack: [] })
+      // Keep redo stack — user can step forward after a correction
       // Don't persist during what-if — changes are exploratory
-      const { game, whatIfSnapshot } = get()
-      if (game && !whatIfSnapshot) saveGame(game, [])
+      const { game, whatIfSnapshot, redoStack } = get()
+      if (game && !whatIfSnapshot) saveGame(game, redoStack)
     },
 
     undo: () => {
