@@ -54,6 +54,7 @@ export function ContextBar({ game, selPlayer, selCorp, setPanel, doAction, revRe
     removecorp: () => setPanel('removecorp'),
     reorder: () => setPanel('reorder'),
     collect: () => doAction({ type: 'COLLECT_ALL_REVENUE' }),
+    ceoincome: () => doAction({ type: 'COLLECT_CEO_INCOME' }),
     soldout: () => doAction({ type: 'SOLD_OUT_ADJUST' }),
     undo: () => canUndo() && undo(),
     replay: () => enterReplay(),

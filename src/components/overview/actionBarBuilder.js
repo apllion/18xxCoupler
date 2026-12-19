@@ -156,6 +156,9 @@ const ACTIONS = [
 
   // Round management — always
   { id: 'collect', label: 'Collect', key: 'c', round: 'or', category: 'round' },
+  { id: 'ceoincome', label: 'CEO $', key: 'c', round: 'sr', category: 'round',
+    gate: (g) => !!g.title.ceoIncome
+  },
   { id: 'soldout', label: 'Sold-out', round: 'or', category: 'round' },
   // Undo is in the title bar, not the action bar
   // Replay is in Settings, not the action bar

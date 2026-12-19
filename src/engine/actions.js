@@ -183,21 +183,18 @@ export function applyAction(state, action) {
       handleSoldOutAdjust(state, action)
       break
     case 'COLLECT_CEO_INCOME': {
-      // PTG: each president gets ceoIncome per OR
+      // PTG: each CEO share earns ceoIncome — paid to holder (player or corp treasury)
       const income = state.title.ceoIncome || 0
       if (income > 0) {
-        const presidents = new Set()
-        for (const corp of state.corporations) {
-          if (!corp.floated) continue
-          for (const p of state.players) {
-            if (p.shares.some(s => s.corpSym === corp.sym && s.isPresident)) {
-              presidents.add(p.id)
-            }
-          }
+        // Player-held president certs
+        for (const p of state.players) {
+          const count = p.shares.filter(s => s.isPresident && state.corporations.some(c => c.sym === s.corpSym && c.floated)).length
+          if (count > 0) { p.cash += income * count; state.bank.cash -= income * count }
         }
-        for (const pid of presidents) {
-          const p = state.players.find(pl => pl.id === pid)
-          if (p) { p.cash += income; state.bank.cash -= income }
+        // Corp-held president certs (PTG: corp can hold another corp's CEO share)
+        for (const corp of state.corporations) {
+          const count = (corp.sharesHeld || []).filter(s => s.isPresident && state.corporations.some(c => c.sym === s.corpSym && c.floated)).length
+          if (count > 0) { corp.cash += income * count; state.bank.cash -= income * count }
         }
       }
       break
@@ -1035,6 +1032,11 @@ export function applyAction(state, action) {
   if (action.sellerCorpSym) {
     const oc = state.corporations.find((c) => c.sym === action.sellerCorpSym)
     if (oc) oc.operated = true
+  }
+  // Newly parred corp in OR should not operate this round
+  if (action.type === 'CORP_PAR' && action.targetCorpSym) {
+    const tc = state.corporations.find((c) => c.sym === action.targetCorpSym)
+    if (tc) tc.operated = true
   }
 
   if (entry) state.actionLog.push(entry)
@@ -2331,12 +2333,33 @@ function describeAction(state, action) {
       return `${action.companySym} assigned to ${action.toType === 'player' ? playerName(action.toId) : action.toId}`
     case 'COLLECT_REVENUE':
       return `${action.companySym} collects revenue`
-    case 'COLLECT_ALL_REVENUE':
-      return 'All private revenue collected'
+    case 'COLLECT_ALL_REVENUE': {
+      const parts = []
+      if ((state?.companies || []).some(c => !c.closed && c.revenue > 0)) parts.push('private revenue')
+      if (state?.title?.ceoIncome) {
+        const ceoPayouts = state.players.map(p => {
+          const n = p.shares.filter(s => s.isPresident).length
+          return n > 0 ? `${p.name} +${fmt(state.title.ceoIncome * n)}` : null
+        }).filter(Boolean)
+        parts.push(`CEO salary${ceoPayouts.length ? ': ' + ceoPayouts.join(', ') : ''}`)
+      }
+      return parts.length > 0 ? `Collected: ${parts.join(' + ')}` : 'Nothing to collect'
+    }
     case 'SOLD_OUT_ADJUST':
       return 'Sold-out corporations move up'
-    case 'COLLECT_CEO_INCOME':
-      return `CEO income collected (${fmt(state?.title?.ceoIncome || 0)} each)`
+    case 'COLLECT_CEO_INCOME': {
+      const ceoAmt = state?.title?.ceoIncome || 0
+      const ceoParts = []
+      for (const p of state.players) {
+        const n = p.shares.filter(s => s.isPresident && state.corporations.some(c => c.sym === s.corpSym && c.floated)).length
+        if (n > 0) ceoParts.push(`${p.name} +${fmt(ceoAmt * n)}`)
+      }
+      for (const c of state.corporations) {
+        const n = (c.sharesHeld || []).filter(s => s.isPresident && state.corporations.some(co => co.sym === s.corpSym && co.floated)).length
+        if (n > 0) ceoParts.push(`${c.sym} +${fmt(ceoAmt * n)}`)
+      }
+      return `CEO salary: ${ceoParts.join(', ') || fmt(ceoAmt) + ' each'}`
+    }
     case 'PAY_TOP_BONUS':
       return `Top bonus paid (round ${action.roundNumber})`
     case 'EXCHANGE_PRIVATE':

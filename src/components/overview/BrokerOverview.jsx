@@ -13,6 +13,16 @@ import { IconUndo, IconRedo } from '../shared/Icons.jsx'
 import { CorpBadge } from '../shared/CorpBadge.jsx'
 import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../engine/certificate.js'
 
+const PHASE_COLORS = {
+  yellow: '#FFF500', green: '#237333', brown: '#8B4513', grey: '#808080', gray: '#808080',
+  black: '#333', red: '#d81e3e', blue: '#0189d1', purple: '#800080', white: '#ccc',
+  orange: '#e67e22', renovated: '#2ecc71',
+}
+function phaseColor(name) {
+  const lower = (name || '').toLowerCase()
+  return PHASE_COLORS[lower] || Object.entries(PHASE_COLORS).find(([k]) => lower.includes(k))?.[1] || '#ccc'
+}
+
 export default function BrokerOverview() {
   const d = useOverviewData()
   const [activeReminder, setActiveReminder] = useState(null) // { id, message, severity, action?, targetRound }
@@ -96,7 +106,7 @@ export default function BrokerOverview() {
             })}
           </div>
           )})()}
-        <span className="text-xs text-broker-text-muted whitespace-nowrap">Ph{phase.name} L{limit}</span>
+        <span className="text-xs text-broker-text-muted whitespace-nowrap">Ph<span style={{ color: phaseColor(phase.name) }} className="font-medium">{phase.name}</span> L{limit}</span>
         <span className={`text-xs font-medium whitespace-nowrap ${game.bank.cash <= 0 ? 'text-red-400' : 'text-broker-cash'}`}>Bank <InlineEdit value={game.bank.cash} enabled={su} onSave={v => doAction({ type: 'SET_CASH', entityId: 'bank', entityType: 'bank', value: v })}>{fmt(game.bank.cash)}</InlineEdit></span>
         {inReplay && <span className="text-[10px] font-medium text-amber-300 bg-amber-900/40 px-1.5 py-0.5 rounded whitespace-nowrap">{curIdx + 1}/{fullLog.length}</span>}
         <div className="flex items-center gap-1 ml-auto">
@@ -223,7 +233,9 @@ export default function BrokerOverview() {
                 <tr key={p.id} className={`border-t border-broker-border/30 ${isRow ? 'bg-broker-surface-hover/50' : ''} hover:bg-broker-surface-hover/30`}>
                   <td className={`px-2 py-1 sticky left-0 z-10 cursor-pointer ${isRow ? 'bg-broker-surface-hover/50' : 'bg-broker-bg'} ${p.id === game.priorityDeal ? 'text-broker-gold font-bold' : 'text-broker-text font-medium'}`}
                     onClick={() => setCurRow(pi)}>
-                    <div>{p.name}</div>
+                    <div>{game.title.priorityOrder === 'full'
+                      ? <><span className="text-broker-text-muted text-[10px] mr-1">{pi + 1}</span>{p.name}</>
+                      : p.name}{p.id === game.priorityDeal && game.title.priorityOrder !== 'full' && ' ★'}</div>
                     {/* Player-owned privates */}
                     {playerPrivates[p.id]?.length > 0 && (
                       <div className="text-[9px] text-broker-gold leading-tight">{playerPrivates[p.id].map(c => c.sym).join(' ')}</div>
@@ -413,27 +425,6 @@ export default function BrokerOverview() {
           </span>
         ))}
       </div>
-
-      {/* Operating order — fixed, doesn't scroll */}
-      {isOR && game.turnQueue?.length > 0 && (
-        <div className="bg-broker-surface border-t border-broker-border px-3 py-1 flex items-center gap-1 flex-shrink-0 text-xs overflow-x-auto">
-          {game.turnQueue.map((sym, i) => {
-            const c = game.corporations.find(co => co.sym === sym)
-            if (!c) return null
-            const done = i < (game.turnIndex || 0)
-            const isCurrent = i === (game.turnIndex || 0)
-            return (
-              <span key={`${sym}-${i}`}
-                className={`px-1.5 py-0.5 rounded font-bold flex-shrink-0 ${
-                  done ? 'opacity-30 line-through' : isCurrent ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''
-                }`}
-                style={{ color: c.textColor || '#fff', backgroundColor: c.color }}>
-                {c.sym}
-              </span>
-            )
-          })}
-        </div>
-      )}
 
       {/* Action bar */}
       {panel ? (

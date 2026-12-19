@@ -20,7 +20,7 @@ import { ipoPercent, marketPercent, ipoHasCerts, marketHasCerts } from '../../en
 
 export function ActionPanel({ panel, game, player, corp, unfloated, fmt, revenueInput, setRevenueInput, revRef, onClose, doAction, panelItemIdx, panelSubRegion, isActive, panelActivateRef, panelSelectedCorp, setPanelSelectedCorp, setPanelSubRegion, setPanelItemIdx }) {
   return (
-    <div className="bg-broker-surface border-t border-broker-border px-3 py-3 flex-shrink-0">
+    <div className={`bg-broker-surface border-t border-broker-border px-3 py-3 ${panel === 'settings' ? 'flex-1 overflow-y-auto pb-14' : 'flex-shrink-0'}`}>
       <div className="flex justify-between items-start mb-1">
         <PanelContent panel={panel} game={game} player={player} corp={corp}
           unfloated={unfloated} fmt={fmt} revenueInput={revenueInput}
@@ -183,7 +183,8 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
           {/* Custom cost input for terrain/surcharges */}
           <input type="number" value={priceValue} onChange={e => setPriceValue(e.target.value)}
             placeholder="custom"
-            className="w-20 bg-broker-bg border border-broker-border rounded px-2 py-1 text-white text-center text-xs" />
+            className="w-20 bg-broker-bg border border-broker-border rounded px-2 py-1 text-white text-center text-xs"
+            onKeyDown={e => { if (e.key === 'Enter' && priceValue) { placeToken(parseInt(priceValue, 10) || 0); setPriceValue('') } }} />
           {priceValue && (
             <Btn v="blue" o={() => { placeToken(parseInt(priceValue, 10) || 0); setPriceValue('') }}>
               Place {fmt(parseInt(priceValue, 10) || 0)}
@@ -1513,7 +1514,6 @@ function SettingsPanel({ game, doAction: _doAction }) {
     { key: 'soldOutAdjust', label: 'Auto-sold-out adjustment at OR end' },
     { key: 'presidentSwap', label: 'Auto-swap presidency on share majority' },
     { key: 'superUmpire', label: 'Edit mode: show all actions + click values to edit' },
-    { key: 'showActionNumbers', label: 'Show 1-9 shortcut numbers on actions' },
     { key: 'enableReplay', label: 'Enable replay / what-if mode' },
   ]
   const onColor = 'bg-broker-green/30 text-broker-accent'

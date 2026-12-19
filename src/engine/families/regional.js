@@ -26,10 +26,10 @@ function dividendMovementTRG(market, pos, perShare, price, totalRevenue, helpers
 
 // PTG triple: compare TOTAL revenue vs price (not per-share)
 function dividendMovementPTG(market, pos, perShare, price, totalRevenue, helpers) {
-  // PTG: compare per-share payout against share price
-  if (perShare <= 0) return helpers.doLeftOrDown()
-  if (perShare < price * 0.5) return helpers.doLeftOrDown()
-  if (perShare >= price * 3) {
+  // PTG: compare total revenue against share price
+  if (totalRevenue <= 0) return helpers.doLeftOrDown()
+  if (totalRevenue < price * 0.5) return helpers.doLeftOrDown()
+  if (totalRevenue >= price * 3) {
     let m = 0
     if (helpers.tryStepRight() || helpers.tryStepUp()) m++
     if (helpers.tryStepRight() || helpers.tryStepUp()) m++

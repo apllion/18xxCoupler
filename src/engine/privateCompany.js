@@ -71,17 +71,29 @@ export function collectAllRevenue(state) {
     }
   }
 
-  // CEO salary: pay each player holding a president share
+  // CEO salary: pay each holder of a president share (player or corp)
   const ceoIncome = state.title.ceoIncome
   if (ceoIncome) {
     for (const player of state.players) {
-      const ceoShares = player.shares.filter((s) => s.isPresident)
+      const ceoShares = player.shares.filter((s) => s.isPresident && state.corporations.some(c => c.sym === s.corpSym && c.floated))
       if (ceoShares.length > 0) {
         const total = ceoIncome * ceoShares.length
         player.cash += total
         state.bank.cash -= total
         for (const s of ceoShares) {
           results.push({ sym: `${s.corpSym} CEO`, amount: ceoIncome, ownerId: player.id })
+        }
+      }
+    }
+    // Corp-held president certs (PTG: corp can hold another corp's CEO share)
+    for (const corp of state.corporations) {
+      const ceoShares = (corp.sharesHeld || []).filter(s => s.isPresident && state.corporations.some(c => c.sym === s.corpSym && c.floated))
+      if (ceoShares.length > 0) {
+        const total = ceoIncome * ceoShares.length
+        corp.cash += total
+        state.bank.cash -= total
+        for (const s of ceoShares) {
+          results.push({ sym: `${s.corpSym} CEO`, amount: ceoIncome, ownerId: corp.sym })
         }
       }
     }

@@ -22,6 +22,7 @@ export const gptg = {
   capitalization: 'incremental', // Floats on CEO share purchase
   floatPercent: 20, // CEO share = 20%, company floats immediately
   noRedeem: true, // PTG 3.7: corps buy from other corps or market, not own shares back
+  priorityOrder: 'full', // All players have order numbers; turn order = priority order, not just one holder
   unsoldShareDividends: 'ipo', // IPO shares pay corp (incremental cap)
   sellBuyOrder: 'sell_buy',
   emergencyBuy: 'president_pays',  // CEO contributes cash; bankruptcy ends game
@@ -83,7 +84,7 @@ export const gptg = {
     { sym: 'GRY', name: 'Grey Company', tokens: [0,10], color: '#808080', floatPercent: 20 },
   ],
 
-  pregame: [{ id: 'priority', label: 'Priority Auction', type: 'priority' }],
+  pregame: [],
 
   // No private companies in PTG — strategy cards are player-held
   companies: [],
