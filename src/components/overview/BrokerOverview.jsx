@@ -44,13 +44,13 @@ export default function BrokerOverview() {
     } else {
       setActiveReminder(null)
     }
-    doAction({ type: 'SET_ROUND', roundType: rType })
+    doAction({ type: 'ROUND_BOUNDARY', profile: rType })
   }
 
   function dismissReminder() {
     const target = activeReminder?.targetRound
     setActiveReminder(null)
-    if (target) doAction({ type: 'SET_ROUND', roundType: target })
+    if (target) doAction({ type: 'ROUND_BOUNDARY', profile: target })
   }
 
   // Register header d-pad activation callback
@@ -79,18 +79,24 @@ export default function BrokerOverview() {
         {(() => {
           const counts = {}
           for (const e of (game.actionLog || [])) {
-            if (e.action.type === 'SET_ROUND') {
-              const rt = e.action.roundType
+            if (e.action.type === 'ROUND_BOUNDARY' || e.action.type === 'SET_ROUND') {
+              const rt = e.action.profile || e.action.roundType
               counts[rt] = (counts[rt] || 0) + 1
             }
           }
+          const floatedCorps = game.corporations.filter(c => c.floated)
+          const allOperated = floatedCorps.length === 0 || floatedCorps.every(c => c.operated)
+          const orLocked = isOR && !allOperated && !su
           return (
           <div className="flex">
             {(game.roundTracker?.roundTypes || ['SR', 'OR']).map((rType, ri) => {
               const count = counts[rType] || 0
               const active = rType === game.roundTracker?.roundType
               const hl = isHeaderActive && headerIdx === ri
-              const colors = active
+              const disabled = orLocked && !active
+              const colors = disabled
+                ? 'bg-broker-surface text-broker-text-muted/40 cursor-not-allowed'
+                : active
                 ? rType === 'SR' ? 'bg-green-800 text-green-200'
                   : rType === 'OR' ? 'bg-amber-800 text-amber-200'
                   : rType === 'MR' ? 'bg-purple-800 text-purple-200'
@@ -99,7 +105,7 @@ export default function BrokerOverview() {
                 : 'bg-broker-surface-hover text-broker-text-muted hover:text-white'
               return (
                 <button key={rType}
-                  onClick={() => handleRoundChange(rType)}
+                  onClick={() => !disabled && handleRoundChange(rType)}
                   className={`text-sm font-medium px-2 py-1 min-h-[32px] first:rounded-l last:rounded-r border-r border-broker-border last:border-r-0 transition-colors ${colors} ${hl ? 'outline outline-2 outline-broker-gold -outline-offset-2' : ''}`}
                 >{rType}{count > 0 && <span className="text-[9px] opacity-60 ml-0.5">{count}</span>}</button>
               )

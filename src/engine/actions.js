@@ -10,6 +10,7 @@ import { advanceToPhase, phaseForTrain } from './phase.js'
 import { collectRevenue, collectAllRevenue, closeAllCompanies, assignPrivate } from './privateCompany.js'
 import { deliverToSegment, deliverToExport, advanceBeerMarket, removeNoDemand, placeNoDemand } from './beerMarket.js'
 import { advanceRound, setRoundType, roundLabel } from './roundTracker.js'
+import { deriveRoundState } from './roundState.js'
 import { ptgMerge, merge1862, merge1817, acquireMinor1822, convertMinor1867, mergeMinors1867, rlaMerge } from './merger.js'
 import { takeLoan, repayLoan, payInterest, interestDue, takePlayerLoan, repayPlayerLoan, compoundPlayerInterest, payDebtToken, advanceDebtPrice, autoRepayPlayerDebt } from './loans.js'
 import { convertTo5Share, convertTo10Share } from './corpConversion.js'
@@ -490,28 +491,23 @@ export function applyAction(state, action) {
         advanceRound(state.roundTracker)
       }
       break
-    case 'SET_ROUND':
-      if (state.roundTracker) {
-        setRoundType(state.roundTracker, action.roundType)
-        // Reset operated flags when entering OR
-        if (action.roundType === 'OR') {
-          for (const c of state.corporations) c.operated = false
-        }
-        // Build turn queue for the new round
-        if (action.roundType === 'SR') {
-          const ids = state.players.map((p) => p.id)
-          const prioIdx = ids.indexOf(state.priorityDeal)
-          state.turnQueue = prioIdx > 0 ? [...ids.slice(prioIdx), ...ids.slice(0, prioIdx)] : [...ids]
-          state.turnIndex = 0
-          state.srPassed = []
-        } else if (action.roundType === 'OR') {
-          state.turnQueue = buildOperatingOrder(state)
-          state.orCount = (state.orCount || 0) + 1  // increment AFTER building queue
-          state.turnIndex = 0
-          state.orStep = 0
-        }
+    case 'ROUND_BOUNDARY':
+    case 'SET_ROUND': {
+      const profile = action.profile || action.roundType
+      if (state.roundTracker) setRoundType(state.roundTracker, profile)
+      if (profile === 'SR') {
+        const ids = state.players.map((p) => p.id)
+        const prioIdx = ids.indexOf(state.priorityDeal)
+        state.turnQueue = prioIdx > 0 ? [...ids.slice(prioIdx), ...ids.slice(0, prioIdx)] : [...ids]
+        state.turnIndex = 0
+        state.srPassed = []
+      } else if (profile === 'OR') {
+        state.turnQueue = buildOperatingOrder(state)
+        state.turnIndex = 0
+        state.orStep = 0
       }
       break
+    }
     // Beer market actions (HSB)
     case 'DELIVER_BEER':
       handleDeliverBeer(state, action)
@@ -1018,28 +1014,15 @@ export function applyAction(state, action) {
       break
   }
 
-  // Mark corp as operated when it takes an OR action
-  const OR_ACTIONS = new Set(['PAY_DIVIDEND', 'WITHHOLD_DIVIDEND', 'HALF_DIVIDEND', 'BUY_TRAIN', 'ISSUE_SHARES', 'REDEEM_SHARES', 'TAKE_LOAN', 'REPAY_LOAN', 'PAY_INTEREST', 'PAY_DEBT_TOKEN', 'CORP_BUY_SHARE', 'CORP_PAR', 'CORP_SELL_SHARES'])
-  if (OR_ACTIONS.has(action.type) && action.corpSym) {
-    const oc = state.corporations.find((c) => c.sym === action.corpSym)
-    if (oc) oc.operated = true
+  if (entry) {
+    state.actionLog.push(entry)
+    // Derive round state from log — shim writes back so all readers work unchanged
+    const rs = deriveRoundState(state.actionLog)
+    state.orCount = rs.orCount
+    for (const c of state.corporations) {
+      c.operated = rs.operatedCorps.has(c.sym)
+    }
   }
-  // Also handle buyer/seller corp actions
-  if (action.buyerCorpSym) {
-    const oc = state.corporations.find((c) => c.sym === action.buyerCorpSym)
-    if (oc) oc.operated = true
-  }
-  if (action.sellerCorpSym) {
-    const oc = state.corporations.find((c) => c.sym === action.sellerCorpSym)
-    if (oc) oc.operated = true
-  }
-  // Newly parred corp in OR should not operate this round
-  if (action.type === 'CORP_PAR' && action.targetCorpSym) {
-    const tc = state.corporations.find((c) => c.sym === action.targetCorpSym)
-    if (tc) tc.operated = true
-  }
-
-  if (entry) state.actionLog.push(entry)
   return entry
 }
 
@@ -2473,6 +2456,8 @@ function describeAction(state, action) {
       return `→ ${state.roundTracker ? roundLabel(state.roundTracker) : 'next round'}`
     case 'SET_ROUND':
       return `→ ${action.roundType}`
+    case 'ROUND_BOUNDARY':
+      return `→ ${action.profile}`
     case 'SET_PLAYER_ORDER': {
       const names = (action.order || []).map((id) => playerName(id))
       return `Player order set: ${names.join(', ')}`

@@ -139,11 +139,11 @@ describe('PTG mechanics', () => {
     expect(g.players[0].cash).toBe(cashBefore - 80) // one 20% share = $80
   })
 
-  it('dividend per-share < 0.5× price moves left', () => {
+  it('dividend totalRevenue < 0.5× price moves left', () => {
     const g = makeGame('gptg')
     applyAction(g, { type: 'PAR_SHARE', playerId: 'p0', corpSym: 'RED', parPrice: 80, row: 4, col: 0 })
-    applyAction(g, { type: 'PAY_DIVIDEND', corpSym: 'RED', totalRevenue: 50 })
-    // $50/5 = $10/share, $10 < $40 (0.5×80) → left
+    applyAction(g, { type: 'PAY_DIVIDEND', corpSym: 'RED', totalRevenue: 30 })
+    // $30 < $40 (0.5×80) → left
     const price = corpPrice(g.stockMarket, 'RED')
     expect(price).toBeLessThan(80)
   })

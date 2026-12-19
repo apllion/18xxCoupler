@@ -33,7 +33,7 @@ export function checkReminders(state, fromRound, toRound, enabled) {
   if (fromRound === 'SR' && toRound !== 'SR') {
     if (enabled.soldOut) {
       const log = state.actionLog || []
-      const lastSR = log.findLastIndex(e => e.action.type === 'SET_ROUND' && (e.action.roundType === 'SR' || e.action.roundType === 'stock'))
+      const lastSR = log.findLastIndex(e => (e.action.type === 'ROUND_BOUNDARY' || e.action.type === 'SET_ROUND') && ((e.action.profile || e.action.roundType) === 'SR' || (e.action.profile || e.action.roundType) === 'stock'))
       const alreadyAdjusted = log.slice(lastSR + 1).some(e => e.action.type === 'SOLD_OUT_ADJUST')
       if (!alreadyAdjusted) {
         const soldOut = state.corporations.filter(c => c.ipoed && ipoPercent(c) === 0 && marketPercent(c) === 0)
@@ -92,7 +92,7 @@ export function checkReminders(state, fromRound, toRound, enabled) {
       const ownedPrivates = (state.companies || []).filter(c => c.ownerId && !c.closed)
       if (ownedPrivates.length > 0) {
         const log = state.actionLog || []
-        const lastOR = log.findLastIndex(e => e.action.type === 'SET_ROUND' && e.action.roundType === 'OR')
+        const lastOR = log.findLastIndex(e => (e.action.type === 'ROUND_BOUNDARY' || e.action.type === 'SET_ROUND') && (e.action.profile || e.action.roundType) === 'OR')
         const alreadyCollected = log.slice(lastOR + 1).some(e => e.action.type === 'COLLECT_ALL_REVENUE')
         if (!alreadyCollected) {
           reminders.push({

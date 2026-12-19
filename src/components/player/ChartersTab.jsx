@@ -192,7 +192,7 @@ function CorpChart({ game, fmt, me, myPlayerId, corps, dispatch, corp, isMyPres,
           {/* Show "done" only after a dividend action this OR (not just any OR action) */}
           {(() => {
             const log = game.actionLog || []
-            const lastOR = log.findLastIndex(e => e.action.type === 'SET_ROUND' && e.action.roundType === 'OR')
+            const lastOR = log.findLastIndex(e => (e.action.type === 'ROUND_BOUNDARY' || e.action.type === 'SET_ROUND') && (e.action.profile || e.action.roundType) === 'OR')
             return log.slice(Math.max(0, lastOR)).some(e => {
               const a = e.action
               return (a.type === 'PAY_DIVIDEND' || a.type === 'WITHHOLD_DIVIDEND' || a.type === 'HALF_DIVIDEND') && a.corpSym === corp.sym

@@ -72,7 +72,7 @@ export default function RoundTrackerTab() {
             return (
               <button
                 key={rType}
-                onClick={() => dispatch({ type: 'SET_ROUND', roundType: rType })}
+                onClick={() => dispatch({ type: 'ROUND_BOUNDARY', profile: rType })}
                 className={`flex-1 py-2 rounded font-medium text-sm transition-colors ${colors}`}
               >
                 {rType}
