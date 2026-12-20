@@ -74,11 +74,16 @@ export function placeCorpOnMarket(market, corpSym, row, col) {
 
 // --- Single-step primitives ---
 
-let _orderSeq = 1000
-
 function bumpOrder(market, pos) {
-  _orderSeq++
-  pos.order = _orderSeq
+  // Set order to 1 + max order of all corps at the same cell
+  // This ensures arriving corps go behind incumbents
+  let maxAtCell = 0
+  for (const p of Object.values(market.corpPositions)) {
+    if (p !== pos && p.row === pos.row && p.col === pos.col) {
+      maxAtCell = Math.max(maxAtCell, p.order || 0)
+    }
+  }
+  pos.order = maxAtCell + 1
 }
 
 function stepRight(market, pos) {

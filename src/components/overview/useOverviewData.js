@@ -79,7 +79,7 @@ export function useOverviewData() {
       .filter(c => !c.ipoed && !c.floated)
       .map(c => ({ ...c, price: 0, pos: null }))
     return [...active, ...inactive]
-  }, [game?.corporations, game?.stockMarket])
+  }, [game?.corporations, game?.stockMarket, game?.actionLog?.length])
 
   const unfloated = useMemo(() =>
     game ? game.corporations.filter(c => {
@@ -323,7 +323,28 @@ export function useOverviewData() {
   }, [game, corps, selPlayer, selCorp, panel, canUndo, undo, canRedo, redo, unfloated, inReplay, fullLog, allActions, activeRegion, selActionIdx, headerIdx, headerItems, panelSubRegion, panelItemIdx])
 
   useEffect(() => { rootRef.current?.focus() }, [])
-  useEffect(() => { cursorRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [curRow, curCol])
+  useEffect(() => {
+    const el = cursorRef.current
+    if (!el) return
+    const container = el.closest('.overflow-auto')
+    if (!container) { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return }
+    // Account for sticky header when scrolling up
+    const cRect = container.getBoundingClientRect()
+    const eRect = el.getBoundingClientRect()
+    const thead = container.querySelector('thead')
+    const headerH = thead ? thead.getBoundingClientRect().height : 0
+    if (eRect.top < cRect.top + headerH) {
+      container.scrollTop -= (cRect.top + headerH - eRect.top)
+    } else if (eRect.bottom > cRect.bottom) {
+      container.scrollTop += (eRect.bottom - cRect.bottom)
+    }
+    // Horizontal
+    if (eRect.left < cRect.left) {
+      container.scrollLeft -= (cRect.left - eRect.left)
+    } else if (eRect.right > cRect.right) {
+      container.scrollLeft += (eRect.right - cRect.right)
+    }
+  }, [curRow, curCol])
 
   return {
     game, fmt, phase, label, limit, corps, unfloated, depotGroups,
