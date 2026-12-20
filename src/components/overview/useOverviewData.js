@@ -46,6 +46,7 @@ export function useOverviewData() {
   const [panelItemIdx, setPanelItemIdx] = useState(0)
   const [panelSubRegion, setPanelSubRegion] = useState(0)
   const [panelSelectedCorp, setPanelSelectedCorp] = useState(null) // lifted from ParPanel
+  const cheatBuf = useRef('')
   const revRef = useRef(null)
   const rootRef = useRef(null)
   const cursorRef = useRef(null)
@@ -205,6 +206,18 @@ export function useOverviewData() {
 
   // Keyboard handler
   const onKeyDown = useCallback((e) => {
+    // Cheat codes: ;word
+    if (e.key === ';') { cheatBuf.current = ';'; return }
+    if (cheatBuf.current.startsWith(';')) {
+      if (e.key === 'Enter') {
+        const code = cheatBuf.current.slice(1)
+        cheatBuf.current = ''
+        if (code === 'super') useUIStore.getState().setAutoConfig('superUmpire', !useUIStore.getState().autoConfig.superUmpire)
+        return
+      }
+      if (e.key.length === 1) { cheatBuf.current += e.key; return }
+      cheatBuf.current = ''
+    }
     if (e.target.tagName === 'INPUT') { if (e.key === 'Escape' || e.key === 'Clear' || e.key === 'NumLock') closePanel(); return }
     const key = e.key
 
