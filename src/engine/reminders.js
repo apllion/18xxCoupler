@@ -184,7 +184,7 @@ export function checkReminders(state, fromRound, toRound, enabled) {
 
   // ── Leaving OR ────────────────────────────────────────────────────
 
-  if (fromRound === 'OR' && toRound !== 'OR') {
+  if (fromRound === 'OR') {
     if (enabled.corpNotOperated) {
       const notOperated = state.corporations.filter(c => c.floated && !c.operated)
       if (notOperated.length > 0) {

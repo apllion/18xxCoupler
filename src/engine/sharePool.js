@@ -6,7 +6,9 @@ import { takeCert, takeCertsForPercent, poolPercent } from './certificate.js'
 export function buyShareFromIPO(state, playerId, corpSym, percent = 10) {
   const player = state.players.find((p) => p.id === playerId)
   const corp = state.corporations.find((c) => c.sym === corpSym)
-  const price = corp.parPrice || priceForCorp(state, corpSym)
+  const price = state.title.ipoBuyPrice === 'market'
+    ? (priceForCorp(state, corpSym) || corp.parPrice)
+    : (corp.parPrice || priceForCorp(state, corpSym))
 
   if (!player || !corp || !price) return
 

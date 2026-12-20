@@ -123,10 +123,16 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
             placeholder="Enter revenue" autoFocus
             className="w-24 bg-broker-bg border border-broker-border rounded px-2 py-1.5 text-white text-center"
             onKeyDown={e => {
+              if (e.key === '+' || e.key === 'Add') {
+                e.preventDefault()
+                useUIStore.getState().setActiveCorp(corp.sym)
+                useUIStore.getState().setActiveTab('routes')
+                return
+              }
               if (!rev || rev <= 0) return
               if (e.key === 'p' || e.key === 'Enter') { e.preventDefault(); doAction({ type: 'PAY_DIVIDEND', corpSym: corp.sym, totalRevenue: rev }) }
-              if (e.key === 'w') { e.preventDefault(); doAction({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: rev }) }
-              if (e.key === 'h') { e.preventDefault(); doAction({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: rev }) }
+              if (e.key === 'w' || e.key === '-' || e.key === 'Subtract') { e.preventDefault(); doAction({ type: 'WITHHOLD_DIVIDEND', corpSym: corp.sym, totalRevenue: rev }) }
+              if (e.key === 'h' || e.key === '*' || e.key === 'Multiply') { e.preventDefault(); doAction({ type: 'HALF_DIVIDEND', corpSym: corp.sym, totalRevenue: rev }) }
             }}
           />
           {lastRev > 0 && !revenueInput && (
@@ -195,8 +201,9 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
     )
   }
 
-  // Player reorder
+  // Player reorder — stays open until Esc
   if (panel === 'reorder') {
+    const reorderDispatch = useGameStore.getState().dispatch
     return (
       <div>
         <Title>Reorder Players</Title>
@@ -212,14 +219,14 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
                 {i > 0 && <Btn v="blue" o={() => {
                   const order = game.players.map(pl => pl.id)
                   ;[order[i], order[i - 1]] = [order[i - 1], order[i]]
-                  doAction({ type: 'SET_PLAYER_ORDER', order })
+                  reorderDispatch({ type: 'SET_PLAYER_ORDER', order })
                 }}>↑</Btn>}
                 {i < game.players.length - 1 && <Btn v="blue" o={() => {
                   const order = game.players.map(pl => pl.id)
                   ;[order[i], order[i + 1]] = [order[i + 1], order[i]]
-                  doAction({ type: 'SET_PLAYER_ORDER', order })
+                  reorderDispatch({ type: 'SET_PLAYER_ORDER', order })
                 }}>↓</Btn>}
-                <Btn v="yellow" o={() => doAction({ type: 'SET_PRIORITY', playerId: p.id })}>PD</Btn>
+                <Btn v="yellow" o={() => reorderDispatch({ type: 'SET_PRIORITY', playerId: p.id })}>PD</Btn>
               </div>
             </div>
           ))}

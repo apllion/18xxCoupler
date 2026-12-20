@@ -20,6 +20,7 @@ export const gptg = {
   currencyFormat: '$',
 
   capitalization: 'incremental', // Floats on CEO share purchase
+  ipoBuyPrice: 'market', // Additional shares bought at current market price, not par
   floatPercent: 20, // CEO share = 20%, company floats immediately
   noRedeem: true, // PTG 3.7: corps buy from other corps or market, not own shares back
   priorityOrder: 'full', // All players have order numbers; turn order = priority order, not just one holder
