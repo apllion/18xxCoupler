@@ -213,6 +213,11 @@ export function useOverviewData() {
         const code = cheatBuf.current.slice(1)
         cheatBuf.current = ''
         if (code === 'super') useUIStore.getState().setAutoConfig('superUmpire', !useUIStore.getState().autoConfig.superUmpire)
+        if (code === 'strict') {
+          const cur = useUIStore.getState().autoConfig.limitMode || 'warn'
+          const next = cur === 'ignore' ? 'warn' : cur === 'warn' ? 'block' : 'ignore'
+          useUIStore.getState().setAutoConfig('limitMode', next)
+        }
         return
       }
       if (e.key.length === 1) { cheatBuf.current += e.key; return }

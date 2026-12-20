@@ -30,6 +30,7 @@ export default function BrokerOverview() {
   if (!d.game) return null
   const { game, fmt, phase, label: _label, limit, corps, unfloated, depotGroups, lastRevenue, corpPrivates, playerPrivates, lastAction, selPlayer, selCorp, curRow, setCurRow, curCol, setCurCol, panel, setPanel, revenueInput, setRevenueInput, revRef, rootRef, cursorRef, actionActivateRef, headerActivateRef, panelActivateRef, onKeyDown, closePanel, doAction, activeRegion, selActionIdx, headerIdx, headerItems, panelItemIdx, panelSubRegion, panelSelectedCorp, setPanelSelectedCorp, setPanelSubRegion, setPanelItemIdx, inReplay, fullLog, enterReplay, exitReplay, replayTo, enterWhatIf, isWhatIf, exitWhatIf, canUndo, undo, canRedo, redo, isSR, isOR, isPre, superUmpire } = d
   const su = superUmpire
+  const limitMode = useUIStore((s) => s.autoConfig.limitMode)
   const enabledReminders = useUIStore((s) => s.reminders)
   const showRoleSwitches = useRoleStore((s) => s.showRoleSwitches)
 
@@ -86,7 +87,7 @@ export default function BrokerOverview() {
           }
           const floatedCorps = game.corporations.filter(c => c.floated)
           const allOperated = floatedCorps.length === 0 || floatedCorps.every(c => c.operated)
-          const orLocked = isOR && !allOperated && !su
+          const orLocked = isOR && !allOperated && !su && limitMode === 'block'
           return (
           <div className="flex">
             {(game.roundTracker?.roundTypes || ['SR', 'OR']).map((rType, ri) => {
