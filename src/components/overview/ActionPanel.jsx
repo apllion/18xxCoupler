@@ -63,12 +63,15 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
   // Buy source selection (when both IPO and market available)
   if (panel === 'buy' && player && corp) {
     const shareSize = game.title.shares?.[1] ?? 10
+    const ipoPrice = game.title.ipoBuyPrice === 'market' ? price : (corp.parPrice || price)
+    const canAffordIPO = player.cash >= ipoPrice
+    const canAffordMkt = player.cash >= price
     return (
       <div>
         <Title>Buy {shareSize}% <CB c={corp} /> for {player.name}</Title>
         <div className="flex gap-2 mt-1">
-          <Btn v="green" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>IPO {fmt(price)}</Btn>
-          <Btn v="blue" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Market {fmt(price)}</Btn>
+          <Btn v={canAffordIPO ? 'green' : 'red'} o={() => canAffordIPO && doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>IPO {fmt(ipoPrice)}</Btn>
+          <Btn v={canAffordMkt ? 'blue' : 'red'} o={() => canAffordMkt && doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Market {fmt(price)}</Btn>
         </div>
       </div>
     )
@@ -79,12 +82,15 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
     const shareSize = game.title.shares?.[1] ?? 10
     const pct = playerSharePercent(player, corp.sym)
     const pres = player.shares.some(s => s.corpSym === corp.sym && s.isPresident)
+    const ipoPrice = game.title.ipoBuyPrice === 'market' ? price : (corp.parPrice || price)
+    const canAffordIPO = player.cash >= ipoPrice
+    const canAffordMkt = player.cash >= price
     return (
       <div>
         <Title>{player.name} + <CB c={corp} /></Title>
         <div className="flex gap-2 mt-1">
-          {ipoHasCerts(corp) && <Btn v="green" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>Buy IPO {fmt(price)}</Btn>}
-          {marketHasCerts(corp) && <Btn v="blue" o={() => doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Buy Market {fmt(price)}</Btn>}
+          {ipoHasCerts(corp) && <Btn v={canAffordIPO ? 'green' : 'red'} o={() => canAffordIPO && doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'ipo', percent: shareSize })}>Buy IPO {fmt(ipoPrice)}</Btn>}
+          {marketHasCerts(corp) && <Btn v={canAffordMkt ? 'blue' : 'red'} o={() => canAffordMkt && doAction({ type: 'BUY_SHARE', playerId: player.id, corpSym: corp.sym, source: 'market', percent: shareSize })}>Buy Market {fmt(price)}</Btn>}
           {(() => {
             // Only show sell buttons for non-president certs the player actually holds
             const nonPresPct = player.shares.filter(s => s.corpSym === corp.sym && !s.isPresident).reduce((sum, s) => sum + s.percent, 0)
@@ -1129,6 +1135,28 @@ function PanelContent({ panel, game, player, corp, unfloated, fmt, revenueInput,
               })}
             </div>
           </>}
+          {/* Issue own shares (IPO → market) */}
+          {game.title.capitalization === 'incremental' && ipoHasCerts(corp) && (() => {
+            const ipoAvail = Math.floor(ipoPercent(corp) / shareSize)
+            const marketLimit = game.title.marketShareLimit ?? 50
+            const marketAvail = Math.max(0, Math.floor((marketLimit - marketPercent(corp)) / shareSize))
+            const maxIssue = Math.min(ipoAvail, marketAvail)
+            if (maxIssue === 0) return null
+            const currentPrice = corpPrice(game.stockMarket, corp.sym) || corp.parPrice || 0
+            return (
+              <>
+                <span className="text-broker-text-muted text-xs">Issue shares ({fmt(currentPrice)} each):</span>
+                <div className="flex gap-1 flex-wrap">
+                  {Array.from({ length: maxIssue }, (_, i) => i + 1).map(n => (
+                    <Btn key={n} v="yellow"
+                      o={() => doAction({ type: 'ISSUE_SHARES', corpSym: corp.sym, count: n })}>
+                      {n} → +{fmt(currentPrice * n)}
+                    </Btn>
+                  ))}
+                </div>
+              </>
+            )
+          })()}
           {/* Sell holdings */}
           {ownShares.length > 0 && (
             <>

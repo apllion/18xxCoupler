@@ -230,8 +230,10 @@ export function useOverviewData() {
     if (key === 'Escape' || key === 'Clear' || key === 'NumLock') { if (panel) { closePanel(); return } if (inReplay) { exitReplay(); return } return }
 
     // === Arrow keys + /*/+/- always control matrix ===
+    // Max row: players + up to 20 extra corp info rows (Price, Par, Treasury, etc.)
+    const maxRow = (game?.players?.length || 1) + 19
     if (key === 'ArrowUp' || key === '-') { e.preventDefault(); setCurRow(r => Math.max(0, r - 1)); return }
-    if (key === 'ArrowDown' || key === '+') { e.preventDefault(); setCurRow(r => Math.min((game?.players?.length || 1) - 1, r + 1)); return }
+    if (key === 'ArrowDown' || key === '+') { e.preventDefault(); setCurRow(r => Math.min(maxRow, r + 1)); return }
     if (key === 'ArrowLeft' || key === '/') { e.preventDefault(); setCurCol(c => Math.max(0, c - 1)); return }
     if (key === 'ArrowRight' || key === '*') { e.preventDefault(); setCurCol(c => Math.min(Math.max(corps.length - 1, 0), c + 1)); return }
 

@@ -109,12 +109,17 @@ export function checkReminders(state, fromRound, toRound, enabled) {
     if (enabled.ceoIncome && title.ceoIncome) {
       const presidents = state.corporations.filter(c => c.floated).length
       if (presidents > 0) {
-        reminders.push({
-          id: 'ceoIncome',
-          message: `CEO salary: ${title.ceoIncome} per president (${presidents} corps)`,
-          severity: 'info',
-          action: { type: 'COLLECT_CEO_INCOME', label: 'Pay CEOs' },
-        })
+        const log = state.actionLog || []
+        const lastOR = log.findLastIndex(e => (e.action.type === 'ROUND_BOUNDARY' || e.action.type === 'SET_ROUND') && (e.action.profile || e.action.roundType) === 'OR')
+        const alreadyPaid = log.slice(lastOR + 1).some(e => e.action.type === 'COLLECT_CEO_INCOME' || e.action.type === 'COLLECT_ALL_REVENUE')
+        if (!alreadyPaid) {
+          reminders.push({
+            id: 'ceoIncome',
+            message: `CEO salary: ${title.ceoIncome} per president (${presidents} corps)`,
+            severity: 'info',
+            action: { type: 'COLLECT_CEO_INCOME', label: 'Pay CEOs' },
+          })
+        }
       }
     }
 

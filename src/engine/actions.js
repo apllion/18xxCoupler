@@ -227,6 +227,28 @@ export function applyAction(state, action) {
       }
       break
     }
+    case 'PAY_TAX': {
+      // PTG: tax on majority ownership, deducted from player cash
+      const thresholds = state.title.taxThresholds
+      if (thresholds && action.playerId) {
+        const player = state.players.find(p => p.id === action.playerId)
+        if (player) {
+          let tax = 0
+          for (const corp of state.corporations) {
+            if (!corp.floated) continue
+            const pct = player.shares.filter(s => s.corpSym === corp.sym).reduce((s, x) => s + x.percent, 0)
+            for (const t of thresholds) {
+              if (pct >= t.minPercent && pct <= t.maxPercent) { tax += t.tax; break }
+            }
+          }
+          if (tax > 0) {
+            player.cash -= tax
+            state.bank.cash += tax
+          }
+        }
+      }
+      break
+    }
     case 'EXCHANGE_PRIVATE':
       handleExchangePrivate(state, action)
       break
@@ -2345,6 +2367,8 @@ function describeAction(state, action) {
     }
     case 'PAY_TOP_BONUS':
       return `Top bonus paid (round ${action.roundNumber})`
+    case 'PAY_TAX':
+      return `${playerName(action.playerId)} pays tax`
     case 'EXCHANGE_PRIVATE':
       return `${playerName(action.playerId)} exchanges ${action.companySym} for 10% ${action.corpSym}`
     case 'ENTITY_BUY_SHARE':

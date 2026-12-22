@@ -107,6 +107,12 @@ const ACTIONS = [
   // Player order
   { id: 'reorder', label: 'Reorder', round: 'any', always: true, category: 'round' },
 
+  // Tax (PTG)
+  { id: 'paytax', label: 'Tax', round: 'sr',
+    gate: (g, rt, player) => !!g.title.taxThresholds && !!player,
+    category: 'round'
+  },
+
   // Concessions — 1822 family
   { id: 'concession', label: 'Concession', round: 'sr',
     gate: (g, rt, player) => {

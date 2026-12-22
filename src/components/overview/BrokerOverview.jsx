@@ -288,6 +288,10 @@ export default function BrokerOverview() {
                   {corps.map((c, ci) => {
                     const pct = playerSharePercent(p, c.sym)
                     const pres = isPresident(p, c.sym)
+                    // Check if player indirectly controls this corp via a corp they preside
+                    const indirectPres = !pres && pct === 0 && game.corporations.some(h =>
+                      isPresident(p, h.sym) && (h.sharesHeld || []).some(s => s.corpSym === c.sym && s.isPresident)
+                    )
                     const isCursor = pi === curRow && ci === curCol
                     return (
                       <td key={c.sym} ref={isCursor ? cursorRef : undefined}
@@ -296,7 +300,8 @@ export default function BrokerOverview() {
                           setCurRow(pi); setCurCol(ci)
                           if (su) setPanel('movecert')
                         }}>
-                        {pct === 0 ? <span className="text-broker-text-muted/20">·</span>
+                        {indirectPres ? <span className="text-cyan-400/60 text-[10px]">P</span>
+                          : pct === 0 ? <span className="text-broker-text-muted/20">·</span>
                           : <span className={pres ? 'text-white font-bold' : 'text-broker-text'}>{pct}%{pres && 'P'}</span>}
                       </td>
                     )
@@ -336,40 +341,41 @@ export default function BrokerOverview() {
             {/* Separator */}
             <tr><td colSpan={4 + (game.title.taxThresholds ? 1 : 0) + corps.length} className="h-px bg-broker-border"></td></tr>
 
-            {/* Corp rows */}
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Price" corps={corps} cc={curCol} r={c => !c.ipoed ? '' :
+            {/* Corp rows — extra rows navigable via numpad */}
+            {(() => { let _ri = game.players.length; return (<>
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Price" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => !c.ipoed ? '' :
               <InlineEdit value={`${c.pos?.row ?? 0},${c.pos?.col ?? 0}`} type="text" enabled={su}                onSave={v => { const [r, cl] = v.split(',').map(Number); if (!isNaN(r) && !isNaN(cl)) doAction({ type: 'SET_MARKET_POSITION', corpSym: c.sym, row: r, col: cl }) }}>
                 <span className="text-white font-medium">{fmt(c.price)}</span>
               </InlineEdit>} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Par" corps={corps} cc={curCol} r={c => !c.ipoed ? '' :
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Par" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => !c.ipoed ? '' :
               <InlineEdit value={c.parPrice} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'parPrice', value: v })}>
                 <span className="text-broker-text-muted">{fmt(c.parPrice)}</span>
               </InlineEdit>} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Treasury" highlight corps={corps} cc={curCol} r={c => !c.ipoed ? '' :
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Treasury" highlight corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => !c.ipoed ? '' :
               <InlineEdit value={c.cash} enabled={su}                onSave={v => doAction({ type: 'SET_CASH', entityId: c.sym, entityType: 'corporation', value: v })}>
                 <span className={c.cash < 0 ? 'text-red-400' : 'text-broker-cash font-bold'}>{fmt(c.cash)}</span>
               </InlineEdit>} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="IPO" corps={corps} cc={curCol} r={c => ipoPercent(c) < 100 ?
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="IPO" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => ipoPercent(c) < 100 ?
               <InlineEdit value={ipoPercent(c)} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'ipoShares', value: v })}>
                 {ipoPercent(c)}%
               </InlineEdit> : ''} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Pool" corps={corps} cc={curCol} r={c => marketHasCerts(c) ?
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Pool" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => marketHasCerts(c) ?
               <InlineEdit value={marketPercent(c)} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'marketShares', value: v })}>
                 <span className="text-amber-400">{marketPercent(c)}%</span>
               </InlineEdit> : ''} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Trains" corps={corps} cc={curCol} onClick={(sym, ci) => { setCurCol(ci); setPanel('train') }} r={c => {
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Trains" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} onClick={(sym, ci) => { setCurCol(ci); setPanel('train') }} r={c => {
               if (!c.floated) return ''
               if (c.trains.length === 0) return <span className="text-red-400 font-bold">none</span>
               return <span className="font-medium text-white">{c.trains.map(t => t.name).join(' ')}</span>
             }} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Revenue" corps={corps} cc={curCol} onClick={(sym, ci) => { setCurCol(ci); setPanel(panel === 'revenue' ? null : 'revenue'); if (panel !== 'revenue') setTimeout(() => revRef.current?.focus(), 50) }} r={c => {
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Revenue" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} onClick={(sym, ci) => { setCurCol(ci); setPanel(panel === 'revenue' ? null : 'revenue'); if (panel !== 'revenue') setTimeout(() => revRef.current?.focus(), 50) }} r={c => {
               if (!c.floated) return ''
               const rev = lastRevenue[c.sym]
               if (!rev) return ''
               const color = rev.type === 'WITHHOLD_DIVIDEND' ? 'text-red-400' : 'text-green-400'
               return <span className={color}>{rev.type === 'WITHHOLD_DIVIDEND' ? 'W' : rev.type === 'HALF_DIVIDEND' ? 'H' : ''} {fmt(rev.amount)}</span>
             }} />
-            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Tokens" corps={corps} cc={curCol}
+            <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Tokens" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef}
               onClick={(sym, ci) => { setCurCol(ci); setPanel(panel === 'token' ? null : 'token') }}
               r={c => !c.floated ? '' :
               <InlineEdit value={c.tokensPlaced} enabled={su}                onSave={v => doAction({ type: 'SET_CORP_FIELD', corpSym: c.sym, field: 'tokensPlaced', value: v })}>
@@ -378,7 +384,7 @@ export default function BrokerOverview() {
             {game.title.loans && game.title.loans.type !== '1880_player' && (
               <BRow extraCols={game.title.taxThresholds ? 1 : 0}
                 l={game.title.loans.type === '1849' ? 'Bonds' : game.title.loans.type === '18rg_debt' ? 'Debt' : 'Loans'}
-                corps={corps} cc={curCol}
+                corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef}
                 r={c => {
                   if (!c.floated) return ''
                   if (game.title.loans.type === '18rg_debt') {
@@ -390,14 +396,14 @@ export default function BrokerOverview() {
             )}
             {/* Privates owned by corps */}
             {game.companies?.some(co => co.ownerType === 'corporation' && !co.closed) && (
-              <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Privates" corps={corps} cc={curCol} r={c => {
+              <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Privates" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => {
                 const owned = (corpPrivates[c.sym] || [])
                 return owned.length > 0 ? <span className="text-broker-gold text-[9px]">{owned.join(' ')}</span> : ''
               }} />
             )}
             {/* Cards attached to corp trains */}
-            {game.title.strategyCards?.length > 0 && (
-              <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Cards" corps={corps} cc={curCol} r={c => {
+            {game.title.strategyCards?.length > 0 && corps.some(c => c.floated && c.trains.some(t => t.attachment)) && (
+              <BRow extraCols={game.title.taxThresholds ? 1 : 0} l="Cards" corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef} r={c => {
                 if (!c.floated) return ''
                 const attached = c.trains.filter(t => t.attachment).map(t => t.attachment)
                 return attached.length > 0
@@ -416,7 +422,7 @@ export default function BrokerOverview() {
               return targets.map(target => (
                 <BRow key={`ch_${target.sym}`} extraCols={game.title.taxThresholds ? 1 : 0}
                   l={<CorpBadge sym={target.sym} color={target.color} textColor={target.textColor} stripeColor={target.stripeColor} stripeTextColor={target.stripeTextColor} size="xs" />}
-                  corps={corps} cc={curCol}
+                  corps={corps} cc={curCol} cr={curRow} ri={_ri++} cursorRef={cursorRef}
                   r={c => {
                     const held = (c.sharesHeld || []).filter(s => s.corpSym === target.sym)
                     const pct = held.reduce((sum, s) => sum + s.percent, 0)
@@ -425,6 +431,7 @@ export default function BrokerOverview() {
                   }} />
               ))
             })()}
+            </>); })()}
           </tbody>
         </table>
       </div>
@@ -471,19 +478,23 @@ export default function BrokerOverview() {
   )
 }
 
-function BRow({ l, corps, cc, r, onClick, extraCols = 0, highlight, labelStyle }) {
+function BRow({ l, corps, cc, cr, ri, cursorRef: cRef, r, onClick, extraCols = 0, highlight, labelStyle }) {
+  const isRow = ri != null && cr === ri
   return (
-    <tr className={`border-t border-broker-border/20 ${highlight ? 'bg-broker-surface-hover/10' : ''}`}>
-      <td colSpan={4 + extraCols} className={`px-2 py-0.5 sticky left-0 z-10 text-xs bg-broker-bg ${highlight ? 'text-broker-cash font-medium' : 'text-broker-text-muted'}`}>
+    <tr className={`border-t border-broker-border/20 ${isRow ? 'bg-broker-surface-hover/50' : highlight ? 'bg-broker-surface-hover/10' : ''}`}>
+      <td colSpan={4 + extraCols} className={`px-2 py-0.5 sticky left-0 z-10 text-xs ${isRow ? 'bg-broker-surface-hover/50' : 'bg-broker-bg'} ${highlight ? 'text-broker-cash font-medium' : 'text-broker-text-muted'}`}>
         {labelStyle ? <span className="px-1 rounded font-bold" style={labelStyle}>{l}</span> : l}
       </td>
-      {corps.map((c, ci) => (
-        <td key={c.sym}
-          className={`px-2 text-center py-0.5 text-xs ${ci === cc ? 'bg-broker-surface-hover/20' : ''} ${onClick ? 'cursor-pointer hover:bg-broker-surface-hover/30' : ''}`}
-          onClick={onClick ? () => onClick(c.sym, ci) : undefined}>
-          {r(c)}
-        </td>
-      ))}
+      {corps.map((c, ci) => {
+        const isCursor = isRow && ci === cc
+        return (
+          <td key={c.sym} ref={isCursor && cRef ? cRef : undefined}
+            className={`px-2 text-center py-0.5 text-xs ${isCursor ? 'bg-broker-surface-hover outline outline-2 outline-broker-gold -outline-offset-2' : ci === cc ? 'bg-broker-surface-hover/20' : ''} ${onClick ? 'cursor-pointer hover:bg-broker-surface-hover/30' : ''}`}
+            onClick={onClick ? () => onClick(c.sym, ci) : undefined}>
+            {r(c)}
+          </td>
+        )
+      })}
     </tr>
   )
 }
